@@ -3,13 +3,15 @@
 
 @layer base {
   :root {
-    --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-display: 'Fredoka', cursive, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'Space Mono', monospace;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-display: 'Zilla Slab', Georgia, serif;
+    --font-mono: 'JetBrains Mono', monospace;
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: #131110;
+    color: #f3ede2;
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
@@ -17,7 +19,70 @@
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
+}
+
+/* Weathered cast-iron & brushed steel plaque materiality inspired by reference UI */
+.plaque-panel {
+  background:
+    radial-gradient(circle at 12px 12px, rgba(214, 198, 175, 0.22) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 12px) 12px, rgba(214, 198, 175, 0.22) 1.5px, transparent 2px),
+    radial-gradient(circle at 12px calc(100% - 12px), rgba(214, 198, 175, 0.2) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), rgba(214, 198, 175, 0.2) 1.5px, transparent 2px),
+    linear-gradient(180deg, rgba(40, 35, 31, 0.94) 0%, rgba(27, 23, 20, 0.95) 55%, rgba(20, 17, 15, 0.96) 100%);
+  border: 1px solid #4a4036;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 205, 0.1),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 14px 32px rgba(0, 0, 0, 0.55);
+}
+
+.plaque-btn {
+  background:
+    radial-gradient(circle at 9px 9px, rgba(232, 220, 200, 0.34) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) 9px, rgba(232, 220, 200, 0.34) 1.5px, transparent 2px),
+    radial-gradient(circle at 9px calc(100% - 9px), rgba(232, 220, 200, 0.28) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(232, 220, 200, 0.28) 1.5px, transparent 2px),
+    linear-gradient(180deg, #3c3530 0%, #2a2420 55%, #1e1916 100%);
+  border: 1px solid #594d42;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 210, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.plaque-btn:hover {
+  background:
+    radial-gradient(circle at 9px 9px, rgba(245, 230, 205, 0.42) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) 9px, rgba(245, 230, 205, 0.42) 1.5px, transparent 2px),
+    radial-gradient(circle at 9px calc(100% - 9px), rgba(245, 230, 205, 0.36) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(245, 230, 205, 0.36) 1.5px, transparent 2px),
+    linear-gradient(180deg, #483f38 0%, #342c27 55%, #241e1a 100%);
+  border-color: #786756;
+}
+
+.plaque-btn-amber {
+  background:
+    radial-gradient(circle at 9px 9px, rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) 9px, rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
+    radial-gradient(circle at 9px calc(100% - 9px), rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
+    linear-gradient(180deg, #eab308 0%, #d97706 58%, #b45309 100%);
+  border: 1px solid #fcd34d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 220, 0.45),
+    inset 0 -2px 0 rgba(88, 38, 6, 0.55),
+    0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.plaque-btn-amber:hover {
+  background:
+    radial-gradient(circle at 9px 9px, rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) 9px, rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
+    radial-gradient(circle at 9px calc(100% - 9px), rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
+    linear-gradient(180deg, #facc15 0%, #f59e0b 58%, #d97706 100%);
 }
 
 @keyframes strainJiggle {
@@ -35,23 +100,6 @@
   80% { transform: translate(4px, 1px) rotate(1.5deg) scale(0.99); }
 }
 
-@keyframes waterRipple {
-  0% { transform: scale(0.8); opacity: 0.8; }
-  50% { transform: scale(1.15); opacity: 0.4; }
-  100% { transform: scale(1.4); opacity: 0; }
-}
-
-@keyframes floatBob {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
-}
-
-@keyframes snipCut {
-  0% { transform: scaleX(1.4) scaleY(0.2); opacity: 1; }
-  50% { transform: scaleX(0.1) scaleY(1.5); opacity: 1; }
-  100% { transform: scale(0); opacity: 0; }
-}
-
 .animate-strain {
   animation: strainJiggle 0.12s infinite;
 }
@@ -60,14 +108,84 @@
   animation: violentStrain 0.08s infinite;
 }
 
-.animate-water-ripple {
-  animation: waterRipple 1.2s ease-out infinite;
+@keyframes stampSlam {
+  0% { transform: scale(2.1) rotate(-14deg); opacity: 0; }
+  60% { transform: scale(0.92) rotate(3deg); opacity: 1; }
+  85% { transform: scale(1.04) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-3deg); opacity: 1; }
 }
 
-.animate-float-bob {
-  animation: floatBob 2.5s ease-in-out infinite;
+@keyframes panelPop {
+  0% { transform: translateY(6px) scale(0.985); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 
-.animate-snip-flash {
-  animation: snipCut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-stamp-slam {
+  animation: stampSlam 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-panel-pop {
+  animation: panelPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bumPushJiggle {
+  0%, 100% { transform: translate(0, 0) scale(1, 1); }
+  20% { transform: translate(-0.8px, -0.4px) scale(0.94, 1.05); }
+  45% { transform: translate(0.9px, -0.7px) scale(0.92, 1.07); }
+  70% { transform: translate(-0.7px, -0.4px) scale(0.95, 1.04); }
+  85% { transform: translate(0.6px, 0.1px) scale(0.96, 1.03); }
+}
+
+@keyframes bumFartFlutter {
+  0%, 100% { transform: translate(0, 0) scale(1, 1) rotate(0deg); }
+  18% { transform: translate(-1.2px, 0.7px) scale(1.11, 0.9) rotate(-3.5deg); }
+  36% { transform: translate(1.2px, -0.6px) scale(0.95, 1.06) rotate(3.5deg); }
+  54% { transform: translate(-1px, 0.7px) scale(1.09, 0.92) rotate(-2.5deg); }
+  72% { transform: translate(1px, -0.4px) scale(0.97, 1.04) rotate(2.5deg); }
+}
+
+@keyframes bumPuffPulse {
+  0%, 100% { transform: translateY(0) scale(0.86); opacity: 0.45; }
+  50% { transform: translateY(1.3px) scale(1.16); opacity: 0.95; }
+}
+
+@keyframes avatarEffortBob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(0.6px) rotate(-1.2deg); }
+  65% { transform: translateY(-0.4px) rotate(1.2deg); }
+}
+
+.avatar-bum-group {
+  transform-box: fill-box;
+  transform-origin: 50% 35%;
+  transition: transform 120ms ease-out;
+}
+
+.avatar-bum-push {
+  animation: bumPushJiggle 0.15s ease-in-out infinite;
+}
+
+.avatar-bum-fart {
+  animation: bumFartFlutter 0.11s ease-in-out infinite;
+}
+
+.avatar-bum-puff {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: bumPuffPulse 0.18s ease-in-out infinite;
+}
+
+.avatar-head-effort {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: avatarEffortBob 0.22s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-bum-push,
+  .avatar-bum-fart,
+  .avatar-bum-puff,
+  .avatar-head-effort {
+    animation: none;
+  }
 }

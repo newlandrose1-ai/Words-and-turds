@@ -1,5 +1,7 @@
 export type GameState = 
+  | 'LANDING'
   | 'TITLE_MENU'
+  | 'TOURNAMENT_LADDER'
   | 'SELECT_DIET'
   | 'COUNTDOWN'
   | 'PLAYING'
@@ -8,7 +10,7 @@ export type GameState =
   | 'TOURNAMENT_WIN'
   | 'GAME_OVER';
 
-export type GameMode = 'DERBY' | 'ENDLESS_LOG' | 'PRECISION_SNIP';
+export type GameMode = 'TOURNAMENT' | 'PRECISION_SNIP';
 
 export type PoopExpression = 
   | 'curious'      // initial 0-10 cm
@@ -27,6 +29,7 @@ export interface Competitor {
   avatarEmoji: string;
   stallNumber: number;
   personality: 'steady' | 'greedy' | 'reckless' | 'perfectionist';
+  styleTag?: string;
   targetLength: number; // in cm
   pushSpeed: number; // cm per sec
   tensileLimit: number; // max cm before snap
@@ -40,18 +43,106 @@ export interface Competitor {
   dialogue: string;
 }
 
+export interface LadderNode {
+  id: string;
+  tier: number; // 0 (Opening) -> 1 (Semifinal) -> 2 (Eliminator) -> 3 (Grand Boss)
+  col: number; // 0..2 horizontal positioning inside tier
+  competitorId: string;
+  arenaName: string;
+  waterDepthCm: number;
+  nextIds: string[];
+  isBoss?: boolean;
+}
+
+export type PlayerSkinId = 'big_pete' | 'ol_nancy' | 'bubba_joe' | 'tina_mae';
+
+export interface PlayerSkin {
+  id: PlayerSkinId;
+  name: string;
+  age: number;
+  demographic: string;
+  bio: string;
+  skinDifference: string;
+  accentHex: string;
+  skinTonePreview: [string, string, string];
+}
+
+export type MealCategory = 'main' | 'drink' | 'side';
+
+export interface MealStatModifiers {
+  pushSpeedMult: number;
+  tensileStrengthMult: number;
+  tensionRiseMult: number;
+  cooldownMult: number;
+  fartVentMult: number;
+  bonusWeightMult: number;
+  girthScale: number;
+  qualityGainMult: number;
+  slapRiskMod: number; // additive % risk modifier
+  slapBonusMult: number;
+  scoreMult: number;
+}
+
+export interface MealComponent {
+  id: string;
+  name: string;
+  shortName: string;
+  category: MealCategory;
+  visualDescription: string;
+  poopTraitLabel: string;
+  poopContribution: string;
+  specialTrait: string;
+  accentHex: string;
+  specimenColors: [string, string, string];
+  effects: Partial<MealStatModifiers>;
+}
+
+export interface MealSelection {
+  mainId: string;
+  drinkId: string;
+  sideId: string;
+}
+
 export interface DietModifier {
   id: string;
   name: string;
   icon: string;
+  rpgClass: string;
+  rpgArchetype: string;
+  signaturePassive: string;
+  accentHex: string;
+  specimenColors: [string, string, string];
   tagline: string;
+  bestFor: string;
+  perkSummary: string;
   pushSpeedMult: number;
   tensileStrengthMult: number;
   tensionRiseMult: number;
+  cooldownMult: number;
+  fartVentMult?: number;
   bonusWeightMult: number;
+  girthScale: number;
+  qualityGainMult: number;
+  slapRiskMod: number; // additive % risk modifier
+  slapBonusMult: number;
+  scoreMult: number;
   description: string;
   visualVariantLabel: string;
   visualCue: string;
+}
+
+export interface ComposedMealProfile extends DietModifier {
+  selection: MealSelection;
+  main: MealComponent;
+  drink: MealComponent;
+  side: MealComponent;
+  fartVentMult: number;
+  poopTraits: {
+    baseLook: string;
+    finishLook: string;
+    contentsLook: string;
+  };
+  tradeOffSummary: string;
 }
 
 export interface StageConfig {
@@ -81,6 +172,7 @@ export interface QualityAchievement {
 }
 
 export interface SnipRecord {
+  gameMode?: GameMode;
   lengthCm: number;
   weightGrams: number;
   cleanCut: boolean;
@@ -94,10 +186,20 @@ export interface SnipRecord {
   timestamp: number;
   dietId?: string;
   dietName?: string;
+  mealMainId?: string;
+  mealDrinkId?: string;
+  mealSideId?: string;
   qualityScore?: number; // 0 - 100%
   qualityTier?: PoopQualityTier;
   qualityMultiplier?: number; // 1.0x - 2.5x
   qualityBonus?: number;
+  goldenAscended?: boolean;
   emotionsExperiencedCount?: number;
   unlockedAchievementIds?: string[];
+  smackCount?: number;
+  smackBonus?: number;
+  droppedEarly?: boolean;
+  precisionTargetCm?: number;
+  precisionErrorCm?: number;
+  precisionPassed?: boolean;
 }

@@ -1,9 +1,58 @@
 // Custom Web Audio API Cartoon Sound Synthesizer for "My Second Asshole"
 // Zero external asset dependencies - 100% reliable and instantaneous!
 
+export interface AudioEffectVisualizerSnapshot {
+  strainIntensity: number;
+  fartIntensity: number;
+  combinedIntensity: number;
+  strainBands: Float32Array;
+  fartBands: Float32Array;
+}
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public enabled: boolean = true;
+
+  private strainBus: GainNode | null = null;
+  private strainAnalyser: AnalyserNode | null = null;
+  private strainTimeData: Uint8Array<ArrayBuffer> | null = null;
+  private strainFreqData: Uint8Array<ArrayBuffer> | null = null;
+
+  private fartBus: GainNode | null = null;
+  private fartAnalyser: AnalyserNode | null = null;
+  private fartTimeData: Uint8Array<ArrayBuffer> | null = null;
+  private fartFreqData: Uint8Array<ArrayBuffer> | null = null;
+
+  private readonly strainBandsOut = new Float32Array(16);
+  private readonly fartBandsOut = new Float32Array(16);
+  private readonly snapshot: AudioEffectVisualizerSnapshot = {
+    strainIntensity: 0,
+    fartIntensity: 0,
+    combinedIntensity: 0,
+    strainBands: this.strainBandsOut,
+    fartBands: this.fartBandsOut
+  };
+
+  private setupAnalysisBus(ctx: AudioContext): {
+    bus: GainNode;
+    analyser: AnalyserNode;
+    timeData: Uint8Array<ArrayBuffer>;
+    freqData: Uint8Array<ArrayBuffer>;
+  } {
+    const bus = ctx.createGain();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    analyser.smoothingTimeConstant = 0.72;
+    bus.connect(analyser);
+    analyser.connect(ctx.destination);
+    const binCount = analyser.frequencyBinCount;
+    return {
+      bus,
+      analyser,
+      timeData: new Uint8Array(new ArrayBuffer(analyser.fftSize)),
+      freqData: new Uint8Array(new ArrayBuffer(binCount))
+    };
+  }
 
   private getContext(): AudioContext | null {
     if (!this.enabled) return null;
@@ -15,6 +64,19 @@ class SoundEngine {
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
+    }
+    if (this.ctx && !this.strainAnalyser) {
+      const strain = this.setupAnalysisBus(this.ctx);
+      this.strainBus = strain.bus;
+      this.strainAnalyser = strain.analyser;
+      this.strainTimeData = strain.timeData;
+      this.strainFreqData = strain.freqData;
+
+      const fart = this.setupAnalysisBus(this.ctx);
+      this.fartBus = fart.bus;
+      this.fartAnalyser = fart.analyser;
+      this.fartTimeData = fart.timeData;
+      this.fartFreqData = fart.freqData;
     }
     return this.ctx;
   }
@@ -39,7 +101,7 @@ class SoundEngine {
   }
 
   // Straining push sound (comic low groan/pulse)
-  playStrain(intensity: number = 0.5) {
+  playStrain(intensity: number = 0.5, volumeScale: number = 1.0) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -50,24 +112,26 @@ class SoundEngine {
     osc.type = 'sawtooth';
     subOsc.type = 'sine';
 
-    const baseFreq = 70 + intensity * 35;
+    const clampedIntensity = Math.max(0, Math.min(1, intensity));
+    const baseFreq = 70 + clampedIntensity * 35;
     osc.frequency.setValueAtTime(baseFreq, now);
     osc.frequency.linearRampToValueAtTime(baseFreq + (Math.random() * 20 - 10), now + 0.08);
 
     subOsc.frequency.setValueAtTime(baseFreq * 0.5, now);
 
-    gain.gain.setValueAtTime(0.1 + intensity * 0.1, now);
+    const peakGain = (0.1 + clampedIntensity * 0.1) * Math.max(0.1, volumeScale);
+    gain.gain.setValueAtTime(peakGain, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
 
     // Subtle low-pass filter to make it squishy rather than harsh
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(320 + intensity * 200, now);
+    filter.frequency.setValueAtTime(320 + clampedIntensity * 200, now);
 
     osc.connect(filter);
     subOsc.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.strainBus ?? ctx.destination);
 
     osc.start(now);
     subOsc.start(now);
@@ -439,10 +503,11 @@ class SoundEngine {
   }
 
   // Hilarious brassy cartoon fart boost sound (modulating saw + pressure squeal)
-  playFartBoost() {
+  playFartBoost(volumeScale: number = 1.0) {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const scale = Math.max(0.1, volumeScale);
 
     // 1. Modulated rasp / rumble oscillator
     const osc = ctx.createOscillator();
@@ -460,13 +525,13 @@ class SoundEngine {
     filter.frequency.setValueAtTime(380, now);
     filter.Q.setValueAtTime(4, now);
 
-    gain.gain.setValueAtTime(0.4, now);
-    gain.gain.linearRampToValueAtTime(0.45, now + 0.08);
+    gain.gain.setValueAtTime(0.4 * scale, now);
+    gain.gain.linearRampToValueAtTime(0.45 * scale, now + 0.08);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.fartBus ?? ctx.destination);
 
     // 2. High squeak flutter
     const squeak = ctx.createOscillator();
@@ -474,16 +539,91 @@ class SoundEngine {
     squeak.type = 'sine';
     squeak.frequency.setValueAtTime(320, now);
     squeak.frequency.exponentialRampToValueAtTime(140, now + 0.25);
-    squeakGain.gain.setValueAtTime(0.2, now);
+    squeakGain.gain.setValueAtTime(0.2 * scale, now);
     squeakGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
 
     squeak.connect(squeakGain);
-    squeakGain.connect(ctx.destination);
+    squeakGain.connect(this.fartBus ?? ctx.destination);
 
     osc.start(now);
     squeak.start(now);
     osc.stop(now + 0.42);
     squeak.stop(now + 0.3);
+  }
+
+  // Visceral skin-slap transient + either reward chime or comical "oops drop" slide
+  playButtSmack(survived: boolean = true) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Crisp skin-slap noise snap
+    const bufferSize = Math.floor(ctx.sampleRate * 0.09);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1150, now);
+    bp.Q.setValueAtTime(1.4, now);
+
+    const slapGain = ctx.createGain();
+    slapGain.gain.setValueAtTime(0.65, now);
+    slapGain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+
+    noise.connect(bp);
+    bp.connect(slapGain);
+    slapGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.1);
+
+    // 2. Fleshy cheek thwack resonance
+    const thumpOsc = ctx.createOscillator();
+    const thumpGain = ctx.createGain();
+    thumpOsc.type = 'sine';
+    thumpOsc.frequency.setValueAtTime(240, now);
+    thumpOsc.frequency.exponentialRampToValueAtTime(68, now + 0.11);
+
+    thumpGain.gain.setValueAtTime(0.42, now);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+    thumpOsc.connect(thumpGain);
+    thumpGain.connect(ctx.destination);
+    thumpOsc.start(now);
+    thumpOsc.stop(now + 0.13);
+
+    // 3. Outcome cue: Bright bonus ding vs Oops early drop slide
+    const cueOsc = ctx.createOscillator();
+    const cueGain = ctx.createGain();
+    if (survived) {
+      cueOsc.type = 'triangle';
+      cueOsc.frequency.setValueAtTime(523.25, now + 0.06);
+      cueOsc.frequency.setValueAtTime(783.99, now + 0.13);
+      cueGain.gain.setValueAtTime(0, now);
+      cueGain.gain.setValueAtTime(0.18, now + 0.06);
+      cueGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      cueOsc.connect(cueGain);
+      cueGain.connect(ctx.destination);
+      cueOsc.start(now + 0.06);
+      cueOsc.stop(now + 0.3);
+    } else {
+      cueOsc.type = 'sawtooth';
+      cueOsc.frequency.setValueAtTime(420, now + 0.05);
+      cueOsc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+      cueGain.gain.setValueAtTime(0, now);
+      cueGain.gain.setValueAtTime(0.16, now + 0.05);
+      cueGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      cueOsc.connect(cueGain);
+      cueGain.connect(ctx.destination);
+      cueOsc.start(now + 0.05);
+      cueOsc.stop(now + 0.32);
+    }
   }
 
   // Squish sound for bending soft-body segments
@@ -576,6 +716,63 @@ class SoundEngine {
       popOsc.start(popTime);
       popOsc.stop(popTime + 0.22);
     }
+  }
+
+  private sampleAnalyser(
+    analyser: AnalyserNode | null,
+    timeData: Uint8Array<ArrayBuffer> | null,
+    freqData: Uint8Array<ArrayBuffer> | null,
+    bandsOut: Float32Array,
+    rmsBoost: number
+  ): number {
+    if (!analyser || !timeData || !freqData || !this.enabled || !this.ctx || this.ctx.state !== 'running') {
+      bandsOut.fill(0);
+      return 0;
+    }
+
+    analyser.getByteTimeDomainData(timeData);
+    analyser.getByteFrequencyData(freqData);
+
+    let sumSq = 0;
+    for (let i = 0; i < timeData.length; i++) {
+      const centered = (timeData[i] - 128) / 128;
+      sumSq += centered * centered;
+    }
+    const rms = Math.sqrt(sumSq / timeData.length);
+
+    let lowMidAvg = 0;
+    const count = Math.min(bandsOut.length, freqData.length);
+    for (let i = 0; i < count; i++) {
+      const norm = freqData[i] / 255;
+      bandsOut[i] = norm;
+      if (i < 8) lowMidAvg += norm;
+    }
+    lowMidAvg /= 8;
+
+    return Math.min(1, Math.max(rms * rmsBoost, lowMidAvg * 0.95));
+  }
+
+  // Zero-allocation live Web Audio telemetry for straining & farting effects
+  getVisualizerSnapshot(): AudioEffectVisualizerSnapshot {
+    const strainIntensity = this.sampleAnalyser(
+      this.strainAnalyser,
+      this.strainTimeData,
+      this.strainFreqData,
+      this.strainBandsOut,
+      5.2
+    );
+    const fartIntensity = this.sampleAnalyser(
+      this.fartAnalyser,
+      this.fartTimeData,
+      this.fartFreqData,
+      this.fartBandsOut,
+      3.1
+    );
+
+    this.snapshot.strainIntensity = strainIntensity;
+    this.snapshot.fartIntensity = fartIntensity;
+    this.snapshot.combinedIntensity = Math.min(1, strainIntensity * 0.85 + fartIntensity);
+    return this.snapshot;
   }
 }
 

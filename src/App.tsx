@@ -1,40 +1,118 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  Play,
-  Trophy,
   RotateCcw,
   AlertTriangle,
   ShieldCheck,
   Target,
   ArrowLeft,
-  Utensils,
-  HelpCircle
+  ArrowRight,
+  Swords
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { GameMode, GameState, PoopExpression, PoopQualityTier, Competitor, DietModifier, SnipRecord } from './types/game';
-import { DIET_MODIFIERS, ALL_COMPETITORS, TOURNAMENT_STAGES, QUALITY_TIERS, QUALITY_ACHIEVEMENTS, getQualityTier } from './utils/gameData';
+import {
+  GameMode,
+  GameState,
+  PoopExpression,
+  PoopQualityTier,
+  Competitor,
+  ComposedMealProfile,
+  MealSelection,
+  PlayerSkinId,
+  SnipRecord,
+  LadderNode
+} from './types/game';
+import {
+  ALL_COMPETITORS,
+  TOURNAMENT_LADDER_NODES,
+  QUALITY_TIERS,
+  getQualityTier,
+  getGoldenScoreThreshold,
+  composeMealProfile,
+  loadSavedMealSelection,
+  saveMealSelection,
+  getPlayerSkin,
+  loadSavedPlayerSkin,
+  savePlayerSkin
+} from './utils/gameData';
 import { sounds, triggerHaptic } from './utils/audio';
 import { TopNavBar } from './components/TopNavBar';
 import { PoopLogCanvas } from './components/PoopLogCanvas';
-import { PoopQualityMeter } from './components/PoopQualityMeter';
 import { CompetitorStallCard } from './components/CompetitorStallCard';
 import { StrainControlPanel } from './components/StrainControlPanel';
 import { ScoreRevealCardModal } from './components/ScoreRevealCardModal';
 import { DietSelector } from './components/DietSelector';
+import { TournamentLadder, LastBoutBanner } from './components/TournamentLadder';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { HallOfFameModal } from './components/HallOfFameModal';
+import {
+  ToiletEmblem,
+  StallIcon,
+  CrownGoldIcon,
+  TrophyPlungerIcon,
+  MealComponentIcon,
+  PlayerSkinAvatar,
+  RivalAvatar
+} from './components/GameIcons';
+import { PooSpecimenHero } from './components/PooSpecimenHero';
+import { MallRestroomBackdrop } from './components/MallRestroomBackdrop';
+
+const generatePrecisionTarget = () => Number((16 + Math.random() * 20).toFixed(1));
+
+const getPrecisionAccuracyBonus = (errCm: number): number => {
+  if (errCm <= 0.3) return 1200;
+  if (errCm <= 0.8) return 850;
+  if (errCm <= 1.8) return 550;
+  if (errCm <= 3.5) return 260;
+  return 0;
+};
 
 export default function App() {
-  // Game Navigation & State
+  // Game Navigation & State (Main Menu -> Active Stall / Circuit Map / Precision / Meal & Skin)
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
-  const [gameMode, setGameMode] = useState<GameMode>('DERBY');
-  const [stageIndex, setStageIndex] = useState<number>(0);
+  const [gameMode, setGameMode] = useState<GameMode>('TOURNAMENT');
+  const [defeatedLadderNodeIds, setDefeatedLadderNodeIds] = useState<string[]>([]);
+  const [selectedLadderNodeId, setSelectedLadderNodeId] = useState<string>(TOURNAMENT_LADDER_NODES[0].id);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showHallOfFame, setShowHallOfFame] = useState<boolean>(false);
+  const isHandlingPopStateRef = useRef<boolean>(false);
 
-  // Selected Diet Modifier
-  const [selectedDiet, setSelectedDiet] = useState<DietModifier>(DIET_MODIFIERS[0]);
+  // Player Profile IS their Character Skin + 3-part Meal (Main + Drink + Side)
+  const [playerSkinId, setPlayerSkinId] = useState<PlayerSkinId>(() => loadSavedPlayerSkin());
+  const activePlayerSkin = useMemo(() => getPlayerSkin(playerSkinId), [playerSkinId]);
+
+  const handleSelectPlayerSkin = useCallback((nextSkinId: PlayerSkinId) => {
+    sounds.playClick();
+    setPlayerSkinId(nextSkinId);
+    savePlayerSkin(nextSkinId);
+  }, []);
+
+  const [mealSelection, setMealSelection] = useState<MealSelection>(() => loadSavedMealSelection());
+  const selectedDiet: ComposedMealProfile = useMemo(
+    () => composeMealProfile(mealSelection),
+    [mealSelection]
+  );
+  const [mealReturnState, setMealReturnState] = useState<GameState>('TITLE_MENU');
+
+  const handleUpdateMealSelection = useCallback((next: MealSelection) => {
+    sounds.playClick();
+    setMealSelection(next);
+    saveMealSelection(next);
+  }, []);
+
+  const handleOpenMealProfile = useCallback(() => {
+    sounds.playClick();
+    if (gameState !== 'SELECT_DIET') {
+      const targetReturn: GameState =
+        gameState === 'PLAYING'
+          ? 'PLAYING'
+          : gameState === 'TOURNAMENT_LADDER'
+          ? 'TOURNAMENT_LADDER'
+          : 'TITLE_MENU';
+      setMealReturnState(targetReturn);
+    }
+    setGameState('SELECT_DIET');
+  }, [gameState]);
 
   // Player Poop Physics State
   const [lengthCm, setLengthCm] = useState<number>(0);
@@ -49,9 +127,19 @@ export default function App() {
   const [cleanCut, setCleanCut] = useState<boolean>(false);
   const [expression, setExpression] = useState<PoopExpression>('curious');
 
-  // Interactive Flush & Vortex States
+  // Smack Bum Risk-Reward State
+  const [smackCount, setSmackCount] = useState<number>(0);
+  const [smackBonusTotal, setSmackBonusTotal] = useState<number>(0);
+  const [lastSmackTimestamp, setLastSmackTimestamp] = useState<number>(0);
+  const [lastSmackSide, setLastSmackSide] = useState<'left' | 'right'>('right');
+  const [lastSmackBonus, setLastSmackBonus] = useState<number>(0);
+  const [droppedEarly, setDroppedEarly] = useState<boolean>(false);
+
+  // Interactive Flush, Inspection Camera & Vortex States
   const [isFlushing, setIsFlushing] = useState<boolean>(false);
   const [awaitingFlush, setAwaitingFlush] = useState<boolean>(false);
+  const [inspectZoom, setInspectZoom] = useState<number>(1.35);
+  const [showRuler, setShowRuler] = useState<boolean>(true);
 
   // Poop Quality Meter & Emotiveness State
   const [qualityScore, setQualityScore] = useState<number>(35);
@@ -59,6 +147,7 @@ export default function App() {
   const prevQualityTierRef = useRef<PoopQualityTier>(qualityTier);
   const [emotionsHistory, setEmotionsHistory] = useState<PoopExpression[]>(['curious']);
   const fartVentAccumRef = useRef<number>(0);
+  const lastStrainPulseAtRef = useRef<number>(0);
   const [unlockedAchievementIds, setUnlockedAchievementIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('msa_achievements');
@@ -113,6 +202,16 @@ export default function App() {
 
   // Round Results & Records
   const [lastSnipRecord, setLastSnipRecord] = useState<SnipRecord | null>(null);
+  const [lastBoutBanner, setLastBoutBanner] = useState<LastBoutBanner | null>(null);
+  const lastSnipRecordRef = useRef<SnipRecord | null>(null);
+  const competitorsRef = useRef<Competitor[]>([]);
+  const gameModeRef = useRef<GameMode>(gameMode);
+  gameModeRef.current = gameMode;
+
+  useEffect(() => {
+    competitorsRef.current = competitors;
+  }, [competitors]);
+
   const [bestRecords, setBestRecords] = useState<SnipRecord[]>(() => {
     try {
       const saved = localStorage.getItem('msa_records');
@@ -129,9 +228,24 @@ export default function App() {
     }
   });
 
-  const currentStage = TOURNAMENT_STAGES[stageIndex] || TOURNAMENT_STAGES[0];
-  const waterDepth = gameMode === 'ENDLESS_LOG' ? 999 : currentStage.waterDepthCm;
+  const availableLadderNodeIds =
+    defeatedLadderNodeIds.length === 0
+      ? TOURNAMENT_LADDER_NODES.filter((n) => n.tier === 0).map((n) => n.id)
+      : TOURNAMENT_LADDER_NODES.find((n) => n.id === defeatedLadderNodeIds[defeatedLadderNodeIds.length - 1])?.nextIds ?? [];
+
+  const activeLadderNode =
+    TOURNAMENT_LADDER_NODES.find((n) => n.id === selectedLadderNodeId && availableLadderNodeIds.includes(n.id)) ||
+    TOURNAMENT_LADDER_NODES.find((n) => availableLadderNodeIds.includes(n.id)) ||
+    TOURNAMENT_LADDER_NODES[0];
+
+  const activeLadderNodeRef = useRef<LadderNode>(activeLadderNode);
+  activeLadderNodeRef.current = activeLadderNode;
+
+  const activeOpponent = ALL_COMPETITORS[activeLadderNode.competitorId];
+
+  const waterDepth = gameMode === 'PRECISION_SNIP' ? 52 : activeLadderNode.waterDepthCm;
   const waterRemaining = waterDepth - lengthCm;
+  const goldenScoreThreshold = getGoldenScoreThreshold(gameMode, bestRecords);
 
   // Sound toggle sync
   const handleToggleSound = useCallback(() => {
@@ -142,37 +256,77 @@ export default function App() {
     });
   }, []);
 
-  // Initialize competitors for a stage
-  const setupStageCompetitors = useCallback((sIndex: number) => {
-    const stage = TOURNAMENT_STAGES[sIndex] || TOURNAMENT_STAGES[0];
-    const rivals = stage.opponentIds.map((id) => {
-      const base = ALL_COMPETITORS[id];
-      return {
+  // Initialize 1v1 challenger opponent for the chosen ladder node
+  const setupLadderOpponent = useCallback((node: LadderNode) => {
+    const base = ALL_COMPETITORS[node.competitorId];
+    setCompetitors([
+      {
         ...base,
         currentLength: 0,
         currentWeight: 0,
         tension: 0,
         status: 'ready' as const,
         score: 0
-      };
-    });
-    setCompetitors(rivals);
+      }
+    ]);
   }, []);
 
-  // Start a new match (opens Diet Lab)
-  const handleStartMatch = useCallback((mode: GameMode = 'DERBY') => {
+  // Start a new match (World Map for Tournament Derby, direct Target Range for Precision Trial)
+  const handleStartMatch = useCallback((mode: GameMode = 'TOURNAMENT', resetClimb: boolean = false) => {
     sounds.playClick();
     setGameMode(mode);
     if (mode === 'PRECISION_SNIP') {
-      const target = Number((18 + Math.random() * 20).toFixed(1));
-      setPrecisionTargetCm(target);
+      setPrecisionTargetCm(generatePrecisionTarget());
+      setLengthCm(0);
+      setWeightGrams(0);
+      setTension(0);
+      setIsPushing(false);
+      setIsFarting(false);
+      setIsSnipping(false);
+      setIsQuickSnipping(false);
+      setIsCheekSpread(false);
+      setIsSnapped(false);
+      setCleanCut(false);
+      setExpression('curious');
+      setLastSnipRecord(null);
+      lastSnipRecordRef.current = null;
+      setLastBoutBanner(null);
+      setSmackCount(0);
+      setSmackBonusTotal(0);
+      setLastSmackTimestamp(0);
+      setLastSmackBonus(0);
+      setDroppedEarly(false);
+      setQualityScore(35);
+      prevQualityTierRef.current = 'coarse';
+      setEmotionsHistory(['curious']);
+      fartVentAccumRef.current = 0;
+      setCompetitors([]);
+      setIsFlushing(false);
+      setAwaitingFlush(false);
+      setInspectZoom(1.35);
+      setShowRuler(true);
+      setGameState('PLAYING');
+    } else {
+      if (resetClimb) {
+        setDefeatedLadderNodeIds([]);
+        setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
+      }
+      setGameState('TOURNAMENT_LADDER');
     }
-    setGameState('SELECT_DIET');
   }, []);
 
-  // Confirm diet and begin (or restart) the active play round
-  const handleConfirmDiet = useCallback(() => {
+  // Confirm RPG meal fighter and begin (or restart) the active play round
+  const handleConfirmDiet = useCallback((overrideNode?: LadderNode | unknown) => {
     sounds.playClick();
+    const targetNode: LadderNode =
+      overrideNode && typeof overrideNode === 'object' && 'competitorId' in overrideNode
+        ? (overrideNode as LadderNode)
+        : activeLadderNode;
+
+    if (targetNode.id !== selectedLadderNodeId) {
+      setSelectedLadderNodeId(targetNode.id);
+    }
+
     setLengthCm(0);
     setWeightGrams(0);
     setTension(0);
@@ -185,6 +339,15 @@ export default function App() {
     setCleanCut(false);
     setExpression('curious');
     setLastSnipRecord(null);
+    lastSnipRecordRef.current = null;
+    setLastBoutBanner(null);
+
+    // Reset Smack Bum risk-reward state
+    setSmackCount(0);
+    setSmackBonusTotal(0);
+    setLastSmackTimestamp(0);
+    setLastSmackBonus(0);
+    setDroppedEarly(false);
 
     // Reset Poop Quality & Emotiveness telemetry
     setQualityScore(35);
@@ -192,21 +355,27 @@ export default function App() {
     setEmotionsHistory(['curious']);
     fartVentAccumRef.current = 0;
 
-    setupStageCompetitors(stageIndex);
+    if (gameMode === 'TOURNAMENT') {
+      setupLadderOpponent(targetNode);
+    } else {
+      setCompetitors([]);
+    }
     setIsFlushing(false);
     setAwaitingFlush(false);
+    setInspectZoom(1.35);
+    setShowRuler(true);
     setGameState('PLAYING');
-  }, [setupStageCompetitors, stageIndex]);
+  }, [activeLadderNode, selectedLadderNodeId, gameMode, setupLadderOpponent]);
 
-  // Quick Play directly from Title Menu using active meal
-  const handleQuickPlay = useCallback((mode: GameMode = 'DERBY') => {
-    setGameMode(mode);
-    if (mode === 'PRECISION_SNIP') {
-      const target = Number((18 + Math.random() * 20).toFixed(1));
-      setPrecisionTargetCm(target);
-    }
-    handleConfirmDiet();
-  }, [handleConfirmDiet]);
+  const handleCycleInspectZoom = useCallback(() => {
+    sounds.playClick();
+    setInspectZoom((z) => (z < 1.2 ? 1.4 : z < 1.65 ? 1.85 : 1.0));
+  }, []);
+
+  const handleToggleRuler = useCallback(() => {
+    sounds.playClick();
+    setShowRuler((r) => !r);
+  }, []);
 
   // Interactive Whirlpool Flush Action
   const handleTriggerFlush = useCallback(() => {
@@ -220,6 +389,59 @@ export default function App() {
   const handleFlushComplete = useCallback(() => {
     setIsFlushing(false);
     setAwaitingFlush(false);
+
+    if (gameModeRef.current === 'TOURNAMENT') {
+      const rec = lastSnipRecordRef.current;
+      const opp = competitorsRef.current[0];
+      const node = activeLadderNodeRef.current;
+
+      const playerScoreVal = rec && !rec.snapped ? rec.lengthCm * 12 + rec.weightGrams : 0;
+      const oppScoreVal = opp && opp.status !== 'snapped' ? opp.currentLength * 12 + opp.currentWeight : 0;
+      const won = Boolean(rec && !rec.snapped && (opp?.status === 'snapped' || playerScoreVal >= oppScoreVal));
+
+      if (won) {
+        if (rec?.goldenAscended) sounds.playTranscendentChoir();
+        else sounds.playFanfare();
+        try {
+          confetti({ particleCount: rec?.goldenAscended ? 110 : 70, spread: 70, origin: { y: 0.65 } });
+        } catch {
+          // ignore
+        }
+      }
+
+      if (won && (node.isBoss || node.nextIds.length === 0)) {
+        setTournamentsWon((prev) => {
+          const next = prev + 1;
+          try {
+            localStorage.setItem('msa_trophies', String(next));
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+        setDefeatedLadderNodeIds([]);
+        setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
+        setLastBoutBanner(null);
+        setGameState('TOURNAMENT_WIN');
+      } else {
+        setLastBoutBanner({
+          won,
+          lengthCm: rec?.lengthCm || 0,
+          weightGrams: rec?.weightGrams || 0,
+          points: rec?.totalPoints || 0,
+          goldenAscended: rec?.goldenAscended,
+          opponentName: opp?.name || 'Rival',
+          opponentLengthCm: opp?.currentLength || 0
+        });
+        if (won) {
+          setDefeatedLadderNodeIds((prev) => (prev.includes(node.id) ? prev : [...prev, node.id]));
+          setSelectedLadderNodeId(node.nextIds[0]);
+        }
+        setGameState('TOURNAMENT_LADDER');
+      }
+      return;
+    }
+
     setGameState('ROUND_SUMMARY');
   }, []);
 
@@ -227,6 +449,7 @@ export default function App() {
   const handlePushStart = useCallback(() => {
     if (gameState !== 'PLAYING' || isSnapped || isSnipping) return;
     setIsPushing(true);
+    lastStrainPulseAtRef.current = Date.now();
     sounds.playStrain(0.6);
   }, [gameState, isSnapped, isSnipping]);
 
@@ -244,9 +467,152 @@ export default function App() {
     setIsFarting(false);
   }, []);
 
+  const smackDropRiskPct = Math.max(
+    8,
+    Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + selectedDiet.slapRiskMod))
+  );
+  const smackRewardPreview = Math.round(
+    (160 + lengthCm * 14 + smackCount * 140) * selectedDiet.slapBonusMult
+  );
+
+  // RISK-REWARD: SMACK BUM (Massive bonus points + quality boost, or risk dropping turd—which also works as a Daredevil Slap-Drop in Precision Sniper!)
+  const handleSmackBum = useCallback(
+    (side?: 'left' | 'right') => {
+      if (gameState !== 'PLAYING' || lengthCm < 3 || isSnapped || isSnipping) return;
+
+      const chosenSide: 'left' | 'right' = side || (Math.random() < 0.5 ? 'left' : 'right');
+      const riskPct = Math.max(
+        8,
+        Math.min(92, Math.round(22 + tension * 0.42 + smackCount * 14 + selectedDiet.slapRiskMod))
+      );
+      const rewardPts = Math.round(
+        (160 + lengthCm * 14 + smackCount * 140) * selectedDiet.slapBonusMult
+      );
+      const triggersDrop = Math.random() * 100 < riskPct;
+
+      setLastSmackSide(chosenSide);
+      setLastSmackTimestamp(Date.now());
+
+      if (triggersDrop) {
+        const isPrecision = gameMode === 'PRECISION_SNIP';
+        const errCm = Math.abs(lengthCm - precisionTargetCm);
+        const passedPrecision = isPrecision && errCm <= 3.5;
+
+        sounds.playButtSmack(passedPrecision);
+        triggerHaptic([120, 40, 200]);
+        setIsPushing(false);
+        setIsFarting(false);
+        setDroppedEarly(true);
+        setIsSnipping(true);
+        setIsQuickSnipping(false);
+        setExpression(passedPrecision ? 'triumphant' : 'panicked');
+        setLastSmackBonus(passedPrecision ? rewardPts : 0);
+
+        const nextSmackCount = smackCount + 1;
+        setSmackCount(nextSmackCount);
+
+        setTimeout(() => {
+          const currentTierMeta = QUALITY_TIERS[qualityTier];
+          const qualityMultiplier = passedPrecision ? currentTierMeta.multiplier : 1.0;
+
+          const totalPoints = isPrecision
+            ? Math.round(
+                (getPrecisionAccuracyBonus(errCm) +
+                  lengthCm * 10 +
+                  (passedPrecision ? Math.round(150 * selectedDiet.slapBonusMult) + smackBonusTotal : 0)) *
+                  qualityMultiplier *
+                  selectedDiet.scoreMult
+              )
+            : Math.max(
+                10,
+                Math.round((lengthCm * 14 + weightGrams * 0.5) * 0.8 * selectedDiet.scoreMult)
+              );
+
+          const goldenAscended = totalPoints >= goldenScoreThreshold;
+          const newlyUnlocked: string[] = [];
+          if (passedPrecision) newlyUnlocked.push('cheeky_gambler');
+          if (goldenAscended) newlyUnlocked.push('golden_idol');
+          if (newlyUnlocked.length > 0) saveAchievements(newlyUnlocked);
+
+          const record: SnipRecord = {
+            gameMode,
+            lengthCm,
+            weightGrams,
+            cleanCut: false,
+            waterHit: false,
+            snapped: false,
+            droppedEarly: true,
+            peakTension: tension,
+            expression: passedPrecision ? 'triumphant' : 'panicked',
+            cleanBonus: 0,
+            weightBonus: Math.round(weightGrams * 0.5),
+            totalPoints,
+            goldenAscended,
+            timestamp: Date.now(),
+            qualityScore,
+            qualityTier,
+            qualityMultiplier,
+            qualityBonus: passedPrecision ? Math.round(totalPoints * 0.15) : 0,
+            emotionsExperiencedCount: emotionsHistory.length,
+            unlockedAchievementIds: newlyUnlocked,
+            smackCount: nextSmackCount,
+            smackBonus: passedPrecision ? smackBonusTotal + Math.round(150 * selectedDiet.slapBonusMult) : 0,
+            dietId: selectedDiet.id,
+            dietName: selectedDiet.name,
+            mealMainId: selectedDiet.main.id,
+            mealDrinkId: selectedDiet.drink.id,
+            mealSideId: selectedDiet.side.id,
+            precisionTargetCm: isPrecision ? precisionTargetCm : undefined,
+            precisionErrorCm: isPrecision ? Number(errCm.toFixed(2)) : undefined,
+            precisionPassed: isPrecision ? passedPrecision : undefined
+          };
+          setLastSnipRecord(record);
+          lastSnipRecordRef.current = record;
+          saveRecord(record);
+
+          setTimeout(() => {
+            setAwaitingFlush(true);
+          }, 750);
+        }, 320);
+      } else {
+        sounds.playButtSmack(true);
+        triggerHaptic([50, 30, 90]);
+        setSmackCount((c) => c + 1);
+        setSmackBonusTotal((b) => b + rewardPts);
+        setLastSmackBonus(rewardPts);
+        setQualityScore((q) => Math.min(100, Number((q + 10 * selectedDiet.qualityGainMult).toFixed(2))));
+        setTension((t) => Math.min(98, t + 6));
+      }
+    },
+    [
+      gameState,
+      gameMode,
+      precisionTargetCm,
+      lengthCm,
+      isSnapped,
+      isSnipping,
+      tension,
+      smackCount,
+      smackBonusTotal,
+      weightGrams,
+      qualityScore,
+      qualityTier,
+      emotionsHistory,
+      selectedDiet,
+      goldenScoreThreshold,
+      saveAchievements
+    ]
+  );
+
   // SPREAD ASSCHEEKS & QUICK SNIP (Triggered via Shift key or dedicated button)
   const handleQuickSnipSpread = useCallback(() => {
     if (gameState !== 'PLAYING' || lengthCm < 2 || isSnapped || isSnipping) return;
+
+    const isClutchRelief = tension >= 65;
+    const finalQualityScore = isClutchRelief
+      ? Math.min(100, Number((qualityScore + 10).toFixed(2)))
+      : qualityScore;
+    if (isClutchRelief) setQualityScore(finalQualityScore);
 
     setIsPushing(false);
     setIsCheekSpread(true);
@@ -263,61 +629,96 @@ export default function App() {
       setCleanCut(true);
       setExpression('triumphant');
 
-      // Calculate score with Spread Asscheeks Bonus & Poop Quality Multiplier
-      const lengthBonus = lengthCm * 20;
-      const weightBonus = weightGrams * 0.8;
-      const cleanBonus = 160;
-      const spreadBonus = 50; // Special style bonus for spread cheek quick pinch
-      const rawBase = lengthBonus + weightBonus + cleanBonus + spreadBonus;
-      const currentTierMeta = QUALITY_TIERS[qualityTier];
-      const qualityMultiplier = currentTierMeta.multiplier;
-      const qualityBonus = Math.round(rawBase * (qualityMultiplier - 1));
-      const totalPoints = Math.round(rawBase * qualityMultiplier);
+      const isPrecision = gameMode === 'PRECISION_SNIP';
+      const errCm = Math.abs(lengthCm - precisionTargetCm);
+      const passedPrecision = isPrecision && errCm <= 3.5;
 
-      // Check and award achievements
+      const finalTier = getQualityTier(finalQualityScore);
+      const currentTierMeta = QUALITY_TIERS[finalTier];
+      const qualityMultiplier = currentTierMeta.multiplier;
+
+      const cleanBonus = 150;
+      const spreadBonus = 50 + (isClutchRelief ? 100 : 0);
+      const lengthBonus = isPrecision ? lengthCm * 10 : lengthCm * 20;
+      const weightBonus = isPrecision ? weightGrams * 0.35 : weightGrams * 1.1;
+      const precisionBonus = isPrecision ? getPrecisionAccuracyBonus(errCm) : 0;
+
+      const rawBase = lengthBonus + weightBonus + cleanBonus + spreadBonus + precisionBonus + smackBonusTotal;
+      const qualityBonus = Math.round(rawBase * (qualityMultiplier - 1));
+      const totalPoints = Math.round(rawBase * qualityMultiplier * selectedDiet.scoreMult);
+      const goldenAscended = totalPoints >= goldenScoreThreshold;
+
       const newlyUnlocked: string[] = [];
-      if (qualityScore >= 55) newlyUnlocked.push('artisanal_touch');
-      if (qualityScore >= 75) newlyUnlocked.push('sentient_soul');
-      if (qualityScore >= 90) newlyUnlocked.push('golden_idol');
+      if (finalQualityScore >= 55) newlyUnlocked.push('artisanal_touch');
+      if (finalQualityScore >= 75) newlyUnlocked.push('sentient_soul');
+      if (goldenAscended) newlyUnlocked.push('golden_idol');
       if (fartVentAccumRef.current >= 2.0) newlyUnlocked.push('fart_alchemist');
       if (emotionsHistory.length >= 4) newlyUnlocked.push('drama_queen');
-      if (qualityScore >= 75) newlyUnlocked.push('grand_cru_pinch');
+      if (finalQualityScore >= 75) newlyUnlocked.push('grand_cru_pinch');
+      if (smackCount >= 1 && lengthCm >= 20) newlyUnlocked.push('cheeky_gambler');
 
       if (newlyUnlocked.length > 0) {
         saveAchievements(newlyUnlocked);
       }
 
       const record: SnipRecord = {
+        gameMode,
         lengthCm,
         weightGrams,
         cleanCut: true,
         waterHit: false,
         snapped: false,
+        droppedEarly: false,
         peakTension: tension,
         expression: 'triumphant',
         cleanBonus: cleanBonus + spreadBonus,
         weightBonus: Math.round(weightBonus),
         totalPoints,
+        goldenAscended,
         timestamp: Date.now(),
-        qualityScore,
-        qualityTier,
+        qualityScore: finalQualityScore,
+        qualityTier: finalTier,
         qualityMultiplier,
         qualityBonus,
         emotionsExperiencedCount: emotionsHistory.length,
         unlockedAchievementIds: newlyUnlocked,
+        smackCount,
+        smackBonus: smackBonusTotal,
         dietId: selectedDiet.id,
         dietName: selectedDiet.name,
+        mealMainId: selectedDiet.main.id,
+        mealDrinkId: selectedDiet.drink.id,
+        mealSideId: selectedDiet.side.id,
+        precisionTargetCm: isPrecision ? precisionTargetCm : undefined,
+        precisionErrorCm: isPrecision ? Number(errCm.toFixed(2)) : undefined,
+        precisionPassed: isPrecision ? passedPrecision : undefined
       };
 
       setLastSnipRecord(record);
+      lastSnipRecordRef.current = record;
       saveRecord(record);
 
-      // Prompt player to flush the specimen down the toilet!
       setTimeout(() => {
         setAwaitingFlush(true);
       }, 750);
     }, 280);
-  }, [gameState, lengthCm, isSnapped, isSnipping, weightGrams, tension, qualityScore, qualityTier, emotionsHistory, saveAchievements, selectedDiet]);
+  }, [
+    gameState,
+    gameMode,
+    precisionTargetCm,
+    lengthCm,
+    isSnapped,
+    isSnipping,
+    weightGrams,
+    tension,
+    qualityScore,
+    emotionsHistory,
+    saveAchievements,
+    selectedDiet,
+    smackCount,
+    smackBonusTotal,
+    goldenScoreThreshold
+  ]);
 
   // The Decisive Regular Snip Action
   const handleSnip = useCallback(() => {
@@ -332,39 +733,48 @@ export default function App() {
       setCleanCut(true);
       setExpression('triumphant');
 
-      // Calculate score with Poop Quality Multiplier
-      const lengthBonus = lengthCm * 20;
-      const weightBonus = weightGrams * 0.8;
+      const isPrecision = gameMode === 'PRECISION_SNIP';
+      const errCm = Math.abs(lengthCm - precisionTargetCm);
+      const passedPrecision = isPrecision && errCm <= 3.5;
+
+      const lengthBonus = isPrecision ? lengthCm * 10 : lengthCm * 20;
+      const weightBonus = isPrecision ? weightGrams * 0.35 : weightGrams * 1.1;
       const cleanBonus = 150;
-      const rawBase = lengthBonus + weightBonus + cleanBonus;
+      const precisionBonus = isPrecision ? getPrecisionAccuracyBonus(errCm) : 0;
+
+      const rawBase = lengthBonus + weightBonus + cleanBonus + precisionBonus + smackBonusTotal;
       const currentTierMeta = QUALITY_TIERS[qualityTier];
       const qualityMultiplier = currentTierMeta.multiplier;
       const qualityBonus = Math.round(rawBase * (qualityMultiplier - 1));
-      const totalPoints = Math.round(rawBase * qualityMultiplier);
+      const totalPoints = Math.round(rawBase * qualityMultiplier * selectedDiet.scoreMult);
+      const goldenAscended = totalPoints >= goldenScoreThreshold;
 
-      // Check and award achievements
       const newlyUnlocked: string[] = [];
       if (qualityScore >= 55) newlyUnlocked.push('artisanal_touch');
       if (qualityScore >= 75) newlyUnlocked.push('sentient_soul');
-      if (qualityScore >= 90) newlyUnlocked.push('golden_idol');
+      if (goldenAscended) newlyUnlocked.push('golden_idol');
       if (fartVentAccumRef.current >= 2.0) newlyUnlocked.push('fart_alchemist');
       if (emotionsHistory.length >= 4) newlyUnlocked.push('drama_queen');
+      if (smackCount >= 1 && lengthCm >= 20) newlyUnlocked.push('cheeky_gambler');
 
       if (newlyUnlocked.length > 0) {
         saveAchievements(newlyUnlocked);
       }
 
       const record: SnipRecord = {
+        gameMode,
         lengthCm,
         weightGrams,
         cleanCut: true,
         waterHit: false,
         snapped: false,
+        droppedEarly: false,
         peakTension: tension,
         expression: 'triumphant',
         cleanBonus,
         weightBonus: Math.round(weightBonus),
         totalPoints,
+        goldenAscended,
         timestamp: Date.now(),
         qualityScore,
         qualityTier,
@@ -372,19 +782,44 @@ export default function App() {
         qualityBonus,
         emotionsExperiencedCount: emotionsHistory.length,
         unlockedAchievementIds: newlyUnlocked,
+        smackCount,
+        smackBonus: smackBonusTotal,
         dietId: selectedDiet.id,
         dietName: selectedDiet.name,
+        mealMainId: selectedDiet.main.id,
+        mealDrinkId: selectedDiet.drink.id,
+        mealSideId: selectedDiet.side.id,
+        precisionTargetCm: isPrecision ? precisionTargetCm : undefined,
+        precisionErrorCm: isPrecision ? Number(errCm.toFixed(2)) : undefined,
+        precisionPassed: isPrecision ? passedPrecision : undefined
       };
 
       setLastSnipRecord(record);
+      lastSnipRecordRef.current = record;
       saveRecord(record);
 
-      // Prompt player to pull flush
       setTimeout(() => {
         setAwaitingFlush(true);
       }, 750);
     }, 350);
-  }, [gameState, lengthCm, isSnapped, isSnipping, weightGrams, tension, qualityScore, qualityTier, emotionsHistory, saveAchievements, selectedDiet]);
+  }, [
+    gameState,
+    gameMode,
+    precisionTargetCm,
+    lengthCm,
+    isSnapped,
+    isSnipping,
+    weightGrams,
+    tension,
+    qualityScore,
+    qualityTier,
+    emotionsHistory,
+    saveAchievements,
+    selectedDiet,
+    smackCount,
+    smackBonusTotal,
+    goldenScoreThreshold
+  ]);
 
   // Handle premature snap
   const triggerPrematureSnap = useCallback(() => {
@@ -395,19 +830,24 @@ export default function App() {
 
     setTimeout(() => {
       sounds.playPlop(0.5);
+      const snappedLen = Number((lengthCm * 0.35).toFixed(1));
       const penaltyScore = Math.max(0, Math.round(lengthCm * 4));
       const penalizedQualityScore = Math.max(10, Math.round(qualityScore * 0.35));
+      const isPrecision = gameMode === 'PRECISION_SNIP';
       const record: SnipRecord = {
-        lengthCm: Number((lengthCm * 0.35).toFixed(1)), // Only remaining fragment counts
+        gameMode,
+        lengthCm: snappedLen,
         weightGrams: Number((weightGrams * 0.35).toFixed(1)),
         cleanCut: false,
         waterHit: false,
         snapped: true,
+        droppedEarly: false,
         peakTension: 100,
         expression: 'snapped',
         cleanBonus: 0,
         weightBonus: 0,
         totalPoints: penaltyScore,
+        goldenAscended: false,
         timestamp: Date.now(),
         qualityScore: penalizedQualityScore,
         qualityTier: 'coarse',
@@ -415,17 +855,26 @@ export default function App() {
         qualityBonus: 0,
         emotionsExperiencedCount: emotionsHistory.length,
         unlockedAchievementIds: [],
+        smackCount,
+        smackBonus: 0,
         dietId: selectedDiet.id,
         dietName: selectedDiet.name,
+        mealMainId: selectedDiet.main.id,
+        mealDrinkId: selectedDiet.drink.id,
+        mealSideId: selectedDiet.side.id,
+        precisionTargetCm: isPrecision ? precisionTargetCm : undefined,
+        precisionErrorCm: isPrecision ? Number(Math.abs(snappedLen - precisionTargetCm).toFixed(2)) : undefined,
+        precisionPassed: isPrecision ? false : undefined
       };
       setLastSnipRecord(record);
+      lastSnipRecordRef.current = record;
       saveRecord(record);
 
       setTimeout(() => {
         setAwaitingFlush(true);
       }, 800);
     }, 400);
-  }, [lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet]);
+  }, [gameMode, precisionTargetCm, lengthCm, weightGrams, qualityScore, emotionsHistory, selectedDiet, smackCount]);
 
   // Save record to local storage
   const saveRecord = (rec: SnipRecord) => {
@@ -470,6 +919,9 @@ export default function App() {
       } else if (e.code === 'KeyF') {
         e.preventDefault();
         if (!isFarting) handleFartStart();
+      } else if (e.code === 'KeyS') {
+        e.preventDefault();
+        handleSmackBum();
       } else if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault();
         handleQuickSnipSpread();
@@ -512,6 +964,7 @@ export default function App() {
     handlePushEnd,
     handleFartStart,
     handleFartEnd,
+    handleSmackBum,
     handleSnip,
     handleQuickSnipSpread,
     handleTriggerFlush,
@@ -522,6 +975,23 @@ export default function App() {
     isFarting,
     isSnipping
   ]);
+
+  // Safety release for tap-and-hold controls if window loses focus or tab hides
+  useEffect(() => {
+    const releaseActiveHolds = () => {
+      setIsPushing(false);
+      setIsFarting(false);
+    };
+    const handleVisibilityChange = () => {
+      if (document.hidden) releaseActiveHolds();
+    };
+    window.addEventListener('blur', releaseActiveHolds);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('blur', releaseActiveHolds);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   // Active Game Loop Physics & Competitor AI Simulation
   useEffect(() => {
@@ -543,8 +1013,9 @@ export default function App() {
           return next;
         });
 
-        // Fart vents gas and relieves sphincter tension!
-        setTension((prev) => Math.max(0, prev - 2.2));
+        // Fart vents gas and relieves sphincter tension scaled by Drink/Meal fartVentMult
+        const fartRelief = 2.2 * selectedDiet.fartVentMult;
+        setTension((prev) => Math.max(0, prev - fartRelief));
       } else if (isPushing) {
         setLengthCm((prev) => {
           const speed = 2.6 * selectedDiet.pushSpeedMult;
@@ -580,38 +1051,41 @@ export default function App() {
           return next;
         });
 
+        // Sustained strain rumble pulse scaled to tension for continuous Web Audio response
+        const nowMs = Date.now();
+        if (nowMs - lastStrainPulseAtRef.current >= 210) {
+          lastStrainPulseAtRef.current = nowMs;
+          sounds.playStrain(Math.min(1, 0.25 + (tension / 100) * 0.75), 0.58);
+        }
+
         // Squeak periodically
         if (Math.random() < 0.15) {
           sounds.playSqueak(1 + Math.random() * 0.4);
         }
       } else {
-        // When not pushing, sphincter tension gradually relaxes!
-        setTension((prev) => Math.max(0, prev - 1.8));
+        // When not pushing, sphincter tension gradually relaxes scaled by meal cooldownMult!
+        setTension((prev) => Math.max(0, prev - 1.8 * selectedDiet.cooldownMult));
       }
 
-      // Update Poop Quality Meter based on strain pacing & emotiveness
+      // Update Poop Quality Meter based on strain pacing & meal qualityGainMult
       setQualityScore((prevQ) => {
         let delta = 0;
         if (isFarting) {
-          // Fart aeration grants smooth texture polish!
           delta += 0.35;
           fartVentAccumRef.current += 0.05;
         } else if (isPushing) {
           if (tension >= 20 && tension <= 75) {
-            // Sweet spot pacing - consistent artisanal molding
             delta += 0.28;
           } else if (tension > 75 && tension <= 94) {
-            // Adrenaline edge thrill!
             delta += 0.38;
           } else if (tension > 95) {
-            // High clench friction disrupts smooth extrusion
             delta -= 0.65;
           }
         } else {
-          // Relaxing between pushes maintains quality
           delta += 0.05;
         }
-        return Math.min(100, Math.max(15, Number((prevQ + delta).toFixed(2))));
+        const scaledDelta = delta > 0 ? delta * selectedDiet.qualityGainMult : delta;
+        return Math.min(100, Math.max(15, Number((prevQ + scaledDelta).toFixed(2))));
       });
 
       // Update emotive expression and record unique emotional experience
@@ -630,75 +1104,74 @@ export default function App() {
       setExpression(nextExpr);
       setEmotionsHistory((prevEmotions) => {
         if (!prevEmotions.includes(nextExpr)) {
-          // Expressive drama bonus boosts quality!
           setQualityScore((q) => Math.min(100, q + 5.5));
           return [...prevEmotions, nextExpr];
         }
         return prevEmotions;
       });
 
-      // 2. Competitor AI Simulation
-      setCompetitors((prevCompetitors) => {
-        return prevCompetitors.map((comp) => {
-          if (comp.status === 'snipped' || comp.status === 'snapped') {
-            return comp;
-          }
+      // 2. Competitor AI Simulation (Tournament Mode only)
+      if (gameMode === 'TOURNAMENT') {
+        setCompetitors((prevCompetitors) => {
+          return prevCompetitors.map((comp) => {
+            if (comp.status === 'snipped' || comp.status === 'snapped') {
+              return comp;
+            }
 
-          // Decide whether bot pushes or pauses
-          const isBotPushing = Math.random() < 0.85;
-          let newLength = comp.currentLength;
-          let newTension = comp.tension;
-          let newStatus = comp.status;
+            const isBotPushing = Math.random() < 0.85;
+            let newLength = comp.currentLength;
+            let newTension = comp.tension;
+            let newStatus = comp.status;
 
-          if (isBotPushing) {
-            newStatus = 'pushing';
-            newLength += comp.pushSpeed * 0.05 * (0.8 + Math.random() * 0.4);
-            newTension += 1.4 * (1 + newLength / 35);
-          } else {
-            newTension = Math.max(0, newTension - 2.0);
-          }
+            if (isBotPushing) {
+              newStatus = 'pushing';
+              newLength += comp.pushSpeed * 0.05 * (0.8 + Math.random() * 0.4);
+              newTension += 1.4 * (1 + newLength / 35);
+            } else {
+              newTension = Math.max(0, newTension - 2.0);
+            }
 
-          const newWeight = newLength * 12.0;
+            const newWeight = newLength * 12.0;
 
-          // Check if bot snaps
-          if (newLength >= comp.tensileLimit || newTension >= 100) {
+            if (newLength >= comp.tensileLimit || newTension >= 100) {
+              return {
+                ...comp,
+                status: 'snapped',
+                currentLength: Number((newLength * 0.35).toFixed(1)),
+                currentWeight: Number((newWeight * 0.35).toFixed(1)),
+                dialogue: "Darn it! Lost my continuous piece!",
+                score: Math.round(newLength * 5)
+              };
+            }
+
+            if (newLength >= comp.targetLength || (newTension > 85 && Math.random() < 0.4)) {
+              const score = Math.round(newLength * 20 + newWeight * 0.9 + 120);
+              return {
+                ...comp,
+                status: 'snipped',
+                currentLength: Number(newLength.toFixed(1)),
+                currentWeight: Number(newWeight.toFixed(1)),
+                dialogue: `Snipped clean at ${newLength.toFixed(1)} cm!`,
+                score
+              };
+            }
+
             return {
               ...comp,
-              status: 'snapped',
-              currentLength: Number((newLength * 0.35).toFixed(1)),
-              currentWeight: Number((newWeight * 0.35).toFixed(1)),
-              dialogue: "Darn it! Lost my continuous piece!",
-              score: Math.round(newLength * 5)
+              status: newStatus,
+              currentLength: newLength,
+              currentWeight: newWeight,
+              tension: newTension
             };
-          }
-
-          // Check if bot reaches target and snips!
-          if (newLength >= comp.targetLength || (newTension > 85 && Math.random() < 0.4)) {
-            const score = Math.round(newLength * 20 + newWeight * 0.7 + 120);
-            return {
-              ...comp,
-              status: 'snipped',
-              currentLength: Number(newLength.toFixed(1)),
-              currentWeight: Number(newWeight.toFixed(1)),
-              dialogue: `Snipped clean at ${newLength.toFixed(1)} cm!`,
-              score
-            };
-          }
-
-          return {
-            ...comp,
-            status: newStatus,
-            currentLength: newLength,
-            currentWeight: newWeight,
-            tension: newTension
-          };
+          });
         });
-      });
+      }
     }, 50);
 
     return () => clearInterval(interval);
   }, [
     gameState,
+    gameMode,
     isPushing,
     isFarting,
     isSnipping,
@@ -710,51 +1183,163 @@ export default function App() {
     triggerPrematureSnap
   ]);
 
-  // Advance to next stage in Derby tournament
-  const handleNextStage = () => {
-    sounds.playFlush();
-    if (stageIndex < TOURNAMENT_STAGES.length - 1) {
-      setStageIndex((prev) => prev + 1);
-      setGameState('SELECT_DIET');
-    } else {
-      // Tournament Won!
-      setTournamentsWon((prev) => {
-        const next = prev + 1;
-        try {
-          localStorage.setItem('msa_trophies', String(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
-      setGameState('TOURNAMENT_WIN');
+  // Browser Back & Mobile Back Gesture Support
+  useEffect(() => {
+    try {
+      window.history.replaceState({ gameState: 'TITLE_MENU' }, '');
+    } catch {
+      // ignore if restricted
     }
-  };
+
+    const handlePopState = (e: PopStateEvent) => {
+      isHandlingPopStateRef.current = true;
+      setShowHelp(false);
+      setShowHallOfFame(false);
+      setIsPushing(false);
+      setIsFarting(false);
+
+      const targetState = e.state?.gameState as GameState | undefined;
+      if (targetState && targetState !== 'LANDING') {
+        setGameState(targetState);
+      } else {
+        setGameState('TITLE_MENU');
+      }
+
+      window.setTimeout(() => {
+        isHandlingPopStateRef.current = false;
+      }, 0);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (isHandlingPopStateRef.current) return;
+    try {
+      if (window.history.state?.gameState !== gameState) {
+        window.history.pushState({ gameState }, '');
+      }
+    } catch {
+      // ignore if restricted
+    }
+  }, [gameState]);
 
   const handleRetryStage = () => {
     sounds.playFlush();
-    handleConfirmDiet();
+    if (gameMode === 'PRECISION_SNIP') {
+      setPrecisionTargetCm(generatePrecisionTarget());
+    }
+    handleConfirmDiet(activeLadderNode);
   };
 
   const handleMainMenu = () => {
     sounds.playClick();
-    setStageIndex(0);
+    setIsPushing(false);
+    setIsFarting(false);
     setGameState('TITLE_MENU');
   };
 
   const bestScoreRecord = bestRecords.length > 0 ? Math.max(...bestRecords.map((r) => r.totalPoints)) : 0;
-  const liveProjectedScore = Math.round(
-    (lengthCm * 20 + weightGrams * 0.8 + 150) * QUALITY_TIERS[qualityTier].multiplier
-  );
+  const livePrecisionErr = Math.abs(lengthCm - precisionTargetCm);
+  const liveProjectedScore =
+    gameMode === 'PRECISION_SNIP'
+      ? Math.round(
+          (getPrecisionAccuracyBonus(livePrecisionErr) + lengthCm * 10 + 150 + smackBonusTotal) *
+            QUALITY_TIERS[qualityTier].multiplier *
+            selectedDiet.scoreMult
+        )
+      : Math.round(
+          (lengthCm * 20 + weightGrams * 1.1 + 150 + smackBonusTotal) *
+            QUALITY_TIERS[qualityTier].multiplier *
+            selectedDiet.scoreMult
+        );
+  const isGoldenAscendedLive =
+    !isSnapped &&
+    !(droppedEarly && gameMode !== 'PRECISION_SNIP') &&
+    liveProjectedScore >= goldenScoreThreshold;
+
+  const isInspecting = gameState === 'PLAYING' && awaitingFlush && !isFlushing;
+  const inspectedRecord = lastSnipRecord;
+  const inspectedLengthCm = inspectedRecord ? inspectedRecord.lengthCm : lengthCm;
+  const inspectedScore = inspectedRecord
+    ? inspectedRecord.totalPoints
+    : isSnapped
+    ? Math.max(0, Math.round(lengthCm * 4))
+    : liveProjectedScore;
+
+  // Judge Verdict calculated before flushing so player inspects the specimen & result first
+  let judgeGrade = 'B';
+  let judgeHeadline = 'Specimen Ready';
+  let judgeSubtext = '';
+  let judgeWon = true;
+
+  if (gameMode === 'TOURNAMENT') {
+    const opp = competitors[0];
+    const playerCombat = inspectedRecord && !inspectedRecord.snapped
+      ? inspectedRecord.lengthCm * 12 + inspectedRecord.weightGrams
+      : 0;
+    const oppCombat = opp && opp.status !== 'snapped'
+      ? opp.currentLength * 12 + opp.currentWeight
+      : 0;
+    judgeWon = Boolean(inspectedRecord && !inspectedRecord.snapped && (opp?.status === 'snapped' || playerCombat >= oppCombat));
+
+    if (inspectedRecord?.snapped) {
+      judgeGrade = 'F';
+      judgeHeadline = `Snapped! Lost to ${opp?.name || 'Rival'}`;
+      judgeSubtext = `${opp?.name || 'Rival'}: ${(opp?.currentLength || 0).toFixed(1)} cm · Drag to pan, tap to poke`;
+    } else if (judgeWon) {
+      judgeGrade = inspectedRecord?.goldenAscended ? 'S+' : inspectedRecord?.cleanCut ? 'A+' : 'B';
+      judgeHeadline = inspectedRecord?.goldenAscended
+        ? `24K Gold Victory vs ${opp?.name || 'Rival'}!`
+        : `Cleared ${activeLadderNode.arenaName}!`;
+      judgeSubtext = opp?.status === 'snapped'
+        ? `${opp.name} snapped! · Drag bowl to inspect`
+        : `Beat ${opp?.name || 'Rival'} (${(opp?.currentLength || 0).toFixed(1)} cm)`;
+    } else {
+      judgeGrade = 'C';
+      judgeHeadline = `Outscored by ${opp?.name || 'Rival'}`;
+      judgeSubtext = `Needed ${(opp?.currentLength || 0).toFixed(1)} cm · Drag bowl to inspect`;
+    }
+  } else {
+    const errCm = inspectedRecord?.precisionErrorCm ?? Math.abs(inspectedLengthCm - precisionTargetCm);
+    const passed = Boolean(inspectedRecord?.precisionPassed) && !inspectedRecord?.snapped;
+    judgeWon = passed;
+    if (inspectedRecord?.snapped) {
+      judgeGrade = 'F';
+      judgeHeadline = 'Specimen Snapped';
+      judgeSubtext = `Target was ${precisionTargetCm.toFixed(1)} cm`;
+    } else {
+      judgeGrade = inspectedRecord?.goldenAscended || errCm <= 0.3
+        ? 'S+'
+        : errCm <= 0.8
+        ? 'A+'
+        : errCm <= 1.8
+        ? 'A'
+        : passed
+        ? 'B'
+        : 'C';
+      judgeHeadline = passed
+        ? errCm <= 0.3
+          ? 'Bullseye Calibration!'
+          : 'Target Sightline Cleared!'
+        : 'Missed Judge Tolerance (±3.5 cm)';
+      judgeSubtext = `Line ${precisionTargetCm.toFixed(1)} cm · Delta ±${errCm.toFixed(2)} cm`;
+    }
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-amber-50/50 text-slate-900">
+    <div className="relative min-h-screen flex flex-col bg-[#131110] text-[#f3ede2]">
+      <MallRestroomBackdrop dimmed={gameState !== 'TITLE_MENU' && gameState !== 'LANDING'} />
+
       {/* Top Navigation Bar */}
       <TopNavBar
         gameState={gameState}
-        currentMode={gameMode}
+        activeSkinId={playerSkinId}
+        isPushing={gameState === 'PLAYING' && isPushing}
+        isFarting={gameState === 'PLAYING' && isFarting}
         onGoHome={handleMainMenu}
-        onSelectMode={(mode) => handleStartMatch(mode)}
+        onOpenMealProfile={handleOpenMealProfile}
         onOpenHelp={() => setShowHelp(true)}
         onOpenRecords={() => setShowHallOfFame(true)}
         soundEnabled={soundEnabled}
@@ -762,273 +1347,322 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col justify-center">
-        {/* TITLE MENU VIEW */}
-        {gameState === 'TITLE_MENU' && (
-          <div className="max-w-4xl mx-auto w-full space-y-6 py-3 sm:py-6">
-            {/* Hero Title & Player Career Summary */}
-            <div className="text-center space-y-3">
-              <div className="text-5xl sm:text-6xl animate-float-bob inline-block select-none" role="img" aria-label="Porcelain Toilet Champion">
-                🚽
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center">
+        {/* MAIN MENU (Single Clear Entry Point) */}
+        {(gameState === 'TITLE_MENU' || gameState === 'LANDING') && (
+          <div className="max-w-xl mx-auto w-full space-y-4 py-1 sm:py-2">
+            {/* 1. Where am I? */}
+            <div className="text-center space-y-2">
+              <div className="flex justify-center">
+                <ToiletEmblem className="w-12 h-12 sm:w-14 sm:h-14" />
               </div>
-              <h1 className="text-4xl sm:text-5xl font-display font-black tracking-tight text-amber-950 text-balance">
+              <h1 className="text-4xl sm:text-5xl font-display font-bold tracking-tight text-[#f3ede2] leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
                 My Second Asshole
               </h1>
-              <p className="text-sm sm:text-base text-amber-900/80 max-w-xl mx-auto leading-relaxed">
-                Strain to build length, polish quality through pacing and drama, and snip cleanly before hitting the water or snapping.
-              </p>
-
-              {/* Clean Unboxed Career Metadata Strip */}
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs text-slate-600 font-medium pt-1">
-                <span className="tabular-nums">{tournamentsWon} Trophies</span>
+              <div className="flex items-center justify-center gap-3 text-xs font-mono text-[#c7bdb0] tabular-nums">
+                <span>Sanctioned Pooping Circuit</span>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{bestScoreRecord.toLocaleString()} Best Score</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">
-                  {unlockedAchievementIds.length}/{QUALITY_ACHIEVEMENTS.length} Achievements
+                <span>
+                  Titles <strong className="text-[#f3ede2]">{tournamentsWon}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setShowHallOfFame(true)}
-                  className="text-amber-800 hover:text-amber-950 font-bold underline underline-offset-2 cursor-pointer"
-                >
-                  Open Hall of Fame
-                </button>
+                <span>
+                  Best <strong className="text-amber-400">{bestScoreRecord.toLocaleString()}</strong>
+                </span>
               </div>
             </div>
 
-            {/* Game Mode Selection Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
-              {/* Stall Derby Tournament */}
-              <button
-                type="button"
-                onClick={() => handleStartMatch('DERBY')}
-                className="p-5 rounded-2xl bg-white border-2 border-amber-300 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-amber-800">
-                      3 Stages · Tournament
-                    </span>
-                    <span className="text-2xl">🏆</span>
+            {/* 2. What is the main thing I can do next? (Dominant Primary CTA) */}
+            <section className="plaque-panel rounded-2xl p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <StallIcon nodeId={activeLadderNode.id} className="w-9 h-9 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-mono text-amber-400 font-bold">
+                      Round {Math.min(4, defeatedLadderNodeIds.length + 1)} of 4 · {activeLadderNode.arenaName}
+                    </div>
+                    <div className="text-sm sm:text-base font-display font-bold text-[#f3ede2] truncate inline-flex items-center gap-1.5">
+                      <RivalAvatar competitorId={activeOpponent.id} className="w-4 h-4 shrink-0" />
+                      <span>vs {activeOpponent.name} (~{activeOpponent.targetLength} cm)</span>
+                    </div>
                   </div>
-                  <h2 className="text-lg font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                    Stall Derby
-                  </h2>
-                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                    Out-snip Taco Chad, Prune Penny, and Big Tony across three bathrooms to claim the Golden Plunger.
-                  </p>
                 </div>
-                <div className="mt-4 text-xs font-bold text-amber-700 group-hover:translate-x-0.5 transition-transform">
-                  Select Meal & Play →
-                </div>
-              </button>
+              </div>
 
-              {/* Endless Mega-Log */}
               <button
                 type="button"
-                onClick={() => handleStartMatch('ENDLESS_LOG')}
-                className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-amber-400 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+                onClick={() => {
+                  setGameMode('TOURNAMENT');
+                  handleConfirmDiet(activeLadderNode);
+                }}
+                className="plaque-btn-amber w-full min-h-[58px] px-6 rounded-xl font-display font-bold tracking-wide text-xl sm:text-2xl text-stone-950 transition-all cursor-pointer flex items-center justify-between active:scale-[0.98]"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-emerald-700">
-                      No Water Cap · Endurance
-                    </span>
-                    <span className="text-2xl">🐍</span>
+                <span className="inline-flex items-center gap-2.5">
+                  <Swords className="w-5 h-5" />
+                  <span>
+                    {defeatedLadderNodeIds.length > 0
+                      ? `Continue Circuit (R${Math.min(4, defeatedLadderNodeIds.length + 1)})`
+                      : 'Start Pooping'}
+                  </span>
+                </span>
+                <ArrowRight className="w-5 h-5" />
+              </button>
+
+              {/* 3. Secondary Mode Destinations */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleStartMatch('TOURNAMENT')}
+                  className="plaque-btn min-h-[48px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98]"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-display font-bold text-[#f3ede2] truncate">Circuit Map</div>
+                    <div className="text-[11px] font-mono text-[#a89f91] truncate">Pick stall branch</div>
                   </div>
-                  <h2 className="text-lg font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                    Endless Log
-                  </h2>
-                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                    No bowl water hazard. Push your sphincter tensile strength to the limit for a monster continuous log.
-                  </p>
-                </div>
-                <div className="mt-4 text-xs font-bold text-amber-700 group-hover:translate-x-0.5 transition-transform">
-                  Select Meal & Play →
-                </div>
-              </button>
+                  <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" />
+                </button>
 
-              {/* Precision Snip */}
-              <button
-                type="button"
-                onClick={() => handleStartMatch('PRECISION_SNIP')}
-                className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-amber-400 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-sky-700">
-                      Target Length · Timing
-                    </span>
-                    <span className="text-2xl">🎯</span>
+                <button
+                  type="button"
+                  onClick={() => handleStartMatch('PRECISION_SNIP')}
+                  className="plaque-btn min-h-[48px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98]"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-display font-bold text-sky-300 truncate flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5 shrink-0" />
+                      <span>Precision Trial</span>
+                    </div>
+                    <div className="text-[11px] font-mono text-[#a89f91] truncate">Hit ±3.5 cm line</div>
                   </div>
-                  <h2 className="text-lg font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                    Precision Snip
-                  </h2>
-                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                    Hit the exact centimeter target demanded by the plumbing inspector without overshooting.
-                  </p>
+                  <ArrowRight className="w-4 h-4 text-sky-400 shrink-0" />
+                </button>
+              </div>
+            </section>
+
+            {/* Compact Active Meal & Skin Loadout Strip */}
+            <button
+              type="button"
+              onClick={handleOpenMealProfile}
+              className="plaque-panel w-full rounded-2xl p-3 sm:p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 hover:border-amber-500/60 active:scale-[0.99]"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-16 h-12 rounded-xl overflow-hidden border border-[#4a3f34] shrink-0 hidden sm:block">
+                  <PooSpecimenHero profile={selectedDiet} variant="compact" />
                 </div>
-                <div className="mt-4 text-xs font-bold text-amber-700 group-hover:translate-x-0.5 transition-transform">
-                  Select Meal & Play →
+                <PlayerSkinAvatar skinId={activePlayerSkin.id} className="w-10 h-10 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-mono text-[#9e9384]">Active Loadout</div>
+                  <div className="text-sm sm:text-base font-display font-bold text-[#f3ede2] truncate">
+                    {activePlayerSkin.name} · {selectedDiet.name}
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#bdb3a5] truncate mt-0.5">
+                    <span className="inline-flex items-center -space-x-1 shrink-0">
+                      <MealComponentIcon itemId={selectedDiet.side.id} className="w-3.5 h-3.5" />
+                      <MealComponentIcon itemId={selectedDiet.main.id} className="w-3.5 h-3.5" />
+                      <MealComponentIcon itemId={selectedDiet.drink.id} className="w-3.5 h-3.5" />
+                    </span>
+                    <span className="truncate">{selectedDiet.perkSummary}</span>
+                  </div>
                 </div>
-              </button>
-            </div>
+              </div>
 
-            {/* Primary Action Bar + Instant Quick Play */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => handleQuickPlay('DERBY')}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-display font-black text-white text-lg bg-gradient-to-r from-amber-600 via-amber-700 to-yellow-600 hover:brightness-105 shadow-md active:scale-95 transition-all cursor-pointer inline-flex items-center justify-center gap-2.5 whitespace-nowrap"
-              >
-                <Play className="w-5 h-5 fill-white" />
-                <span>Quick Play ({selectedDiet.icon} {selectedDiet.name.split(' ')[0]})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleStartMatch(gameMode)}
-                className="w-full sm:w-auto px-5 py-3.5 rounded-2xl font-bold text-amber-950 text-sm bg-white border border-amber-300 hover:bg-amber-50 shadow-2xs transition-colors cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap"
-              >
-                <Utensils className="w-4 h-4 text-amber-700" />
-                <span>Customize Meal</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowHelp(true)}
-                className="w-full sm:w-auto px-5 py-3.5 rounded-2xl font-bold text-slate-700 text-sm bg-white border border-slate-200 hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap"
-              >
-                <HelpCircle className="w-4 h-4 text-slate-500" />
-                <span>Controls & Guide</span>
-              </button>
-            </div>
-
-            {/* Quick Controls Strip for Instant Onboarding */}
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 border-t border-amber-200/60 text-xs text-slate-600">
-              <span><strong className="font-mono text-amber-900">[Space]</strong> Hold to Push</span>
-              <span><strong className="font-mono text-lime-800">[F]</strong> Fart Boost & Aerate</span>
-              <span><strong className="font-mono text-orange-800">[Shift]</strong> Spread & Quick Snip</span>
-              <span><strong className="font-mono text-rose-800">[Enter]</strong> Clean Snip / Flush</span>
-            </div>
+              <div className="plaque-btn min-h-[38px] px-3 rounded-lg text-xs font-semibold text-amber-300 inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <span>Meal &amp; Skin</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </div>
+            </button>
           </div>
         )}
 
-        {/* DIET SELECTION VIEW */}
+        {/* BRANCHING CIRCUIT MAP */}
+        {gameState === 'TOURNAMENT_LADDER' && (
+          <TournamentLadder
+            mealProfile={selectedDiet}
+            playerSkinId={playerSkinId}
+            defeatedNodeIds={defeatedLadderNodeIds}
+            selectedNodeId={activeLadderNode.id}
+            lastBoutBanner={lastBoutBanner}
+            onSelectNode={(nodeId) => setSelectedLadderNodeId(nodeId)}
+            onFightChallenger={(node) => {
+              setSelectedLadderNodeId(node.id);
+              handleConfirmDiet(node);
+            }}
+            onCustomizeFighter={handleOpenMealProfile}
+            onResetLadder={() => {
+              sounds.playClick();
+              setDefeatedLadderNodeIds([]);
+              setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
+              setLastBoutBanner(null);
+            }}
+            onBack={handleMainMenu}
+          />
+        )}
+
+        {/* MENU: PLAYER SKIN + MAKE A MEAL PROFILE BUILDER VIEW */}
         {gameState === 'SELECT_DIET' && (
           <DietSelector
             gameMode={gameMode}
             onChangeMode={(mode) => {
               setGameMode(mode);
               if (mode === 'PRECISION_SNIP') {
-                setPrecisionTargetCm(Number((18 + Math.random() * 20).toFixed(1)));
+                setPrecisionTargetCm(generatePrecisionTarget());
               }
             }}
-            selectedDiet={selectedDiet}
-            onSelectDiet={setSelectedDiet}
-            onConfirm={handleConfirmDiet}
-            onBack={handleMainMenu}
-            stageTitle={gameMode === 'DERBY' ? currentStage.name : undefined}
+            playerSkinId={playerSkinId}
+            onSelectPlayerSkin={handleSelectPlayerSkin}
+            mealSelection={mealSelection}
+            mealProfile={selectedDiet}
+            onUpdateSelection={handleUpdateMealSelection}
+            isMidRound={mealReturnState === 'PLAYING'}
+            backLabel={
+              mealReturnState === 'PLAYING'
+                ? 'Back to Stall'
+                : mealReturnState === 'TOURNAMENT_LADDER'
+                ? 'Circuit Map'
+                : 'Main Menu'
+            }
+            onConfirm={
+              mealReturnState === 'PLAYING'
+                ? () => {
+                    sounds.playClick();
+                    setGameState('PLAYING');
+                  }
+                : () => handleConfirmDiet(activeLadderNode)
+            }
+            onBack={() => {
+              sounds.playClick();
+              setGameState(mealReturnState);
+            }}
+            stageTitle={gameMode === 'TOURNAMENT' ? activeLadderNode.arenaName : undefined}
+            nextOpponent={gameMode === 'TOURNAMENT' ? activeOpponent : undefined}
           />
         )}
 
-        {/* ACTIVE PLAYING VIEW (Compact Unified Viewport) */}
+        {/* ACTIVE PLAYING VIEW (Mobile-First, Zero Clutter, Stage-Forward) */}
         {gameState === 'PLAYING' && (
-          <div className="space-y-2.5 max-w-6xl mx-auto w-full">
-            {/* Slim Actionable Game Header Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white/95 backdrop-blur-xs rounded-xl border border-amber-200 shadow-2xs">
-              <div className="flex items-center gap-2 min-w-0">
+          <div className="space-y-2 max-w-6xl mx-auto w-full">
+            {/* Compact Single-Row Action Bar */}
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 bg-[#1e1a17] rounded-xl border-2 border-[#3a3129]">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
-                  onClick={handleMainMenu}
-                  title="Return to Main Menu"
-                  className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-amber-950 bg-slate-100 hover:bg-amber-100 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
+                  onClick={gameMode === 'TOURNAMENT' ? () => setGameState('TOURNAMENT_LADDER') : handleMainMenu}
+                  title={gameMode === 'TOURNAMENT' ? 'Back to Circuit Map' : 'Back to Main Menu'}
+                  className="min-h-[36px] px-2.5 text-xs font-bold text-[#f3ede2] bg-[#2a231d] hover:bg-[#352c24] border border-[#4a3f35] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Menu</span>
+                  <span>{gameMode === 'TOURNAMENT' ? 'Map' : 'Menu'}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    sounds.playClick();
-                    setGameState('SELECT_DIET');
-                  }}
-                  title={`Change Pre-Derby Meal (${selectedDiet.name}: ${selectedDiet.visualVariantLabel})`}
-                  className="px-2.5 py-1.5 text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                  onClick={handleOpenMealProfile}
+                  title={`Meal & Skin: ${activePlayerSkin.name} · ${selectedDiet.name}`}
+                  className="min-h-[36px] px-2 sm:px-2.5 text-xs font-bold text-amber-300 bg-[#2a2118] hover:bg-[#35291d] border border-amber-500/40 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                 >
-                  <span>{selectedDiet.icon}</span>
-                  <span className="hidden sm:inline">{selectedDiet.visualVariantLabel}</span>
+                  <PlayerSkinAvatar
+                    skinId={activePlayerSkin.id}
+                    isPushing={isPushing}
+                    isFarting={isFarting}
+                    className="w-5 h-5 shrink-0"
+                  />
+                  <span className="hidden sm:inline-flex items-center -space-x-1">
+                    <MealComponentIcon itemId={selectedDiet.main.id} className="w-4 h-4 shrink-0" />
+                    <MealComponentIcon itemId={selectedDiet.drink.id} className="w-4 h-4 shrink-0" />
+                    <MealComponentIcon itemId={selectedDiet.side.id} className="w-4 h-4 shrink-0" />
+                  </span>
+                  <span className="truncate max-w-[74px] sm:max-w-[140px]">{activePlayerSkin.name}</span>
                 </button>
 
-                <div className="min-w-0 pl-1">
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
-                    <span className="font-bold text-amber-800">
-                      {gameMode === 'DERBY'
-                        ? `Round ${stageIndex + 1}/${TOURNAMENT_STAGES.length}`
-                        : gameMode === 'ENDLESS_LOG'
-                        ? 'Endless Log'
-                        : `Target ${precisionTargetCm.toFixed(1)} cm`}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="truncate font-sans font-medium text-slate-700">
-                      {gameMode === 'DERBY' ? currentStage.name : 'Porcelain Battle Coliseum'}
-                    </span>
-                  </div>
+                <div className="min-w-0 text-xs font-mono text-[#a89f91] truncate pl-0.5">
+                  {gameMode === 'TOURNAMENT' ? (
+                    <>
+                      <strong className="text-amber-400">R{activeLadderNode.tier + 1}/4</strong>
+                      <span className="mx-1">·</span>
+                      <span className="text-[#f3ede2]">vs {activeOpponent.name}</span>
+                    </>
+                  ) : (
+                    <strong className="text-sky-400">Target {precisionTargetCm.toFixed(1)} cm</strong>
+                  )}
                 </div>
               </div>
 
-              {/* Quick Restart & Live State */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
+                {gameMode === 'PRECISION_SNIP' && (
+                  <button
+                    type="button"
+                    onClick={handleRetryStage}
+                    className="min-h-[36px] px-2.5 text-xs font-bold text-sky-300 bg-[#1a2229] hover:bg-[#232d36] border border-sky-700/60 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <Target className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">New Line</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={handleConfirmDiet}
-                  title="Quick Restart Round [R]"
-                  className="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-amber-950 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                  title="Restart [R]"
+                  className="min-h-[36px] px-2.5 text-xs font-bold text-[#f3ede2] bg-[#2a231d] hover:bg-[#352c24] border border-[#4a3f35] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Restart</span>
-                  <span className="hidden sm:inline text-[10px] font-mono text-slate-500">[R]</span>
+                  <span className="hidden sm:inline">Restart</span>
                 </button>
-
-                <span
-                  className={`text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-lg border ${
-                    isFarting
-                      ? 'bg-lime-100 text-lime-900 border-lime-300'
-                      : isPushing
-                      ? 'bg-amber-100 text-amber-900 border-amber-300'
-                      : 'bg-slate-100 text-slate-700 border-slate-200'
-                  }`}
-                >
-                  {isFarting ? '💨 FART THRUST' : isPushing ? '🔥 STRAINING' : 'POISED'}
-                </span>
               </div>
             </div>
 
-            {/* Unified 2-Column Battle Arena: Fits Cleanly on One Screen */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-              {/* Left / Center 8 Columns: Quality Meter, Toilet Stage & Docked Controls */}
-              <div className="lg:col-span-8 flex flex-col space-y-2">
-                {/* Live Poop Quality Meter: Emotiveness, Tier & Multiplier */}
-                <PoopQualityMeter
-                  qualityScore={qualityScore}
-                  qualityTier={qualityTier}
-                  tension={tension}
-                  isPushing={isPushing}
-                  isFarting={isFarting}
-                  emotionsCount={emotionsHistory.length}
-                  cleanCut={cleanCut}
-                  isSnapped={isSnapped}
-                />
+            {/* Mobile-Only 1-Line Live Context Strip */}
+            <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-1.5 bg-[#1e1a17] rounded-xl border border-[#3a3129] text-xs font-mono tabular-nums">
+              {gameMode === 'TOURNAMENT' && competitors[0] ? (
+                <>
+                  <span className="truncate font-sans font-semibold text-[#f3ede2] inline-flex items-center gap-1.5">
+                    <RivalAvatar competitorId={competitors[0].id} className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{competitors[0].name}</span>
+                  </span>
+                  <span className="font-bold text-[#f3ede2] shrink-0">
+                    {competitors[0].currentLength.toFixed(1)} cm ·{' '}
+                    <span
+                      className={
+                        competitors[0].status === 'snapped'
+                          ? 'text-rose-400'
+                          : competitors[0].status === 'snipped'
+                          ? 'text-lime-400'
+                          : 'text-amber-400'
+                      }
+                    >
+                      {competitors[0].status}
+                    </span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-sans font-semibold text-[#a89f91]">Projected Score</span>
+                  <span className="font-black text-amber-400 inline-flex items-center gap-1">
+                    <span>
+                      {isSnapped
+                        ? Math.max(0, Math.round(lengthCm * 4)).toLocaleString()
+                        : liveProjectedScore.toLocaleString()}{' '}
+                      pts
+                    </span>
+                    {isGoldenAscendedLive && <CrownGoldIcon className="w-3.5 h-3.5" />}
+                  </span>
+                </>
+              )}
+            </div>
 
-                {/* Poop Physics Canvas with Animated Toilet & Butt */}
-                <div className="relative h-[330px] sm:h-[385px] w-full">
+            {/* Arena Grid: Main Canvas + Thumb Controls (8 Cols) + Desktop Context Sidebar (4 Cols) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+              {/* Dominant Stage + Thumb Controls */}
+              <div className="lg:col-span-8 flex flex-col space-y-2">
+                <div className="relative h-[305px] sm:h-[450px] w-full">
                   <PoopLogCanvas
+                    gameMode={gameMode}
+                    playerSkinId={playerSkinId}
                     lengthCm={lengthCm}
                     weightGrams={weightGrams}
                     maxWaterDepthCm={waterDepth}
+                    precisionTargetCm={precisionTargetCm}
+                    girthScale={selectedDiet.girthScale}
                     tension={tension}
                     isPushing={isPushing}
                     isFarting={isFarting}
@@ -1037,58 +1671,128 @@ export default function App() {
                     isCheekSpread={isCheekSpread}
                     isSnapped={isSnapped}
                     isFlushing={isFlushing}
+                    isInspecting={isInspecting}
+                    inspectZoom={inspectZoom}
+                    showRuler={showRuler}
+                    measuredLengthCm={inspectedLengthCm}
+                    droppedEarly={droppedEarly}
                     expression={expression}
                     cleanCut={cleanCut}
                     qualityScore={qualityScore}
                     qualityTier={qualityTier}
+                    isGoldenAscended={isGoldenAscendedLive}
                     dietId={selectedDiet.id}
+                    mealMainId={selectedDiet.main.id}
+                    mealDrinkId={selectedDiet.drink.id}
+                    mealSideId={selectedDiet.side.id}
+                    specimenColors={selectedDiet.specimenColors}
+                    lastSmackTimestamp={lastSmackTimestamp}
+                    lastSmackSide={lastSmackSide}
+                    lastSmackBonus={lastSmackBonus}
+                    onSmackBum={handleSmackBum}
+                    onPushStart={handlePushStart}
+                    onPushEnd={handlePushEnd}
                     onFlushClick={handleTriggerFlush}
                     onFlushComplete={handleFlushComplete}
                   />
 
-                  {/* Water Danger Alert Banner */}
-                  {waterRemaining <= 8 && !isSnapped && !isSnipping && (
-                    <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-rose-600 text-white font-mono font-bold text-[11px] shadow-md animate-bounce flex items-center gap-1 z-20 whitespace-nowrap">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>WATER HAZARD! SNIP NOW!</span>
+                  {/* High-Tension Crimson Vignette Juice */}
+                  {tension > 65 && !isSnipping && !isSnapped && !isFlushing && (
+                    <div
+                      className="absolute inset-0 pointer-events-none rounded-2xl transition-opacity duration-150"
+                      style={{
+                        boxShadow: `inset 0 0 46px rgba(225, 29, 72, ${Math.min(0.65, (tension - 65) / 48)})`
+                      }}
+                    />
+                  )}
+
+                  {/* Subtle Inspection Hint Pill (top-right inside stage) */}
+                  {isInspecting && (
+                    <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#14110f]/85 border border-[#4a3f35] text-[10px] font-mono text-[#d6cfc2] pointer-events-none">
+                      Drag to pan · Tap log to poke
                     </div>
                   )}
 
-                  {/* Clean Snip Celebration Flash */}
-                  {cleanCut && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/10 pointer-events-none z-20">
-                      <div className="p-3.5 bg-white/95 rounded-2xl shadow-xl border border-emerald-300 text-center">
-                        <span className="text-2xl block mb-0.5">
-                          {isQuickSnipping ? '⚡🍑✂️' : '✂️✨'}
-                        </span>
-                        <div className="text-lg font-display font-black text-emerald-800">
-                          {isQuickSnipping ? 'SPREAD & QUICK SNIP!' : 'CLEAN SNIP!'}
+                  {/* Water Danger Alert */}
+                  {waterRemaining <= 8 && !isSnapped && !isSnipping && (
+                    <div className="absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-rose-700 border border-rose-400 text-white font-mono font-bold text-[11px] shadow-md flex items-center gap-1 z-20 whitespace-nowrap">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>WATER DANGER · SNIP!</span>
+                    </div>
+                  )}
+
+                  {/* Brief Snip / Slap-Drop Flash (vanishes into clean Specimen Inspection View) */}
+                  {(cleanCut || droppedEarly) && !awaitingFlush && !isFlushing && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                      <div
+                        className={`px-4 py-2.5 bg-[#181411]/95 rounded-2xl shadow-xl border-2 text-center animate-panel-pop ${
+                          droppedEarly && !(gameMode === 'PRECISION_SNIP' && livePrecisionErr <= 3.5)
+                            ? 'border-rose-500'
+                            : 'border-lime-500'
+                        }`}
+                      >
+                        <div
+                          className={`text-base sm:text-lg font-display font-black uppercase ${
+                            droppedEarly && !(gameMode === 'PRECISION_SNIP' && livePrecisionErr <= 3.5)
+                              ? 'text-rose-400'
+                              : 'text-lime-400'
+                          }`}
+                        >
+                          {droppedEarly
+                            ? gameMode === 'PRECISION_SNIP' && livePrecisionErr <= 3.5
+                              ? 'Daredevil Slap-Drop!'
+                              : 'Dropped Early!'
+                            : isQuickSnipping
+                            ? 'Spread & Quick Snip!'
+                            : 'Clean Snip!'}
                         </div>
-                        <div className="text-xs font-mono text-emerald-600 tabular-nums">
-                          Locked in: {lengthCm.toFixed(1)} cm · {Math.round(weightGrams)}g
+                        <div className="text-xs font-mono tabular-nums text-[#f3ede2]">
+                          {gameMode === 'PRECISION_SNIP'
+                            ? `${lengthCm.toFixed(1)} cm (±${livePrecisionErr.toFixed(2)} cm)`
+                            : `${lengthCm.toFixed(1)} cm · ${Math.round(weightGrams)}g`}
                         </div>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* Tactile Control Panel Docked Cleanly */}
+                {/* Docked Tactile Controls + Pre-Flush Inspection Deck */}
                 <StrainControlPanel
-                  lengthCm={lengthCm}
-                  weightGrams={weightGrams}
-                  tension={tension}
+                  gameMode={gameMode}
+                  lengthCm={inspectedLengthCm}
+                  weightGrams={inspectedRecord ? inspectedRecord.weightGrams : weightGrams}
                   waterRemainingCm={waterRemaining}
+                  precisionTargetCm={precisionTargetCm}
+                  tension={tension}
+                  qualityScore={inspectedRecord?.qualityScore ?? qualityScore}
+                  qualityTier={inspectedRecord?.qualityTier ?? qualityTier}
                   isPushing={isPushing}
                   isFarting={isFarting}
                   isPlaying={gameState === 'PLAYING' && !isSnipping && !isSnapped}
                   isCheekSpread={isCheekSpread}
                   awaitingFlush={awaitingFlush}
                   isFlushing={isFlushing}
+                  isInspecting={isInspecting}
+                  inspectZoom={inspectZoom}
+                  showRuler={showRuler}
+                  onCycleInspectZoom={handleCycleInspectZoom}
+                  onToggleRuler={handleToggleRuler}
+                  judgeGrade={judgeGrade}
+                  judgeHeadline={judgeHeadline}
+                  judgeSubtext={judgeSubtext}
+                  judgeWon={judgeWon}
+                  measuredScore={inspectedScore}
+                  isGoldenAscended={inspectedRecord ? inspectedRecord.goldenAscended : isGoldenAscendedLive}
                   expression={expression}
+                  smackCount={smackCount}
+                  smackBonusTotal={smackBonusTotal}
+                  smackDropRiskPct={smackDropRiskPct}
+                  smackRewardPreview={smackRewardPreview}
                   onPushStart={handlePushStart}
                   onPushEnd={handlePushEnd}
                   onFartStart={handleFartStart}
                   onFartEnd={handleFartEnd}
+                  onSmackBum={() => handleSmackBum()}
                   onSnip={handleSnip}
                   onQuickSnipSpread={handleQuickSnipSpread}
                   onFlush={handleTriggerFlush}
@@ -1096,78 +1800,116 @@ export default function App() {
                 />
               </div>
 
-              {/* Right 4 Columns: Live Score Projection, Adjacent Stalls & Shortcuts */}
-              <div className="lg:col-span-4 flex flex-col space-y-2.5">
-                {/* Live Projected Score Card */}
-                <div className="p-3 bg-white rounded-xl border border-amber-200 flex items-center justify-between">
-                  <div>
-                    <div className="text-[11px] font-medium text-slate-500">
-                      Projected Snip Score
-                    </div>
-                    <div className="text-2xl font-black font-mono text-amber-950 tabular-nums">
-                      {isSnapped
-                        ? Math.max(0, Math.round(lengthCm * 4)).toLocaleString()
-                        : liveProjectedScore.toLocaleString()}{' '}
-                      <span className="text-xs font-semibold text-amber-700">pts</span>
-                    </div>
+              {/* Desktop Right Sidebar (4 Cols — hidden on mobile so gameplay fits above fold) */}
+              <div className="hidden lg:flex lg:col-span-4 flex-col space-y-2.5">
+                {/* Score & Top 10% 24K Gold Goal */}
+                <div
+                  className={`p-3.5 rounded-xl border-2 space-y-2 transition-colors ${
+                    isGoldenAscendedLive
+                      ? 'bg-[#2a2115] border-amber-400'
+                      : 'bg-[#1e1a17] border-[#3a3129]'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-xs font-medium text-[#a89f91]">
+                      {isInspecting ? 'Measured Score' : 'Projected Score'}
+                    </span>
+                    <span className="text-xs font-mono text-amber-400 font-bold tabular-nums">
+                      {QUALITY_TIERS[qualityTier].multiplier}x Qual
+                      {selectedDiet.scoreMult !== 1 ? ` · ${selectedDiet.scoreMult}x Meal` : ''}
+                    </span>
                   </div>
-                  <div className="text-right">
-                    <div className="text-[11px] font-medium text-slate-500">Quality Mult</div>
-                    <div className="text-base font-black font-mono text-amber-800 tabular-nums">
-                      {isSnapped ? '1.0x' : `${QUALITY_TIERS[qualityTier].multiplier}x`}
-                    </div>
+                  <div className="text-2xl font-black font-mono text-[#f3ede2] tabular-nums">
+                    {inspectedScore.toLocaleString()}{' '}
+                    <span className="text-xs font-semibold text-amber-400">pts</span>
+                  </div>
+                  <div className="pt-2 border-t border-[#332b24] flex items-center justify-between text-[11px] font-mono tabular-nums">
+                    <span
+                      className={`inline-flex items-center gap-1 ${
+                        isGoldenAscendedLive ? 'font-bold text-amber-300' : 'text-[#a89f91]'
+                      }`}
+                    >
+                      {isGoldenAscendedLive ? (
+                        <>
+                          <CrownGoldIcon className="w-3.5 h-3.5" />
+                          <span>Top 10% Gold Active</span>
+                        </>
+                      ) : (
+                        '24K Gold (Top 10%)'
+                      )}
+                    </span>
+                    <span className="font-bold text-[#f3ede2]">{goldenScoreThreshold.toLocaleString()} pts</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between px-1">
-                  <h3 className="text-xs font-bold text-slate-600">
-                    Adjacent Stalls Race
-                  </h3>
-                  <span className="text-[11px] text-amber-700 font-medium">
-                    {competitors.filter((c) => c.status === 'snipped').length}/{competitors.length} Finished
-                  </span>
-                </div>
-
-                {/* Competitors List */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
-                  {competitors.map((comp) => (
-                    <CompetitorStallCard
-                      key={comp.id}
-                      competitor={comp}
-                    />
-                  ))}
-                </div>
-
-                {/* Precision Target Goal Card if in Precision Mode */}
-                {gameMode === 'PRECISION_SNIP' && (
-                  <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-sky-900">
-                      <Target className="w-3.5 h-3.5 text-sky-600" />
-                      <span>Inspector Target</span>
+                {/* Mode-Specific Live Tracker */}
+                {gameMode === 'TOURNAMENT' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs text-[#a89f91] px-0.5">
+                      <span className="font-semibold text-[#f3ede2]">Opponent</span>
+                      <span className="font-mono">{activeLadderNode.arenaName}</span>
                     </div>
-                    <div className="text-xl font-black font-mono text-sky-950 tabular-nums">
-                      {precisionTargetCm.toFixed(1)} cm
+                    {competitors.map((comp) => (
+                      <CompetitorStallCard key={comp.id} competitor={comp} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-3.5 bg-[#1e1a17] border-2 border-sky-700/60 rounded-xl space-y-2">
+                    <div className="flex items-center justify-between text-xs font-bold text-sky-400">
+                      <span>Judge Target Spec</span>
+                      <span className="font-mono tabular-nums">Pass ±3.5 cm</span>
                     </div>
-                    <p className="text-[11px] text-sky-700">
-                      Snip as close to this exact length as possible.
-                    </p>
+                    <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs border-t border-[#332b24] pt-2">
+                      <div>
+                        <span className="text-[10px] font-sans text-[#a89f91] block">Target</span>
+                        <span className="text-base font-black text-[#f3ede2]">
+                          {precisionTargetCm.toFixed(1)} cm
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-sans text-[#a89f91] block">Delta</span>
+                        <span
+                          className={`text-base font-black ${
+                            livePrecisionErr <= 0.8
+                              ? 'text-lime-400'
+                              : lengthCm > precisionTargetCm
+                              ? 'text-rose-400'
+                              : 'text-sky-400'
+                          }`}
+                        >
+                          {lengthCm >= precisionTargetCm ? '+' : '-'}
+                          {livePrecisionErr.toFixed(1)} cm
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 )}
 
-                {/* Compact Controls Reference */}
-                <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl text-[11px] text-amber-950 space-y-1.5 font-mono">
-                  <div className="font-bold text-amber-900 font-sans">
-                    Controls Reference
+                {/* Concise Active Skin & 3-Part Meal Summary */}
+                <button
+                  type="button"
+                  onClick={handleOpenMealProfile}
+                  className="w-full p-3 bg-[#1e1a17] hover:bg-[#26201b] border-2 border-[#3a3129] hover:border-amber-500/50 rounded-xl text-xs text-left space-y-1.5 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-bold text-[#f3ede2] flex items-center gap-1.5 min-w-0">
+                      <PlayerSkinAvatar
+                        skinId={activePlayerSkin.id}
+                        isPushing={isPushing}
+                        isFarting={isFarting}
+                        className="w-7 h-7 shrink-0"
+                      />
+                      <span className="inline-flex items-center -space-x-1 shrink-0">
+                        <MealComponentIcon itemId={selectedDiet.main.id} className="w-4 h-4" />
+                        <MealComponentIcon itemId={selectedDiet.drink.id} className="w-4 h-4" />
+                        <MealComponentIcon itemId={selectedDiet.side.id} className="w-4 h-4" />
+                      </span>
+                      <span className="truncate">{activePlayerSkin.name} · {selectedDiet.name}</span>
+                    </div>
+                    <span className="text-[11px] font-mono text-amber-400 shrink-0">Menu</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-700">
-                    <div><span className="font-bold text-amber-900">[SPACE]</span> Push</div>
-                    <div><span className="font-bold text-lime-800">[F]</span> Fart Boost</div>
-                    <div><span className="font-bold text-orange-800">[SHIFT]</span> Spread Snip</div>
-                    <div><span className="font-bold text-rose-800">[ENTER]</span> Snip / Flush</div>
-                    <div><span className="font-bold text-slate-900">[R]</span> Restart</div>
-                    <div><span className="font-bold text-slate-900">[M]</span> Mute Audio</div>
-                  </div>
-                </div>
+                  <div className="text-[11px] font-mono text-[#a89f91]">{selectedDiet.perkSummary}</div>
+                </button>
               </div>
             </div>
           </div>
@@ -1175,39 +1917,39 @@ export default function App() {
 
         {/* TOURNAMENT WINNER VIEW */}
         {gameState === 'TOURNAMENT_WIN' && (
-          <div className="max-w-xl mx-auto w-full text-center space-y-6 py-10 bg-white rounded-3xl p-8 border-2 border-amber-400 shadow-xl">
-            <div className="text-6xl animate-bounce">🏆🚽👑</div>
-            <div className="space-y-2">
-              <span className="text-xs font-bold font-mono text-amber-800 uppercase tracking-widest bg-amber-100 px-3 py-1 rounded-full">
-                World Champion of the Stall
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-display font-black text-amber-950">
-                The Golden Plunger Is Yours!
+          <div className="plaque-panel max-w-md mx-auto w-full text-center space-y-5 rounded-2xl p-6 sm:p-8 border border-amber-500 shadow-2xl">
+            <div className="flex justify-center">
+              <TrophyPlungerIcon className="w-16 h-16" />
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-xs font-mono font-bold text-amber-400">
+                Sanctioned Circuit Complete
+              </div>
+              <h2 className="text-4xl font-display font-bold tracking-tight text-[#f3ede2]">
+                Championship Secured
               </h2>
-              <p className="text-sm text-slate-600">
-                You out-strained and out-snipped the greatest porcelain contenders in history. Your continuous logs have been etched into bathroom legend.
+              <p className="text-xs text-[#bdb3a5]">
+                Cleared every sanctioned venue and outlasted Sir FlusheLot in the final bout.
               </p>
             </div>
 
-            <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-center">
-              <div className="text-xs font-mono text-amber-800">Total Championships Won</div>
-              <div className="text-3xl font-black font-mono text-amber-950 mt-1">
-                {tournamentsWon} 🏆
-              </div>
+            <div className="py-3 border-y border-[#453a30] font-mono tabular-nums">
+              <div className="text-xs text-[#9e9384]">Championships Held</div>
+              <div className="text-2xl font-black text-amber-400">{tournamentsWon}</div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
               <button
                 type="button"
-                onClick={() => handleStartMatch('DERBY')}
-                className="py-3 px-6 rounded-xl font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-md transition-all cursor-pointer"
+                onClick={() => handleStartMatch('TOURNAMENT', true)}
+                className="plaque-btn-amber min-h-[46px] px-6 rounded-xl font-display font-bold tracking-wide text-stone-950 transition-all cursor-pointer text-base"
               >
-                Defend Title in Another Derby
+                New Derby Circuit
               </button>
               <button
                 type="button"
                 onClick={handleMainMenu}
-                className="py-3 px-5 rounded-xl font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer"
+                className="plaque-btn min-h-[46px] px-6 rounded-xl font-semibold text-[#f3ede2] transition-all cursor-pointer text-sm"
               >
                 Main Menu
               </button>
@@ -1216,16 +1958,10 @@ export default function App() {
         )}
       </main>
 
-      {/* STYLISED SCORE REVEAL CARD & SPECIMEN AUTOPSY MODAL */}
+      {/* PRECISION SNIPPER MINIMAL RESULT MODAL (Tournament bypasses directly to World Map Tree) */}
       {gameState === 'ROUND_SUMMARY' && (
         <ScoreRevealCardModal
           playerRecord={lastSnipRecord}
-          competitors={competitors}
-          roundNumber={stageIndex + 1}
-          totalRounds={TOURNAMENT_STAGES.length}
-          stageName={currentStage.name}
-          isQuickSnipped={isQuickSnipping}
-          onNextStage={handleNextStage}
           onRetry={handleRetryStage}
           onMainMenu={handleMainMenu}
         />
@@ -1255,19 +1991,19 @@ export default function App() {
       />
 
       {/* PERSISTENT MANDATORY LEGAL / SAFETY NOTICE FOOTER */}
-      <footer className="mt-auto border-t border-amber-200/60 bg-white/90 py-3 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <footer className="relative z-10 mt-auto border-t border-[#3a3129] bg-[#14110f]/92 backdrop-blur-sm py-3 px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8c8275]">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="font-medium text-slate-700">
+            <ShieldCheck className="w-4 h-4 text-lime-500 shrink-0" />
+            <span className="font-medium text-[#d8cfc2]">
               Receive-only RF monitoring:
             </span>
-            <span className="text-slate-500">
+            <span className="text-[#8c8275]">
               This app observes radio-frequency activity only. It does not block, jam, or transmit signals.
             </span>
           </div>
-          <div className="text-[11px] font-mono text-slate-400">
-            My Second Asshole · The Porcelain Derby
+          <div className="text-[11px] font-mono text-[#6b6257]">
+            My Second Asshole
           </div>
         </div>
       </footer>

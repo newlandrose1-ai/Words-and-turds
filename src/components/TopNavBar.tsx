@@ -1,142 +1,124 @@
 import React from 'react';
-import { Volume2, VolumeX, HelpCircle, Trophy, Home } from 'lucide-react';
-import { GameMode, GameState } from '../types/game';
+import { Volume2, VolumeX, HelpCircle, Trophy } from 'lucide-react';
+import { GameState, PlayerSkinId } from '../types/game';
+import { PlayerSkinAvatar, ToiletEmblem } from './GameIcons';
 
 interface TopNavBarProps {
   gameState: GameState;
-  currentMode: GameMode;
+  activeSkinId?: PlayerSkinId;
+  isPushing?: boolean;
+  isFarting?: boolean;
   onGoHome: () => void;
-  onSelectMode: (mode: GameMode) => void;
+  onOpenMealProfile: () => void;
   onOpenHelp: () => void;
   onOpenRecords: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
 }
 
+const PAGE_LABELS: Partial<Record<GameState, string>> = {
+  TITLE_MENU: 'Main Menu',
+  TOURNAMENT_LADDER: 'Circuit Map',
+  SELECT_DIET: 'Meal & Skin',
+  PLAYING: 'In Stall',
+  ROUND_SUMMARY: 'Results',
+  TOURNAMENT_WIN: 'Champion'
+};
+
 export const TopNavBar: React.FC<TopNavBarProps> = ({
   gameState,
-  currentMode,
+  activeSkinId = 'big_pete',
+  isPushing = false,
+  isFarting = false,
   onGoHome,
-  onSelectMode,
+  onOpenMealProfile,
   onOpenHelp,
   onOpenRecords,
   soundEnabled,
   onToggleSound
 }) => {
-  const isInMatch = gameState === 'PLAYING' || gameState === 'SELECT_DIET' || gameState === 'ROUND_SUMMARY';
+  const isMainMenu = gameState === 'TITLE_MENU' || gameState === 'LANDING';
+  const pageLabel = PAGE_LABELS[gameState] || 'Main Menu';
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-amber-200/80 shadow-xs">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 py-3">
-        {/* Zone 1: Brand Wordmark (Returns cleanly to Main Menu) */}
-        <button
-          type="button"
-          onClick={onGoHome}
-          title="Return to Main Menu"
-          className="flex items-center gap-2 text-lg sm:text-xl font-display font-black tracking-tight text-amber-950 hover:text-amber-700 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-        >
-          <span className="text-2xl" role="img" aria-hidden="true">🚽</span>
-          <span>My Second Asshole</span>
-        </button>
-
-        {/* Zone 2: Concise Single-Line Navigation Links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+    <header className="sticky top-0 z-40 bg-[#161311]/94 backdrop-blur-md border-b border-[#4a4036] shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
+      <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 h-12">
+        {/* Left: Brand Wordmark -> Main Menu + Subtle Page Context */}
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onGoHome}
-            className={`hover:text-amber-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 py-1 ${
-              gameState === 'TITLE_MENU'
-                ? 'text-amber-800 font-bold border-b-2 border-amber-600'
-                : ''
-            }`}
+            title="Main Menu"
+            className="flex items-center gap-2 text-base sm:text-xl font-display font-bold tracking-wide text-[#f3ede2] hover:text-amber-400 whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[40px]"
           >
-            <Home className="w-3.5 h-3.5" />
-            <span>Menu</span>
+            <ToiletEmblem className="w-6 h-6 shrink-0" />
+            <span className="truncate max-w-[150px] sm:max-w-none">My Second Asshole</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onSelectMode('DERBY')}
-            className={`hover:text-amber-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 ${
-              isInMatch && currentMode === 'DERBY'
-                ? 'text-amber-800 font-bold border-b-2 border-amber-600'
-                : ''
-            }`}
-          >
-            Stall Derby
-          </button>
+          {!isMainMenu && (
+            <span className="hidden sm:inline-flex items-center text-xs font-mono text-[#8c8275] whitespace-nowrap">
+              <span className="mr-2 opacity-50">/</span>
+              <span className="text-[#cfc5b7]">{pageLabel}</span>
+            </span>
+          )}
+        </div>
 
+        {/* Right: Consistent Utility Strip */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => onSelectMode('ENDLESS_LOG')}
-            className={`hover:text-amber-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 ${
-              isInMatch && currentMode === 'ENDLESS_LOG'
-                ? 'text-amber-800 font-bold border-b-2 border-amber-600'
-                : ''
+            onClick={onOpenMealProfile}
+            aria-label="Meal and Skin Loadout"
+            title="Meal & Skin Loadout"
+            className={`min-h-[38px] px-2.5 flex items-center gap-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              gameState === 'SELECT_DIET'
+                ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                : 'bg-[#241e19] border-[#3a3129] text-[#e6ddd0] hover:bg-[#2a231d] hover:text-[#f3ede2]'
             }`}
           >
-            Endless Log
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSelectMode('PRECISION_SNIP')}
-            className={`hover:text-amber-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 ${
-              isInMatch && currentMode === 'PRECISION_SNIP'
-                ? 'text-amber-800 font-bold border-b-2 border-amber-600'
-                : ''
-            }`}
-          >
-            Precision Snip
+            <PlayerSkinAvatar skinId={activeSkinId} isPushing={isPushing} isFarting={isFarting} className="w-4 h-4 shrink-0" />
+            <span className="whitespace-nowrap hidden sm:inline">Meal &amp; Skin</span>
+            <span className="whitespace-nowrap sm:hidden">Loadout</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenRecords}
-            className="hover:text-amber-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 py-1"
+            aria-label="Records"
+            title="Records & Badges"
+            className="min-h-[38px] px-2 sm:px-2.5 flex items-center justify-center gap-1.5 bg-[#241e19] hover:bg-[#2a231d] border border-[#3a3129] text-[#e6ddd0] hover:text-amber-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
           >
-            <Trophy className="w-3.5 h-3.5 text-amber-600" />
-            <span>Hall of Fame</span>
-          </button>
-        </nav>
-
-        {/* Zone 3: Quick Actions (Accessible on both mobile & desktop) */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenRecords}
-            aria-label="Open Hall of Fame"
-            title="Hall of Fame & Achievements"
-            className="md:hidden p-2 text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors cursor-pointer"
-          >
-            <Trophy className="w-4 h-4" />
+            <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="hidden sm:inline">Records</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute sound effects' : 'Unmute sound effects'}
-            title={soundEnabled ? 'Mute sound effects [M]' : 'Unmute sound effects [M]'}
-            className="p-2 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+            aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+            title={soundEnabled ? 'Mute [M]' : 'Unmute [M]'}
+            className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#a89f91] hover:text-[#f3ede2] hover:bg-[#2a231d] rounded-lg transition-colors cursor-pointer"
           >
             {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-amber-700" />
+              <Volume2 className="w-4 h-4 text-amber-400" />
             ) : (
-              <VolumeX className="w-4 h-4 text-slate-400" />
+              <VolumeX className="w-4 h-4 text-stone-500" />
             )}
           </button>
 
           <button
             type="button"
             onClick={onOpenHelp}
-            className="px-3.5 py-2 text-xs font-bold text-amber-950 bg-amber-200/90 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+            aria-label="Rules and Controls"
+            title="Rules & Controls"
+            className="min-h-[38px] px-2 sm:px-2.5 bg-[#241e19] hover:bg-[#2a231d] border border-[#3a3129] text-xs font-semibold text-[#d6cfc2] hover:text-[#f3ede2] rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
           >
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">How to Play</span>
-            <span className="sm:hidden">Rules</span>
+            <HelpCircle className="w-3.5 h-3.5 text-[#a89f91]" />
+            <span className="hidden sm:inline">Rules</span>
           </button>
         </div>
       </div>
     </header>
   );
 };
+
