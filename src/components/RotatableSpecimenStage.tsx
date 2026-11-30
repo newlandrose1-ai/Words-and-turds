@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, RotateCw, Target, UtensilsCrossed } from 'lucide-react';
-import { ComposedMealProfile, SnipRecord } from '../types/game';
+import { Pause, Play, RotateCw, Target, UtensilsCrossed, X } from 'lucide-react';
+import { ComposedMealProfile, PlayerSkinId, SnipRecord } from '../types/game';
 import { CrownGoldIcon, MealComponentIcon } from './GameIcons';
+import {
+  CharacterRearSprite,
+  EMERGENCE_FRAME_META,
+  EmergenceFrame,
+  getRearVariantLabel
+} from './CharacterRearSprite';
 
 export type InspectIngredientKind = 'corn' | 'chili' | 'mac' | 'oat' | 'flax';
 
@@ -120,6 +126,7 @@ const SURFACE_CHUNKS: SurfaceChunk[] = (() => {
 
 interface RotatableSpecimenStageProps {
   mealProfile: ComposedMealProfile;
+  playerSkinId?: PlayerSkinId;
   variant?: 'fullscreen' | 'embedded';
   active?: boolean;
   latestRecord?: SnipRecord | null;
@@ -132,6 +139,7 @@ interface RotatableSpecimenStageProps {
 
 export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   mealProfile,
+  playerSkinId = 'ol_nancy',
   variant = 'embedded',
   active = true,
   latestRecord,
@@ -169,6 +177,10 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   const [selectedKind, setSelectedKind] = useState<InspectIngredientKind>(starterKind);
   const [selectedChunkId, setSelectedChunkId] = useState<number | null>(null);
   const [angleDeg, setAngleDeg] = useState<number>(24);
+  const [stageMode, setStageMode] = useState<'3d' | 'emergence'>('3d');
+  const [emergenceView, setEmergenceView] = useState<'rear' | 'closeup' | 'strip'>('rear');
+  const [emergenceFrame, setEmergenceFrame] = useState<EmergenceFrame>('full');
+  const [isLoopingEmergence, setIsLoopingEmergence] = useState<boolean>(false);
 
   const selectedKindRef = useRef<InspectIngredientKind>(selectedKind);
   selectedKindRef.current = selectedKind;
@@ -181,6 +193,18 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   }, [starterKind]);
 
   useEffect(() => {
+    if (!isLoopingEmergence || stageMode !== 'emergence') return;
+    const frames: Array<Exclude<EmergenceFrame, 'none'>> = ['tip', 'mid', 'full', 'afterglow'];
+    const id = window.setInterval(() => {
+      setEmergenceFrame((prev) => {
+        const idx = frames.indexOf(prev === 'none' ? 'afterglow' : prev);
+        return frames[(idx + 1) % frames.length];
+      });
+    }, 900);
+    return () => window.clearInterval(id);
+  }, [isLoopingEmergence, stageMode]);
+
+  useEffect(() => {
     if (active && variant === 'fullscreen') {
       rotationRef.current = 0.42;
       velocityRef.current = 0;
@@ -189,7 +213,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   }, [active, variant]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || stageMode !== '3d') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -784,7 +808,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       running = false;
       cancelAnimationFrame(rafId);
     };
-  }, [active, variant, showMultipliers]);
+  }, [active, variant, showMultipliers, stageMode]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -848,6 +872,9 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
     CALLOUT_BY_KIND.oat
   ];
 
+  const activeEmergenceMeta =
+    EMERGENCE_FRAME_META.find((m) => m.id === emergenceFrame) || EMERGENCE_FRAME_META[2];
+
   return (
     <div
       className={`relative overflow-hidden bg-[#d9eae1] flex flex-col justify-between select-none ${
@@ -856,45 +883,141 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
           : ''
       } ${className}`}
     >
-      {/* Interactive Rotatable Turd Canvas */}
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
-          dragStateRef.current.active = false;
-        }}
-        className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
-      />
+      {/* Mode A: Interactive Rotatable 3D Turd Canvas */}
+      {stageMode === '3d' ? (
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => {
+            dragStateRef.current.active = false;
+          }}
+          className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
+        />
+      ) : (
+        /* Mode B: Large Dusty Mint Tile + Light Grime Behind-Character Emergence Illustration / Close-Up / 4-Panel Strip */
+        <div className="tile-grime-surface absolute inset-0 flex items-center justify-center overflow-hidden pb-36 pt-14 px-8 sm:px-14">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse at 50% 42%, rgba(255,250,242,0.22) 0%, transparent 56%, rgba(86, 70, 52, 0.16) 100%), radial-gradient(circle at 18% 24%, rgba(154, 122, 86, 0.14) 0%, transparent 24%), radial-gradient(circle at 82% 72%, rgba(154, 122, 86, 0.12) 0%, transparent 26%)'
+            }}
+          />
+
+          {emergenceView === 'strip' ? (
+            <div className="relative z-10 grid grid-cols-2 gap-2.5 w-full max-w-md my-auto">
+              {EMERGENCE_FRAME_META.map((meta) => {
+                const isSel = emergenceFrame === meta.id;
+                return (
+                  <button
+                    key={meta.id}
+                    type="button"
+                    onClick={() => {
+                      setIsLoopingEmergence(false);
+                      setEmergenceFrame(meta.id);
+                    }}
+                    className={`venue-cream-card rounded-2xl border-2 p-2 text-center transition-all cursor-pointer ${
+                      isSel
+                        ? 'border-[#d96152] ring-3 ring-[#e97767]/35 shadow-md'
+                        : 'border-[#7a6456]/80 hover:border-[#d96152]'
+                    }`}
+                  >
+                    <div className="tile-grime-surface rounded-xl border border-[#8ba397] py-1 flex items-center justify-center overflow-hidden">
+                      <CharacterRearSprite
+                        skinId={playerSkinId}
+                        pose="spread"
+                        viewMode="rear"
+                        emergenceFrame={meta.id}
+                        mealProfile={mealProfile}
+                        className="w-32 h-24"
+                      />
+                    </div>
+                    <div className="mt-1 text-xs font-display font-bold text-[#2b211c]">
+                      {meta.shortLabel} · {meta.title}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="relative z-10 flex items-center justify-center w-full h-full">
+              <CharacterRearSprite
+                skinId={playerSkinId}
+                pose="spread"
+                viewMode={emergenceView}
+                emergenceFrame={emergenceFrame}
+                mealProfile={mealProfile}
+                className={
+                  variant === 'fullscreen'
+                    ? 'w-full max-w-[420px] h-full max-h-[340px]'
+                    : 'w-full max-w-[360px] h-full max-h-[290px]'
+                }
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Top Floating Inspection Bar */}
       <div className="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-4 pt-2.5 sm:pt-3 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 bg-[#faf3e6]/94 border-2 border-[#5a463a] rounded-2xl px-3 py-1.5 shadow-md">
-          <span className="text-xs sm:text-sm font-display font-bold text-[#2b211c]">
-            Specimen Inspect
-          </span>
-          <span aria-hidden="true" className="text-[#9e8670]">
-            •
-          </span>
-          <span className="text-[11px] font-mono font-bold text-[#a84234] tabular-nums">
-            {angleDeg}° · Drag to rotate
+        <div className="pointer-events-auto flex items-center gap-1.5 bg-[#faf3e6]/94 border-2 border-[#5a463a] rounded-2xl px-2.5 py-1 shadow-md">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#efe4d0] border border-[#bfa98e]">
+            <button
+              type="button"
+              onClick={() => setStageMode('3d')}
+              className={`min-h-[28px] px-2.5 rounded-lg text-[11px] font-display font-bold transition-colors cursor-pointer ${
+                stageMode === '3d'
+                  ? 'bg-[#e97767] text-[#231714] border border-[#5a322a]'
+                  : 'text-[#5c4a40] hover:text-[#2b211c]'
+              }`}
+            >
+              3D Turd
+            </button>
+            <button
+              type="button"
+              onClick={() => setStageMode('emergence')}
+              className={`min-h-[28px] px-2.5 rounded-lg text-[11px] font-display font-bold transition-colors cursor-pointer ${
+                stageMode === 'emergence'
+                  ? 'bg-[#e97767] text-[#231714] border border-[#5a322a]'
+                  : 'text-[#5c4a40] hover:text-[#2b211c]'
+              }`}
+            >
+              Emergence
+            </button>
+          </div>
+          <span className="hidden sm:inline text-[11px] font-mono font-bold text-[#a84234] tabular-nums pl-1">
+            {stageMode === '3d' ? `${angleDeg}° · Drag` : getRearVariantLabel(playerSkinId)}
           </span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              velocityRef.current = 0.09;
-            }}
-            aria-label="Rotate specimen 360"
-            title="Spin Specimen"
-            className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
-          >
-            <RotateCw className="w-4 h-4" />
-            <span className="hidden sm:inline">Spin</span>
-          </button>
+          {stageMode === '3d' ? (
+            <button
+              type="button"
+              onClick={() => {
+                velocityRef.current = 0.09;
+              }}
+              aria-label="Rotate specimen 360"
+              title="Spin Specimen"
+              className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
+            >
+              <RotateCw className="w-4 h-4" />
+              <span className="hidden sm:inline">Spin</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsLoopingEmergence((prev) => !prev)}
+              aria-label={isLoopingEmergence ? 'Pause sequence' : 'Play sequence'}
+              className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
+            >
+              {isLoopingEmergence ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              <span className="hidden sm:inline">{isLoopingEmergence ? 'Pause' : 'Play'}</span>
+            </button>
+          )}
 
           {variant === 'fullscreen' && onClose && (
             <button
@@ -964,70 +1087,131 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         </div>
       )}
 
-      {/* Bottom Floating Soft Cream Ingredient Callout Sheet */}
+      {/* Bottom Floating Soft Cream Callout / Emergence Frame Sheet */}
       <div
         className={`relative z-10 px-3 sm:px-4 pb-3 w-full mx-auto space-y-2 pointer-events-auto ${
           variant === 'fullscreen' ? 'max-w-lg' : 'max-w-full'
         }`}
       >
-        <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#fde8dd] border-2 border-[#d96152] flex items-center justify-center shrink-0">
-                <MealComponentIcon itemId={activeCallout.mealItemId} className="w-6 h-6" />
+        {stageMode === '3d' ? (
+          <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#fde8dd] border-2 border-[#d96152] flex items-center justify-center shrink-0">
+                  <MealComponentIcon itemId={activeCallout.mealItemId} className="w-6 h-6" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-mono font-bold text-[#a84234] leading-tight">
+                    Tap an ingredient on the turd
+                  </div>
+                  <div className="text-xs sm:text-sm font-display font-bold text-[#2b211c] leading-snug">
+                    {activeCallout.dishTitle}{' '}
+                    <span aria-hidden="true" className="text-[#d96152]">
+                      •
+                    </span>{' '}
+                    <span className="text-[#2c6b3f] font-mono text-xs">{activeCallout.statSummary}</span>
+                  </div>
+                </div>
               </div>
+
+              {latestRecord && (
+                <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono font-bold text-[#2b211c] bg-[#fcf4ce] border border-[#b5973b] px-2 py-1 rounded-xl shrink-0">
+                  {latestRecord.goldenAscended && <CrownGoldIcon className="w-3.5 h-3.5" />}
+                  <span>{latestRecord.lengthCm.toFixed(1)} cm</span>
+                </div>
+              )}
+            </div>
+
+            {/* Interactive Ingredient Callout Chips */}
+            <div className="grid grid-cols-4 gap-1.5">
+              {calloutChips.map((chip) => {
+                const isSel =
+                  selectedKind === chip.kind || (chip.kind === 'oat' && selectedKind === 'flax');
+                return (
+                  <button
+                    key={chip.kind}
+                    type="button"
+                    onClick={() => {
+                      setSelectedKind(chip.kind);
+                      setSelectedChunkId(null);
+                      pokeRef.current = 0.55;
+                    }}
+                    className={`min-h-[36px] px-1.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1 truncate ${
+                      isSel
+                        ? 'bg-[#f6c5af]/85 border-[#c95647] text-[#2b211c] shadow-xs'
+                        : 'bg-[#fffaf0]/85 border-[#cbb8a0] text-[#5c4a40] hover:border-[#d96152]'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-[#2b211c]/40 shrink-0"
+                      style={{ backgroundColor: chip.accentDot }}
+                    />
+                    <span className="truncate">{chip.chipLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="min-w-0">
                 <div className="text-[10.5px] font-mono font-bold text-[#a84234] leading-tight">
-                  Tap an ingredient on the turd
+                  {activeEmergenceMeta.title} · {mealProfile.side.name}
                 </div>
-                <div className="text-xs sm:text-sm font-display font-bold text-[#2b211c] leading-snug">
-                  {activeCallout.dishTitle}{' '}
-                  <span aria-hidden="true" className="text-[#d96152]">
-                    •
-                  </span>{' '}
-                  <span className="text-[#2c6b3f] font-mono text-xs">{activeCallout.statSummary}</span>
+                <div className="text-xs font-display font-bold text-[#2b211c] truncate">
+                  {activeEmergenceMeta.caption}
                 </div>
+              </div>
+
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#efe4d0] border border-[#bfa98e]">
+                {(
+                  [
+                    { id: 'rear', label: 'Behind' },
+                    { id: 'closeup', label: 'Close-Up' },
+                    { id: 'strip', label: '4-Panel' }
+                  ] as const
+                ).map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setEmergenceView(v.id)}
+                    className={`min-h-[28px] px-2 rounded-lg text-[10.5px] font-display font-bold cursor-pointer ${
+                      emergenceView === v.id
+                        ? 'bg-[#e97767] text-[#231714] border border-[#5a322a]'
+                        : 'text-[#5c4a40] hover:text-[#2b211c]'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {latestRecord && (
-              <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono font-bold text-[#2b211c] bg-[#fcf4ce] border border-[#b5973b] px-2 py-1 rounded-xl shrink-0">
-                {latestRecord.goldenAscended && <CrownGoldIcon className="w-3.5 h-3.5" />}
-                <span>{latestRecord.lengthCm.toFixed(1)} cm</span>
-              </div>
-            )}
+            <div className="grid grid-cols-4 gap-1.5">
+              {EMERGENCE_FRAME_META.map((meta) => {
+                const isSel = emergenceFrame === meta.id;
+                return (
+                  <button
+                    key={meta.id}
+                    type="button"
+                    onClick={() => {
+                      setIsLoopingEmergence(false);
+                      setEmergenceFrame(meta.id);
+                    }}
+                    className={`min-h-[34px] px-1.5 py-1 rounded-xl border text-[11px] font-mono font-bold transition-all cursor-pointer truncate ${
+                      isSel
+                        ? 'bg-[#f6c5af]/85 border-[#c95647] text-[#2b211c] shadow-xs'
+                        : 'bg-[#fffaf0]/85 border-[#cbb8a0] text-[#5c4a40] hover:border-[#d96152]'
+                    }`}
+                  >
+                    {meta.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-
-          {/* Interactive Ingredient Callout Chips */}
-          <div className="grid grid-cols-4 gap-1.5">
-            {calloutChips.map((chip) => {
-              const isSel =
-                selectedKind === chip.kind || (chip.kind === 'oat' && selectedKind === 'flax');
-              return (
-                <button
-                  key={chip.kind}
-                  type="button"
-                  onClick={() => {
-                    setSelectedKind(chip.kind);
-                    setSelectedChunkId(null);
-                    pokeRef.current = 0.55;
-                  }}
-                  className={`min-h-[36px] px-1.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1 truncate ${
-                    isSel
-                      ? 'bg-[#f6c5af]/85 border-[#c95647] text-[#2b211c] shadow-xs'
-                      : 'bg-[#fffaf0]/85 border-[#cbb8a0] text-[#5c4a40] hover:border-[#d96152]'
-                  }`}
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full border border-[#2b211c]/40 shrink-0"
-                    style={{ backgroundColor: chip.accentDot }}
-                  />
-                  <span className="truncate">{chip.chipLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
 
         {/* Fullscreen Modal Action Buttons */}
         {variant === 'fullscreen' && onEditLoadout && onStartPrecisionTrial && (

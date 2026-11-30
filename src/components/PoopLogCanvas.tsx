@@ -179,6 +179,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
   const slapSideRef = useRef<'left' | 'right'>('right');
   const slapHandprintAlphaRef = useRef<number>(0);
   const prevSmackTimestampRef = useRef<number>(0);
+  const severedAtRef = useRef<number>(0);
   const canvasHoldPushRef = useRef<boolean>(false);
 
   // Reset physics chain & inspection camera when round resets
@@ -186,6 +187,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     if (lengthCm <= 0.1 && !isSnipping && !isSnapped) {
       nodesRef.current = [];
       isSeveredRef.current = false;
+      severedAtRef.current = 0;
       hasImpactedRef.current = false;
       impactVelocityRef.current = 0;
       flushAnimRef.current = 0;
@@ -207,6 +209,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
   useEffect(() => {
     if ((isSnipping || isSnapped || droppedEarly) && !isSeveredRef.current && nodesRef.current.length > 0) {
       isSeveredRef.current = true;
+      severedAtRef.current = performance.now();
     }
   }, [isSnipping, isSnapped, droppedEarly]);
 
@@ -544,7 +547,10 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         slapTriggeredAtRef.current,
         slapSideRef.current,
         slapHandprintAlphaRef.current,
-        p.playerSkinId ?? 'big_pete'
+        p.playerSkinId ?? 'big_pete',
+        p.lengthCm,
+        severedAtRef.current,
+        p.mealDrinkId ?? 'prune_fizz'
       );
 
       // 8. Snip Scissor Blades Flash (only on intentional snip, not accidental slap drop)
@@ -2458,7 +2464,10 @@ function drawAsscheeksAndPorcelainSeat(
   slapTriggeredAt: number,
   slapSide: 'left' | 'right',
   slapHandprintAlpha: number,
-  playerSkinId: PlayerSkinId = 'big_pete'
+  playerSkinId: PlayerSkinId = 'big_pete',
+  lengthCm: number = 0,
+  severedAt: number = 0,
+  mealDrinkId: string = 'prune_fizz'
 ) {
   ctx.save();
   const now = Date.now();
@@ -2647,14 +2656,14 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.restore();
   }
 
-  // 3. Soft Cast Shadow from Butt onto Porcelain Seat
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+  // 3. Soft Cast Ambient Occlusion Shadow from Butt onto Porcelain Seat
+  ctx.fillStyle = 'rgba(72, 48, 38, 0.14)';
   ctx.beginPath();
-  ctx.ellipse(buttCX - 36 - totalSpread * 0.55, buttCY + 12, 46, 13, -0.06, 0, Math.PI * 2);
-  ctx.ellipse(buttCX + 36 + totalSpread * 0.55, buttCY + 12, 46, 13, 0.06, 0, Math.PI * 2);
+  ctx.ellipse(buttCX - 36 - totalSpread * 0.55, buttCY + 13, 46, 13, -0.06, 0, Math.PI * 2);
+  ctx.ellipse(buttCX + 36 + totalSpread * 0.55, buttCY + 13, 46, 13, 0.06, 0, Math.PI * 2);
   ctx.fill();
 
-  // 4. Unified Cohesive Waist, Hips & Sculpted Cartoon Butt Anatomy (Continuous Visual Tension Flush!)
+  // 4. Unified Cohesive Waist, Hips & Soft Pastel Grimy Cartoon Butt Anatomy
   const isFlushedBySlap = slapHandprintAlpha > 0.25;
   const mixHex = (a: string, b: string, t: number) => {
     const cl = Math.max(0, Math.min(1, t));
@@ -2674,58 +2683,59 @@ function drawAsscheeksAndPorcelainSeat(
 
   const skinTop = isBrownSkin
     ? normT < 0.5
-      ? mixHex('#c68b63', '#cf825c', normT * 2)
-      : mixHex('#cf825c', '#d47a6a', (normT - 0.5) * 2)
+      ? mixHex('#d69d7b', '#d99375', normT * 2)
+      : mixHex('#d99375', '#da8879', (normT - 0.5) * 2)
     : isSeniorWhite
     ? normT < 0.5
-      ? mixHex('#fff7f0', '#fae1d8', normT * 2)
-      : mixHex('#fae1d8', '#fecdd3', (normT - 0.5) * 2)
+      ? mixHex('#fdf5ec', '#fae5d8', normT * 2)
+      : mixHex('#fae5d8', '#fad2d6', (normT - 0.5) * 2)
     : normT < 0.5
-    ? mixHex('#fff5eb', '#ffe4d6', normT * 2)
-    : mixHex('#ffe4d6', '#fecdd3', (normT - 0.5) * 2);
+    ? mixHex('#fff1e5', '#fce3d4', normT * 2)
+    : mixHex('#fce3d4', '#fad0d4', (normT - 0.5) * 2);
 
   const skinMid = isBrownSkin
     ? normT < 0.45
-      ? mixHex('#9a5f3d', '#a3563a', normT / 0.45)
+      ? mixHex('#b07452', '#b36b50', normT / 0.45)
       : normT < 0.78
-      ? mixHex('#a3563a', '#a6423d', (normT - 0.45) / 0.33)
-      : mixHex('#a6423d', '#992b33', (normT - 0.78) / 0.22)
+      ? mixHex('#b36b50', '#b45a54', (normT - 0.45) / 0.33)
+      : mixHex('#b45a54', '#a6454b', (normT - 0.78) / 0.22)
     : isSeniorWhite
     ? normT < 0.45
-      ? mixHex('#f5d5c0', '#f0bfa6', normT / 0.45)
+      ? mixHex('#f1d4be', '#ecc4b0', normT / 0.45)
       : normT < 0.78
-      ? mixHex('#f0bfa6', '#fda4af', (normT - 0.45) / 0.33)
-      : mixHex('#fda4af', '#fb7185', (normT - 0.78) / 0.22)
+      ? mixHex('#ecc4b0', '#f5b0b6', (normT - 0.45) / 0.33)
+      : mixHex('#f5b0b6', '#ef8f9d', (normT - 0.78) / 0.22)
     : normT < 0.45
-    ? mixHex('#fed7aa', '#fdba8c', normT / 0.45)
+    ? mixHex('#f7c8ad', '#f4b89c', normT / 0.45)
     : normT < 0.78
-    ? mixHex('#fdba8c', '#fda4af', (normT - 0.45) / 0.33)
-    : mixHex('#fda4af', '#fb7185', (normT - 0.78) / 0.22);
+    ? mixHex('#f4b89c', '#f5a8b0', (normT - 0.45) / 0.33)
+    : mixHex('#f5a8b0', '#ee8a98', (normT - 0.78) / 0.22);
 
   const skinShadow = isBrownSkin
     ? normT < 0.45
-      ? mixHex('#5e3219', '#6e281d', normT / 0.45)
-      : mixHex('#6e281d', '#66171a', (normT - 0.45) / 0.55)
+      ? mixHex('#854e32', '#8a4434', normT / 0.45)
+      : mixHex('#8a4434', '#7b3135', (normT - 0.45) / 0.55)
     : isSeniorWhite
     ? normT < 0.45
-      ? mixHex('#d88c6c', '#e1736b', normT / 0.45)
-      : mixHex('#e1736b', '#be123c', (normT - 0.45) / 0.55)
+      ? mixHex('#d8ab90', '#da9688', normT / 0.45)
+      : mixHex('#da9688', '#cd6878', (normT - 0.45) / 0.55)
     : normT < 0.45
-    ? mixHex('#f97316', '#fb7185', normT / 0.45)
-    : mixHex('#fb7185', '#be123c', (normT - 0.45) / 0.55);
+    ? mixHex('#e2a384', '#e48d84', normT / 0.45)
+    : mixHex('#e48d84', '#d16578', (normT - 0.45) / 0.55);
 
+  // Soft, muted contour lines (no harsh dark strokes)
   const skinOutline = isBrownSkin
-    ? normT > 0.7
-      ? '#3b0a12'
-      : '#2e1508'
-    : normT > 0.7
-    ? '#881337'
-    : '#9a3412';
+    ? normT > 0.72
+      ? 'rgba(78, 28, 30, 0.72)'
+      : 'rgba(66, 34, 20, 0.64)'
+    : normT > 0.72
+    ? 'rgba(148, 56, 72, 0.68)'
+    : 'rgba(138, 88, 66, 0.58)';
 
-  const cleftGap = 3 + totalSpread * 0.58;
+  const cleftGap = 3.5 + totalSpread * 0.58;
   const cheekSpreadShift = totalSpread * 0.65;
 
-  // Seamless upper waist / lower back torso taper (eliminates any boxy seam)
+  // Seamless upper waist / lower back torso taper
   const waistSpread = hasCheekFlab ? 6 : 0;
   const waistGrad = ctx.createLinearGradient(buttCX, buttCY - 88, buttCX, buttCY - 32);
   waistGrad.addColorStop(0, skinMid);
@@ -2733,7 +2743,7 @@ function drawAsscheeksAndPorcelainSeat(
   waistGrad.addColorStop(1, skinMid);
   ctx.fillStyle = waistGrad;
   ctx.strokeStyle = skinOutline;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.moveTo(buttCX - (54 + waistSpread) - cheekSpreadShift * 0.25, buttCY - 86);
   ctx.quadraticCurveTo(buttCX - (58 + waistSpread) - cheekSpreadShift * 0.35, buttCY - 62, buttCX - (68 + waistSpread) - cheekSpreadShift * 0.45, buttCY - 44);
@@ -2773,16 +2783,16 @@ function drawAsscheeksAndPorcelainSeat(
     grad.addColorStop(0, skinTop);
     grad.addColorStop(
       0.58,
-      isSlappedCheek && isFlushedBySlap ? (isBrownSkin ? '#be5d56' : '#fecdd3') : skinMid
+      isSlappedCheek && isFlushedBySlap ? (isBrownSkin ? '#be6b64' : '#f7b9c2') : skinMid
     );
     grad.addColorStop(
       1,
-      isSlappedCheek && isFlushedBySlap ? (isBrownSkin ? '#882026' : '#fb7185') : skinShadow
+      isSlappedCheek && isFlushedBySlap ? (isBrownSkin ? '#923d42' : '#e58697') : skinShadow
     );
 
     ctx.fillStyle = grad;
     ctx.strokeStyle = skinOutline;
-    ctx.lineWidth = 3.1;
+    ctx.lineWidth = 2.3;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
@@ -2808,7 +2818,7 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.closePath();
     ctx.fill();
 
-    // Outer cheek silhouette stroke (keeping center waist smooth)
+    // Soft outer cheek contour stroke (no harsh heavy border)
     ctx.beginPath();
     ctx.moveTo(hipTopX - side * 3, hipY - 5);
     ctx.bezierCurveTo(
@@ -2828,13 +2838,21 @@ function drawAsscheeksAndPorcelainSeat(
     );
     ctx.stroke();
 
+    // Soft Ambient Occlusion Under Lower Cheek Curve
+    ctx.strokeStyle = isBrownSkin ? 'rgba(66, 34, 20, 0.24)' : 'rgba(138, 86, 66, 0.22)';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(outerMidX - side * 14, bottomY - 2);
+    ctx.quadraticCurveTo(lowerApexX + side * 8, bottomY + 7, innerCleftX + side * 10, bottomY - 5);
+    ctx.stroke();
+
     // Inner Cleft Y-Crease Shadow
     ctx.strokeStyle = isBrownSkin
-      ? 'rgba(46, 21, 8, 0.58)'
+      ? 'rgba(58, 28, 16, 0.48)'
       : tension > 78
-      ? 'rgba(159, 18, 57, 0.55)'
-      : 'rgba(154, 52, 18, 0.45)';
-    ctx.lineWidth = 2.4;
+      ? 'rgba(156, 56, 72, 0.46)'
+      : 'rgba(142, 86, 66, 0.38)';
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(buttCX, buttCY - 46);
     ctx.quadraticCurveTo(
@@ -2845,12 +2863,27 @@ function drawAsscheeksAndPorcelainSeat(
     );
     ctx.stroke();
 
-    // Glossy Specular Highlight Crescent on Cheek Crest
+    // Gentle Stretch Lines Near Inner Crease When Spread or Straining
+    if (totalSpread > 6) {
+      const stretchAlpha = Math.min(0.38, (totalSpread / 34) * 0.38);
+      ctx.strokeStyle = isBrownSkin
+        ? `rgba(74, 38, 22, ${stretchAlpha})`
+        : `rgba(174, 112, 90, ${stretchAlpha})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(innerCleftX + side * 6, cleftMidY - 2);
+      ctx.quadraticCurveTo(innerCleftX + side * 16, cleftMidY + 1, innerCleftX + side * 25, cleftMidY - 1);
+      ctx.moveTo(innerCleftX + side * 8, cleftMidY + 8);
+      ctx.quadraticCurveTo(innerCleftX + side * 18, cleftMidY + 10, innerCleftX + side * 27, cleftMidY + 8);
+      ctx.stroke();
+    }
+
+    // Wet Sheen Specular Crescent on Cheek Crest
     ctx.fillStyle = isBrownSkin
-      ? 'rgba(255, 224, 195, 0.26)'
+      ? 'rgba(255, 228, 204, 0.24)'
       : isSeniorWhite
-      ? 'rgba(255, 255, 255, 0.34)'
-      : 'rgba(255, 255, 255, 0.48)';
+      ? 'rgba(255, 252, 248, 0.38)'
+      : 'rgba(255, 250, 244, 0.48)';
     ctx.beginPath();
     ctx.ellipse(
       cx - side * 2,
@@ -2864,17 +2897,17 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.fill();
 
     // Soft Secondary Rim Sheen on Lower Curve
-    ctx.strokeStyle = isBrownSkin ? 'rgba(255, 224, 195, 0.18)' : 'rgba(255, 255, 255, 0.36)';
+    ctx.strokeStyle = isBrownSkin ? 'rgba(255, 228, 204, 0.2)' : 'rgba(255, 255, 255, 0.42)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(cx + side * 12, buttCY - 8, 22, side === -1 ? Math.PI * 0.55 : Math.PI * 0.1, side === -1 ? Math.PI * 0.9 : Math.PI * 0.45);
     ctx.stroke();
 
-    // SKIN VARIANT 1: Big Pete — Coarse Hair on Ass Cheeks
+    // SKIN VARIANT 1: Big Pete — Smooth / Firm + Subtle Hair on Ass Cheeks
     if (hasCheekHair) {
       ctx.save();
-      ctx.strokeStyle = '#3b1f0e';
-      ctx.lineWidth = 1.65;
+      ctx.strokeStyle = 'rgba(78, 44, 24, 0.48)';
+      ctx.lineWidth = 1.45;
       ctx.lineCap = 'round';
       const hairSpecs: Array<[number, number, number, number]> = [
         [0.45, -36, 7, -6],
@@ -2901,12 +2934,12 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.restore();
     }
 
-    // SKIN VARIANT 2 & 3: Ol' Nancy & Bubba Joe — Wrinkles on Ass Cheeks
+    // SKIN VARIANT 2 & 3: Ol' Nancy & Bubba Joe — Soft Folds & Fine Wrinkles
     if (hasWrinkles) {
       ctx.save();
       ctx.lineCap = 'round';
-      const wrinkleShadow = isBrownSkin ? 'rgba(46, 21, 8, 0.52)' : 'rgba(154, 74, 36, 0.42)';
-      const wrinkleSheen = isBrownSkin ? 'rgba(232, 180, 140, 0.22)' : 'rgba(255, 250, 244, 0.34)';
+      const wrinkleShadow = isBrownSkin ? 'rgba(58, 28, 16, 0.44)' : 'rgba(138, 92, 72, 0.36)';
+      const wrinkleSheen = isBrownSkin ? 'rgba(232, 180, 140, 0.2)' : 'rgba(255, 252, 246, 0.42)';
       const arcs = [
         { rx: 0, ry: -24, w: 24, curve: 6 },
         { rx: 6, ry: -12, w: 30, curve: 8 },
@@ -2923,14 +2956,14 @@ function drawAsscheeksAndPorcelainSeat(
         const cpy = y0 + a.curve;
 
         ctx.strokeStyle = wrinkleShadow;
-        ctx.lineWidth = 1.65;
+        ctx.lineWidth = 1.45;
         ctx.beginPath();
         ctx.moveTo(x1, y0);
         ctx.quadraticCurveTo(cpx, cpy, x2, y0 + 2);
         ctx.stroke();
 
         ctx.strokeStyle = wrinkleSheen;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 0.95;
         ctx.beginPath();
         ctx.moveTo(x1, y0 + 1.4);
         ctx.quadraticCurveTo(cpx, cpy + 1.4, x2, y0 + 3.4);
@@ -2939,35 +2972,32 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.restore();
     }
 
-    // SKIN VARIANT 4: Tina-Mae — Flab Folds & Dimples on Ass Cheeks
+    // SKIN VARIANT 4: Tina-Mae — Fuller Soft Volume with Gentle Overhang & Dimples
     if (hasCheekFlab) {
       ctx.save();
       ctx.lineCap = 'round';
-      // Lower drooping cheek flab fold
       const flabStartX = cx - side * 8;
       const flabEndX = outerMidX - side * 12;
       const flabY = bottomY - 9;
-      ctx.strokeStyle = 'rgba(154, 52, 18, 0.45)';
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(142, 84, 66, 0.42)';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(flabStartX, flabY - 2);
       ctx.quadraticCurveTo((flabStartX + flabEndX) / 2, flabY + 8, flabEndX, flabY - 4);
       ctx.stroke();
 
-      // Secondary outer hip roll crease
       const hipRollStartX = outerMidX - side * 20;
       const hipRollEndX = outerMidX - side * 3;
       const hipRollY = midY + 4;
-      ctx.strokeStyle = 'rgba(154, 52, 18, 0.36)';
-      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = 'rgba(142, 84, 66, 0.32)';
+      ctx.lineWidth = 1.65;
       ctx.beginPath();
       ctx.moveTo(hipRollStartX, hipRollY - 6);
       ctx.quadraticCurveTo(outerMidX - side * 9, hipRollY + 3, hipRollEndX, hipRollY - 2);
       ctx.stroke();
 
-      // Soft skin dimples
-      ctx.strokeStyle = 'rgba(180, 83, 9, 0.34)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(148, 86, 66, 0.32)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(cx + side * 18, buttCY - 12 + bounce * 0.25, 4, 0.25 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
@@ -2979,45 +3009,43 @@ function drawAsscheeksAndPorcelainSeat(
 
     // Lower-Back Dimple of Venus
     ctx.strokeStyle = isBrownSkin
-      ? 'rgba(46, 21, 8, 0.45)'
+      ? 'rgba(58, 28, 16, 0.36)'
       : tension > 78
-      ? 'rgba(190, 18, 60, 0.4)'
-      : 'rgba(194, 65, 12, 0.32)';
-    ctx.lineWidth = 2;
+      ? 'rgba(156, 56, 72, 0.36)'
+      : 'rgba(142, 86, 66, 0.28)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(buttCX + side * 22, buttCY - 55, 4.5, 0.2 * Math.PI, 0.8 * Math.PI);
     ctx.stroke();
 
-    // Muscle Flex Arcs when Straining!
+    // Soft Effort Arcs when Straining
     if (isPushing) {
       ctx.strokeStyle = isBrownSkin
-        ? 'rgba(59, 10, 18, 0.45)'
+        ? 'rgba(66, 28, 22, 0.38)'
         : tension > 70
-        ? 'rgba(159, 18, 57, 0.45)'
-        : 'rgba(194, 65, 12, 0.35)';
-      ctx.lineWidth = 1.8;
+        ? 'rgba(156, 56, 72, 0.38)'
+        : 'rgba(148, 82, 64, 0.3)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(cx + side * 10, buttCY - 22, 16, side === -1 ? 1.8 : 0.7, side === -1 ? 2.5 : 1.4);
       ctx.stroke();
     }
 
-    // Fading Cartoon Handprint Slap Mark & Radial Shock Rays on the Slapped Cheek!
+    // Fading Cartoon Handprint Slap Mark & Radial Shock Rays on the Slapped Cheek
     if (isSlappedCheek && slapHandprintAlpha > 0.03) {
       ctx.save();
       ctx.translate(cx + side * 4, buttCY - 20 + bounce * 0.25);
       ctx.rotate(side * -0.25);
-      ctx.globalAlpha = slapHandprintAlpha * 0.72;
-      ctx.fillStyle = '#e11d48';
+      ctx.globalAlpha = slapHandprintAlpha * 0.65;
+      ctx.fillStyle = '#e06472';
 
-      // Palm print
       ctx.beginPath();
       ctx.ellipse(0, 4, 10, 9, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4 finger prints + thumb
       [-9, -3.5, 2, 7.5].forEach((fx, idx) => {
         ctx.beginPath();
-        ctx.ellipse(fx, -9 - (idx === 1 || idx === 2 ? 2 : 0), 2.4, 6, (fx * 0.03), 0, Math.PI * 2);
+        ctx.ellipse(fx, -9 - (idx === 1 || idx === 2 ? 2 : 0), 2.4, 6, fx * 0.03, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.beginPath();
@@ -3025,13 +3053,12 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.fill();
       ctx.restore();
 
-      // Snappy starburst impact rays right when slapped
       if (slapElapsedSec < 0.28) {
         const rayAlpha = 1 - slapElapsedSec / 0.28;
         ctx.save();
         ctx.translate(cx + side * 8, buttCY - 20);
-        ctx.strokeStyle = `rgba(236, 72, 153, ${rayAlpha})`;
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(233, 119, 103, ${rayAlpha})`;
+        ctx.lineWidth = 2.6;
         ctx.lineCap = 'round';
         for (let r = 0; r < 6; r++) {
           const ang = (r * Math.PI) / 3 + 0.3;
@@ -3052,25 +3079,25 @@ function drawAsscheeksAndPorcelainSeat(
 
   // Subtle Lower-Back Vertical Spine Groove
   ctx.strokeStyle = isBrownSkin
-    ? 'rgba(46, 21, 8, 0.3)'
+    ? 'rgba(58, 28, 16, 0.25)'
     : tension > 78
-    ? 'rgba(190, 18, 60, 0.26)'
-    : 'rgba(194, 65, 12, 0.22)';
-  ctx.lineWidth = 2;
+    ? 'rgba(156, 56, 72, 0.24)'
+    : 'rgba(142, 86, 66, 0.2)';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(buttCX, buttCY - 74);
   ctx.lineTo(buttCX, buttCY - 46);
   ctx.stroke();
 
-  // 5. Pulsing Comic Effort Vein Marks (Clear Visual Cue to Cool/Vent/Snip!)
+  // 5. Pulsing Effort Vein Marks
   if (tension > 52 && !isSevered) {
     const pulseScale = 0.8 + ((tension - 52) / 48) * 0.35 + Math.sin(now * (0.015 + tension * 0.0002)) * 0.22;
     const drawStrainVein = (vx: number, vy: number) => {
       ctx.save();
       ctx.translate(vx, vy);
       ctx.scale(pulseScale, pulseScale);
-      ctx.strokeStyle = tension > 80 ? '#9f1239' : '#be123c';
-      ctx.lineWidth = tension > 80 ? 2.6 : 2.1;
+      ctx.strokeStyle = tension > 80 ? '#9f2a3e' : '#c44b57';
+      ctx.lineWidth = tension > 80 ? 2.4 : 1.9;
       ctx.lineCap = 'round';
       for (let q = 0; q < 4; q++) {
         ctx.rotate(Math.PI / 2);
@@ -3089,26 +3116,47 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.save();
       ctx.font = '900 11px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
-      ctx.fillStyle = `rgba(159, 18, 57, ${0.7 + Math.sin(now * 0.02) * 0.3})`;
+      ctx.fillStyle = `rgba(159, 42, 62, ${0.7 + Math.sin(now * 0.02) * 0.3})`;
       ctx.fillText('RELEASE OR [F] VENT!', buttCX, buttCY - 88);
       ctx.restore();
     }
   }
 
-  // 6. Central Pleated Sphincter Aperture (Big Pete sports a notably wider opening!)
+  // 6. Central Entrance Area in Mild Gap (Soft Peach-to-Muted-Rose Subsurface Rim, Emergence Stretch & Afterglow Recovery)
   const peteApertureExtra = playerSkinId === 'big_pete' ? 4 : 0;
-  const ringWidth = (isSevered ? 22 : (isPushing ? 33 : 27) + totalSpread * 0.35) + peteApertureExtra;
-  const ringHeight = (isSevered ? 9 : isPushing ? 16 : 12) + (playerSkinId === 'big_pete' ? 1.5 : 0);
+  const isEmerging = !isSevered && lengthCm > 0.15;
+  const emergeRatio = isEmerging ? Math.min(1, lengthCm / 12) : 0;
+  const afterglowElapsedSec =
+    isSevered && severedAt > 0 ? Math.max(0, (perfNow - severedAt) / 1000) : 2;
+  const afterglowRecovery = isSevered ? Math.max(0, 1 - afterglowElapsedSec / 1.4) : 0;
+
+  const ringWidth =
+    (isSevered
+      ? 21 + afterglowRecovery * 9
+      : (isPushing ? 33 : 26) + emergeRatio * 6 + totalSpread * 0.35) + peteApertureExtra;
+  const ringHeight =
+    (isSevered
+      ? 8.5 + afterglowRecovery * 5.5
+      : (isPushing ? 15.5 : 11.5) + emergeRatio * 3.2) + (playerSkinId === 'big_pete' ? 1.5 : 0);
+
+  // Warm subsurface scattering outer peach-rose halo
+  const haloGrad = ctx.createRadialGradient(buttCX, buttCY, ringWidth * 0.4, buttCX, buttCY, ringWidth * 1.45);
+  haloGrad.addColorStop(0, isBrownSkin ? 'rgba(189, 124, 109, 0.36)' : 'rgba(241, 179, 166, 0.44)');
+  haloGrad.addColorStop(1, 'rgba(241, 179, 166, 0)');
+  ctx.fillStyle = haloGrad;
+  ctx.beginPath();
+  ctx.ellipse(buttCX, buttCY, ringWidth * 1.45, ringHeight * 1.45, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   const rimGrad = ctx.createRadialGradient(buttCX, buttCY, 3, buttCX, buttCY, ringWidth);
   if (tension > 75) {
-    rimGrad.addColorStop(0, '#fca5a5');
-    rimGrad.addColorStop(0.55, '#ef4444');
-    rimGrad.addColorStop(1, '#991b1b');
+    rimGrad.addColorStop(0, '#e39e98');
+    rimGrad.addColorStop(0.55, '#c4716d');
+    rimGrad.addColorStop(1, '#8c4443');
   } else {
-    rimGrad.addColorStop(0, '#fecaca');
-    rimGrad.addColorStop(0.55, '#f87171');
-    rimGrad.addColorStop(1, '#b91c1c');
+    rimGrad.addColorStop(0, isBrownSkin ? '#b37a69' : '#eab6ab');
+    rimGrad.addColorStop(0.55, isBrownSkin ? '#8c554a' : '#c07a74');
+    rimGrad.addColorStop(1, isBrownSkin ? '#5e342d' : '#854e48');
   }
 
   ctx.fillStyle = rimGrad;
@@ -3116,8 +3164,8 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.ellipse(buttCX, buttCY, ringWidth, ringHeight, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(127, 29, 29, 0.45)';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = isBrownSkin ? 'rgba(64, 30, 24, 0.42)' : 'rgba(116, 66, 58, 0.36)';
+  ctx.lineWidth = 1.25;
   const foldCount = 10;
   for (let f = 0; f < foldCount; f++) {
     const a = (f * Math.PI * 2) / foldCount;
@@ -3127,12 +3175,58 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.stroke();
   }
 
-  ctx.fillStyle = '#3b1206';
+  const innerRx = ringWidth * (isEmerging ? 0.66 : isSevered ? 0.36 + afterglowRecovery * 0.24 : 0.56);
+  const innerRy = ringHeight * (isEmerging ? 0.62 : isSevered ? 0.34 + afterglowRecovery * 0.24 : 0.5);
+  ctx.fillStyle = isBrownSkin ? '#42211b' : '#5e312c';
   ctx.beginPath();
-  ctx.ellipse(buttCX, buttCY, ringWidth * 0.62, ringHeight * 0.54, 0, 0, Math.PI * 2);
+  ctx.ellipse(buttCX, buttCY, innerRx, innerRy, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 7. Expressive Cartoon Hands Pulling Cheeks Wide When Spread!
+  // Translucent pastel moisture bead & drip trail around collar during mid/full pass or afterglow
+  if (isEmerging || afterglowRecovery > 0.05) {
+    const juiceRgba =
+      mealDrinkId === 'chili_milk'
+        ? 'rgba(247, 178, 164, 0.55)'
+        : mealDrinkId === 'matcha_soy'
+        ? 'rgba(182, 224, 198, 0.55)'
+        : 'rgba(247, 224, 174, 0.58)';
+    ctx.fillStyle = juiceRgba;
+    ctx.beginPath();
+    ctx.ellipse(buttCX, buttCY + innerRy * 0.85, innerRx * 0.82, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (emergeRatio > 0.45 && !isSevered) {
+      const dripY = buttCY + innerRy + ((now * 0.03) % 14);
+      ctx.beginPath();
+      ctx.arc(buttCX - innerRx * 0.48, dripY, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Subtle moist specular catchlight near entrance rim (boosted during afterglow wetness)
+  ctx.fillStyle = `rgba(255, 248, 242, ${isSevered ? 0.52 : 0.36})`;
+  ctx.beginPath();
+  ctx.ellipse(buttCX - ringWidth * 0.28, buttCY - ringHeight * 0.36, 5.2, 1.8, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Gentle soft steam wisps rising during full pass or afterglow
+  if ((emergeRatio > 0.65 || (isSevered && afterglowElapsedSec < 3.5)) && !isFlushing) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 250, 242, ${isSevered ? 0.42 : 0.32})`;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    for (let st = 0; st < 3; st++) {
+      const sx = buttCX + (st - 1) * 14;
+      const sy = buttCY - 12 - ((now * 0.025 + st * 11) % 20);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 8);
+      ctx.quadraticCurveTo(sx + (st % 2 === 0 ? 4 : -4), sy + 2, sx, sy - 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 7. Soft Pastel Cartoon Hands Gently Spreading Cheeks Apart
   if (spreadOffset > 3) {
     const handAlpha = Math.min(1, spreadOffset / 12);
     ctx.save();
@@ -3148,18 +3242,22 @@ function drawAsscheeksAndPorcelainSeat(
 
       const handGrad = ctx.createLinearGradient(0, -14, 34, 18);
       if (isBrownSkin) {
-        handGrad.addColorStop(0, '#c68b63');
-        handGrad.addColorStop(0.6, '#9a5f3d');
-        handGrad.addColorStop(1, '#5e3219');
+        handGrad.addColorStop(0, '#d69d7b');
+        handGrad.addColorStop(0.6, '#b07452');
+        handGrad.addColorStop(1, '#854e32');
+      } else if (isSeniorWhite) {
+        handGrad.addColorStop(0, '#fdf5ec');
+        handGrad.addColorStop(0.6, '#f1d4be');
+        handGrad.addColorStop(1, '#d8ab90');
       } else {
-        handGrad.addColorStop(0, '#fff7ed');
-        handGrad.addColorStop(0.6, '#fed7aa');
-        handGrad.addColorStop(1, '#fdba74');
+        handGrad.addColorStop(0, '#fff1e5');
+        handGrad.addColorStop(0.6, '#f7c8ad');
+        handGrad.addColorStop(1, '#e2a384');
       }
 
       ctx.fillStyle = handGrad;
-      ctx.strokeStyle = isBrownSkin ? '#2e1508' : '#9a3412';
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = isBrownSkin ? 'rgba(66, 34, 20, 0.62)' : 'rgba(138, 88, 66, 0.56)';
+      ctx.lineWidth = 1.9;
       ctx.lineJoin = 'round';
 
       ctx.beginPath();
@@ -3184,25 +3282,13 @@ function drawAsscheeksAndPorcelainSeat(
         ctx.fill();
         ctx.stroke();
         // Fingernail catchlight
-        ctx.fillStyle = '#fff1f2';
+        ctx.fillStyle = '#fff5f0';
         ctx.beginPath();
-        ctx.ellipse(-4.5, fy, 2.2, 1.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(-4.5, fy, 2.2, 1.4, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = handGrad;
       }
       ctx.restore();
-
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2.8;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(gripX + side * 32, gripY - 8);
-      ctx.lineTo(gripX + side * 48, gripY - 11);
-      ctx.moveTo(gripX + side * 36, gripY + 2);
-      ctx.lineTo(gripX + side * 54, gripY + 2);
-      ctx.moveTo(gripX + side * 32, gripY + 12);
-      ctx.lineTo(gripX + side * 46, gripY + 15);
-      ctx.stroke();
     };
 
     drawSpreadingHand(-1);

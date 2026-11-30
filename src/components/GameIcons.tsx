@@ -615,46 +615,74 @@ export const BumSkinPreviewIcon: React.FC<{ skinId: PlayerSkinId; className?: st
   className = 'w-12 h-8'
 }) => {
   const isBrown = skinId === 'bubba_joe';
-  const fill = isBrown ? '#9a5f3d' : skinId === 'ol_nancy' ? '#f5d5c0' : '#fed7aa';
-  const stroke = isBrown ? '#3b1908' : '#9a3412';
+  const isSenior = skinId === 'ol_nancy';
+  const isFlabby = skinId === 'tina_mae';
+  const uid = `bum-mini-${skinId}`;
+
+  const hi = isBrown ? '#d69d7b' : isSenior ? '#fdf5ec' : '#fff1e5';
+  const mid = isBrown ? '#b07452' : isSenior ? '#f1d4be' : '#f7c8ad';
+  const shadow = isBrown ? '#854e32' : isSenior ? '#d8ab90' : '#e2a384';
+  const contour = isBrown ? 'rgba(66, 34, 20, 0.6)' : 'rgba(136, 86, 68, 0.52)';
+  const entrance = isBrown ? '#6d3c34' : '#b8766d';
 
   return (
     <svg viewBox="0 0 48 32" fill="none" className={className} aria-hidden="true">
-      {/* Left & Right Cheek Mini Silhouette */}
-      {skinId === 'tina_mae' ? (
+      <defs>
+        <radialGradient id={uid} cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stopColor={hi} />
+          <stop offset="60%" stopColor={mid} />
+          <stop offset="100%" stopColor={shadow} />
+        </radialGradient>
+      </defs>
+
+      {/* Soft muted entrance cue in mild gap */}
+      <ellipse cx="24" cy="18.5" rx="3.4" ry="2.6" fill={entrance} opacity="0.65" />
+
+      {/* Left & Right Cheek Silhouette */}
+      {isFlabby ? (
         <>
           <path
-            d="M24 9C16 4 4 8 4 17c0 7 6 11 13 10 3.5-.4 6-2 7-4 1 2 3.5 3.6 7 4 7 1 13-3 13-10 0-9-12-13-20-8z"
-            fill={fill}
-            stroke={stroke}
-            strokeWidth="2"
+            d="M24 9C16 4 4 8 4 17c0 7 6 11 13 10 3.5-.4 5.4-1.8 6.4-3.8.3.1.9.1 1.2 0 1 2 2.9 3.4 6.4 3.8 7 1 13-3 13-10 0-9-12-13-20-8z"
+            fill={`url(#${uid})`}
+            stroke={contour}
+            strokeWidth="1.45"
           />
-          {/* Extra lower flab folds */}
-          <path d="M9 21c3 2.5 8 2.5 11 0.5M28 21.5c3 2 8 2 11-0.5" stroke={stroke} strokeWidth="1.3" strokeLinecap="round" />
+          <path
+            d="M9 21.2c3 2.3 8 2.3 11 0.5M28 21.7c3 1.8 8 1.8 11-0.5"
+            stroke={contour}
+            strokeWidth="1.15"
+            strokeLinecap="round"
+          />
         </>
       ) : (
         <path
-          d="M24 9C17 5 7 9 7 17c0 6 5 9.5 11 8.5 3-.5 5-2 6-3.5 1 1.5 3 3 6 3.5 6 1 11-2.5 11-8.5 0-8-10-12-17-8z"
-          fill={fill}
-          stroke={stroke}
-          strokeWidth="2"
+          d="M24 9C17 5 7 9 7 17c0 6 5 9.5 11 8.5 2.7-.4 4.4-1.7 5.4-3.2.4.1.8.1 1.2 0 1 1.5 2.7 2.8 5.4 3.2 6 1 11-2.5 11-8.5 0-8-10-12-17-8z"
+          fill={`url(#${uid})`}
+          stroke={contour}
+          strokeWidth="1.45"
         />
       )}
-      <path d="M24 8v12" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" />
 
-      {/* Big Pete Hair */}
+      {/* Soft inner crease */}
+      <path d="M24 8.5v9.5" stroke={contour} strokeWidth="1.2" strokeLinecap="round" />
+
+      {/* Wet sheen highlights */}
+      <ellipse cx="15.5" cy="13.2" rx="3.4" ry="1.8" transform="rotate(-14 15.5 13.2)" fill="#fffaf4" opacity={isBrown ? 0.22 : 0.45} />
+      <ellipse cx="32.5" cy="13.2" rx="3.4" ry="1.8" transform="rotate(14 32.5 13.2)" fill="#fffaf4" opacity={isBrown ? 0.22 : 0.45} />
+
+      {/* Big Pete subtle hair */}
       {skinId === 'big_pete' && (
-        <g stroke="#3f2110" strokeWidth="1.2" strokeLinecap="round">
-          <path d="M12 13c1-1.5 2-1.5 2.5 0M15 17c1-1.5 2-1.5 2.5 0M11 20c1-1.2 2-1.2 2.5 0" />
-          <path d="M33 13c1-1.5 2-1.5 2.5 0M30 17c1-1.5 2-1.5 2.5 0M34 20c1-1.2 2-1.2 2.5 0" />
+        <g stroke="rgba(78, 44, 24, 0.45)" strokeWidth="1" strokeLinecap="round">
+          <path d="M12 14c.9-1.3 1.8-1.3 2.2 0M15 18c.9-1.3 1.8-1.3 2.2 0" />
+          <path d="M33.8 14c.9-1.3 1.8-1.3 2.2 0M30.8 18c.9-1.3 1.8-1.3 2.2 0" />
         </g>
       )}
 
-      {/* Ol' Nancy & Bubba Joe Wrinkles */}
-      {(skinId === 'ol_nancy' || skinId === 'bubba_joe') && (
-        <g stroke={isBrown ? '#3b1908' : '#b45309'} strokeWidth="1.1" strokeLinecap="round" opacity="0.75">
-          <path d="M11 19c2.5 1.8 6 1.8 8.5 0.5M12 15.5c2 1 4.5 1 6.5 0" />
-          <path d="M28.5 19.5c2.5 1.3 6 1.3 8.5-0.5M29.5 15.5c2 1 4.5 1 6.5 0" />
+      {/* Ol' Nancy & Bubba Joe soft wrinkles */}
+      {(isSenior || isBrown) && (
+        <g stroke={contour} strokeWidth="0.95" strokeLinecap="round" opacity="0.72">
+          <path d="M11 19c2.5 1.6 6 1.6 8.5 0.4M12 15.6c2 .9 4.5.9 6.5 0" />
+          <path d="M28.5 19.4c2.5 1.2 6 1.2 8.5-0.4M29.5 15.6c2 .9 4.5.9 6.5 0" />
         </g>
       )}
     </svg>

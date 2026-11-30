@@ -309,6 +309,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         <section className="lg:col-span-5 flex flex-col min-w-0">
           <RotatableSpecimenStage
             mealProfile={mealProfile}
+            playerSkinId={playerSkinId}
             variant="embedded"
             active={true}
             showMultipliers={true}
@@ -371,10 +372,11 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               <BumSkinPreviewIcon skinId={activeSkin.id} className="w-10 h-6 shrink-0" />
             </div>
 
-            <div className="max-h-[285px] overflow-y-auto rounded-3xl pr-0.5">
+            <div className="max-h-[350px] overflow-y-auto rounded-3xl pr-0.5">
               <CharacterSelectList
                 playerSkinId={playerSkinId}
                 onSelectPlayerSkin={onSelectPlayerSkin}
+                mealProfile={mealProfile}
               />
             </div>
           </div>
@@ -512,6 +514,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             <CharacterSelectList
               playerSkinId={playerSkinId}
               onSelectPlayerSkin={onSelectPlayerSkin}
+              mealProfile={mealProfile}
             />
           )}
 

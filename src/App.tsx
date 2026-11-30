@@ -57,6 +57,7 @@ import {
 } from './components/GameIcons';
 import { PooSpecimenHero } from './components/PooSpecimenHero';
 import { MallRestroomBackdrop } from './components/MallRestroomBackdrop';
+import { CharacterRearSprite } from './components/CharacterRearSprite';
 
 const generatePrecisionTarget = () => Number((16 + Math.random() * 20).toFixed(1));
 
@@ -1247,6 +1248,8 @@ export default function App() {
   };
 
   const bestScoreRecord = bestRecords.length > 0 ? Math.max(...bestRecords.map((r) => r.totalPoints)) : 0;
+  const bestLengthRecord = bestRecords.length > 0 ? Math.max(...bestRecords.map((r) => r.lengthCm)) : 0;
+  const hasGoldAward = bestRecords.some((r) => Boolean(r.goldenAscended));
   const livePrecisionErr = Math.abs(lengthCm - precisionTargetCm);
   const liveProjectedScore =
     gameMode === 'PRECISION_SNIP'
@@ -1401,6 +1404,44 @@ export default function App() {
               </div>
             </div>
 
+            {/* 1b. Combined Hero / Menu Preview Shot */}
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playPlonkTransition(0.68);
+                setShowInspectModal(true);
+              }}
+              aria-label="Inspect live hero emergence preview"
+              className="tile-grime-surface relative w-full rounded-3xl border-2 border-[#5a463a] p-3 sm:p-4 overflow-hidden shadow-[0_12px_26px_rgba(59,44,34,0.16),inset_0_2px_0_rgba(255,255,255,0.65)] hover:border-[#d96152] transition-all cursor-pointer group block text-left"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 45%, rgba(255, 250, 240, 0.28) 0%, transparent 58%, rgba(84, 62, 46, 0.16) 100%)'
+                }}
+              />
+              <div className="relative z-10 flex items-center justify-between gap-2 mb-1">
+                <span className="text-[11px] font-mono font-bold text-[#4f3f36] bg-[#faf3e6]/90 border border-[#bfa98e] px-2.5 py-0.5 rounded-lg">
+                  {activePlayerSkin.name} · {selectedDiet.side.name}
+                </span>
+                <span className="text-[11px] font-display font-bold text-[#a84234] bg-[#fde8dd]/92 border border-[#d96152] px-2.5 py-0.5 rounded-lg group-hover:bg-[#e97767] group-hover:text-[#231714] transition-colors">
+                  Inspect Turd
+                </span>
+              </div>
+              <div className="relative z-10 flex items-center justify-center">
+                <CharacterRearSprite
+                  skinId={activePlayerSkin.id}
+                  pose="spread"
+                  viewMode="rear"
+                  emergenceFrame="full"
+                  mealProfile={selectedDiet}
+                  className="w-60 h-44 sm:w-68 sm:h-48 drop-shadow-[0_8px_16px_rgba(43,33,28,0.14)]"
+                />
+              </div>
+            </button>
+
             {/* 2. What is the main thing I can do next? (Dominant Primary CTA) */}
             <section className="plaque-panel rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
@@ -1511,6 +1552,10 @@ export default function App() {
             defeatedNodeIds={defeatedLadderNodeIds}
             selectedNodeId={activeLadderNode.id}
             lastBoutBanner={lastBoutBanner}
+            bestLengthCm={bestLengthRecord}
+            bestScorePts={bestScoreRecord}
+            hasGoldAward={hasGoldAward}
+            tournamentsWon={tournamentsWon}
             onSelectNode={(nodeId) => setSelectedLadderNodeId(nodeId)}
             onFightChallenger={(node) => {
               setSelectedLadderNodeId(node.id);
@@ -2026,6 +2071,7 @@ export default function App() {
         isOpen={showInspectModal}
         onClose={() => setShowInspectModal(false)}
         mealProfile={selectedDiet}
+        playerSkinId={playerSkinId}
         latestRecord={lastSnipRecord || bestRecords[0] || null}
         onEditLoadout={handleOpenMealProfile}
         onStartPrecisionTrial={() => handleStartMatch('PRECISION_SNIP')}

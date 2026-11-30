@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
-import { ComposedMealProfile, SnipRecord } from '../types/game';
+import { ComposedMealProfile, PlayerSkinId, SnipRecord } from '../types/game';
 import { RotatableSpecimenStage } from './RotatableSpecimenStage';
 
 interface SpecimenInspectModalProps {
   isOpen: boolean;
   onClose: () => void;
   mealProfile: ComposedMealProfile;
+  playerSkinId?: PlayerSkinId;
   latestRecord?: SnipRecord | null;
   onEditLoadout: () => void;
   onStartPrecisionTrial: () => void;
@@ -15,6 +16,7 @@ export const SpecimenInspectModal: React.FC<SpecimenInspectModalProps> = ({
   isOpen,
   onClose,
   mealProfile,
+  playerSkinId = 'ol_nancy',
   latestRecord,
   onEditLoadout,
   onStartPrecisionTrial
@@ -42,6 +44,7 @@ export const SpecimenInspectModal: React.FC<SpecimenInspectModalProps> = ({
     >
       <RotatableSpecimenStage
         mealProfile={mealProfile}
+        playerSkinId={playerSkinId}
         variant="fullscreen"
         active={isOpen}
         latestRecord={latestRecord}

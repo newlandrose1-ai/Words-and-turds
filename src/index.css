@@ -67,23 +67,25 @@
     0 3px 0 rgba(70, 84, 77, 0.22);
 }
 
-/* Subtle bathroom/food-court ceramic tile texture + faint water stains & grime vignette */
+/* Subtle bathroom/food-court dusty mint-to-peach tile texture + faint water stains & grime vignette */
 .tile-grime-surface {
   background-color: #dfece6;
   background-image:
     radial-gradient(ellipse at 12% 14%, rgba(164, 128, 88, 0.14) 0%, transparent 34%),
     radial-gradient(ellipse at 88% 22%, rgba(154, 122, 86, 0.11) 0%, transparent 28%),
     radial-gradient(ellipse at 20% 82%, rgba(145, 112, 76, 0.14) 0%, transparent 32%),
-    radial-gradient(ellipse at 84% 86%, rgba(132, 158, 145, 0.16) 0%, transparent 36%),
+    radial-gradient(ellipse at 84% 86%, rgba(132, 158, 145, 0.14) 0%, transparent 36%),
     linear-gradient(to right, rgba(92, 74, 64, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(92, 74, 64, 0.08) 1px, transparent 1px);
+    linear-gradient(to bottom, rgba(92, 74, 64, 0.08) 1px, transparent 1px),
+    linear-gradient(155deg, #d7eae1 0%, #e4eee6 48%, #f5dfd2 100%);
   background-size:
     100% 100%,
     100% 100%,
     100% 100%,
     100% 100%,
     28px 28px,
-    28px 28px;
+    28px 28px,
+    100% 100%;
 }
 
 /* Rounded cream venue card with soft shadow & subtly smudged water-stained edges */

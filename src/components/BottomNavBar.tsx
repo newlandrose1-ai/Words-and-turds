@@ -93,11 +93,11 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                 aria-current={isActive ? 'page' : undefined}
                 className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all cursor-pointer active:scale-95 ${
                   isActive
-                    ? 'bg-[#fde1d6] border-2 border-[#d96152] text-[#2b211c] shadow-[0_3px_10px_rgba(233,119,103,0.28)]'
+                    ? 'bg-gradient-to-b from-[#f6a597] to-[#e97767] border-2 border-[#452923] text-[#231714] shadow-[0_3px_12px_rgba(233,119,103,0.34)]'
                     : 'border-2 border-transparent text-[#5c4a40] hover:bg-[#f6e59d]/40 hover:text-[#2b211c]'
                 }`}
               >
-                <span className={isActive ? 'text-[#c94b3c]' : 'text-[#5c4a40]'}>
+                <span className={isActive ? 'text-[#231714]' : 'text-[#5c4a40]'}>
                   {item.icon(isActive)}
                 </span>
                 <span
@@ -145,7 +145,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full min-h-[54px] px-3 py-2 rounded-2xl flex items-center gap-3 text-left transition-all cursor-pointer active:scale-[0.98] ${
                     isActive
-                      ? 'bg-[#fde1d6] border-2 border-[#d96152] text-[#2b211c] shadow-[0_4px_12px_rgba(233,119,103,0.24)]'
+                      ? 'bg-gradient-to-r from-[#f8cfc5] to-[#f4b1a3] border-2 border-[#452923] text-[#231714] shadow-[0_4px_12px_rgba(233,119,103,0.26)]'
                       : 'venue-cream-card border-2 border-[#8c7665]/65 text-[#4a3a31] hover:border-[#d96152] hover:text-[#2b211c]'
                   }`}
                 >
