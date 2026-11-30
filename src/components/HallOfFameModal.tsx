@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { X, Trophy, Trash2 } from 'lucide-react';
-import { SnipRecord } from '../types/game';
+import { PlayerSkin, SnipRecord } from '../types/game';
 import { QUALITY_ACHIEVEMENTS } from '../utils/gameData';
-import { QualityTierIcon, AchievementIcon, CrownGoldIcon, MealIcon } from './GameIcons';
+import { QualityTierIcon, AchievementIcon, CrownGoldIcon, MealIcon, PlayerSkinAvatar } from './GameIcons';
 
 interface HallOfFameModalProps {
   isOpen: boolean;
@@ -11,6 +11,8 @@ interface HallOfFameModalProps {
   tournamentsWon: number;
   unlockedAchievementIds?: string[];
   onClearRecords: () => void;
+  activeSkin?: PlayerSkin;
+  onEditLoadout?: () => void;
 }
 
 export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
@@ -19,7 +21,9 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
   bestRecords,
   tournamentsWon,
   unlockedAchievementIds = [],
-  onClearRecords
+  onClearRecords,
+  activeSkin,
+  onEditLoadout
 }) => {
   const [activeTab, setActiveTab] = useState<'records' | 'achievements'>('records');
   const [confirmingClear, setConfirmingClear] = useState<boolean>(false);
@@ -34,46 +38,74 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
     : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs">
-      <div className="bg-[#1e1a17] rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border-2 border-[#3a3129] text-[#f3ede2] space-y-3 my-auto">
-        <div className="flex items-center justify-between pb-2 border-b border-[#332b24]">
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
+      <div className="plaque-panel rounded-3xl max-w-lg w-full p-5 text-[#2b211c] space-y-3.5 my-auto max-h-[90vh] overflow-y-auto animate-panel-pop">
+        <div className="flex items-center justify-between pb-2 border-b-2 border-[#cbb8a0]">
           <div className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-400" />
-            <h3 className="text-lg font-display font-extrabold">Records</h3>
+            <Trophy className="w-5 h-5 text-[#b45309]" />
+            <h3 className="text-xl font-display font-bold">Profile &amp; Records</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close records"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#a89f91] hover:text-[#f3ede2] rounded-lg hover:bg-[#2a231d] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5c4a40] hover:text-[#2b211c] rounded-xl hover:bg-[#f6c5af]/40 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-[#332b24] text-center font-mono tabular-nums py-1">
+        {activeSkin && (
+          <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#fde8dd]/80 border-2 border-[#c99681]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <PlayerSkinAvatar skinId={activeSkin.id} className="w-11 h-11 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-sm font-display font-bold text-[#2b211c] truncate">
+                  {activeSkin.name}
+                </div>
+                <div className="text-[11px] font-mono text-[#5c4a40] truncate">
+                  {activeSkin.demographic} · {activeSkin.skinDifference}
+                </div>
+              </div>
+            </div>
+            {onEditLoadout && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEditLoadout();
+                }}
+                className="plaque-btn-butter min-h-[38px] px-3 rounded-xl text-xs font-bold text-[#2b211c] shrink-0 cursor-pointer"
+              >
+                Switch
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="grid grid-cols-3 divide-x divide-[#cbb8a0] text-center font-mono tabular-nums py-1.5 bg-[#fffaf0]/80 rounded-2xl border border-[#d6c5ae]">
           <div>
-            <span className="text-[10px] font-sans text-[#a89f91] block">Longest</span>
-            <span className="text-base font-bold text-amber-400">{longestLog.toFixed(1)} cm</span>
+            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Longest</span>
+            <span className="text-base font-extrabold text-[#b4473a]">{longestLog.toFixed(1)} cm</span>
           </div>
           <div>
-            <span className="text-[10px] font-sans text-[#a89f91] block">Heaviest</span>
-            <span className="text-base font-bold text-lime-400">{Math.round(heaviestLog)} g</span>
+            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Heaviest</span>
+            <span className="text-base font-extrabold text-[#2c6b3f]">{Math.round(heaviestLog)} g</span>
           </div>
           <div>
-            <span className="text-[10px] font-sans text-[#a89f91] block">Titles</span>
-            <span className="text-base font-bold text-[#f3ede2]">{tournamentsWon}</span>
+            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Titles</span>
+            <span className="text-base font-extrabold text-[#2b211c]">{tournamentsWon}</span>
           </div>
         </div>
 
-        <div className="flex border-b border-[#332b24] gap-4 text-xs font-mono font-bold">
+        <div className="flex border-b-2 border-[#cbb8a0] gap-4 text-xs font-mono font-bold">
           <button
             type="button"
             onClick={() => setActiveTab('records')}
-            className={`pb-2 border-b-2 transition-colors cursor-pointer ${
+            className={`min-h-[40px] pb-2 border-b-2 transition-colors cursor-pointer ${
               activeTab === 'records'
-                ? 'border-amber-400 text-amber-400'
-                : 'border-transparent text-[#a89f91] hover:text-[#f3ede2]'
+                ? 'border-[#d96152] text-[#b4473a]'
+                : 'border-transparent text-[#6c594d] hover:text-[#2b211c]'
             }`}
           >
             Runs ({bestRecords.length})
@@ -81,10 +113,10 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('achievements')}
-            className={`pb-2 border-b-2 transition-colors cursor-pointer ${
+            className={`min-h-[40px] pb-2 border-b-2 transition-colors cursor-pointer ${
               activeTab === 'achievements'
-                ? 'border-amber-400 text-amber-400'
-                : 'border-transparent text-[#a89f91] hover:text-[#f3ede2]'
+                ? 'border-[#d96152] text-[#b4473a]'
+                : 'border-transparent text-[#6c594d] hover:text-[#2b211c]'
             }`}
           >
             Badges ({unlockedAchievementIds.length}/{QUALITY_ACHIEVEMENTS.length})
@@ -92,9 +124,9 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
         </div>
 
         {activeTab === 'records' && (
-          <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+          <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
             {bestRecords.length === 0 ? (
-              <div className="py-6 text-center text-xs text-[#a89f91]">
+              <div className="py-6 text-center text-xs font-semibold text-[#6c594d]">
                 No runs logged yet.
               </div>
             ) : (
@@ -102,24 +134,24 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
                 return (
                   <div
                     key={i}
-                    className="flex items-center justify-between px-3 py-2 bg-[#161310] border border-[#332b24] rounded-xl text-xs font-mono tabular-nums"
+                    className="flex items-center justify-between px-3 py-2.5 bg-[#fffaf0] border-2 border-[#cbb8a0] rounded-2xl text-xs font-mono tabular-nums"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-[#8c8275]">#{i + 1}</span>
+                      <span className="text-[#7c695d] font-bold">#{i + 1}</span>
                       {(rec.mealMainId || rec.dietId) && (
                         <MealIcon
                           mealId={rec.mealMainId || rec.dietId || 'oat_brioche'}
                           className="w-4 h-4 shrink-0"
                         />
                       )}
-                      <span className="font-bold text-[#f3ede2]">{rec.lengthCm.toFixed(1)} cm</span>
-                      <span className="text-[#a89f91]">{Math.round(rec.weightGrams)}g</span>
+                      <span className="font-extrabold text-[#2b211c]">{rec.lengthCm.toFixed(1)} cm</span>
+                      <span className="text-[#6c594d]">{Math.round(rec.weightGrams)}g</span>
                       <QualityTierIcon tier={rec.qualityTier || 'smooth'} className="w-4 h-4 shrink-0" />
                       {rec.goldenAscended && (
                         <CrownGoldIcon className="w-4 h-4 shrink-0" />
                       )}
                     </div>
-                    <div className="font-bold text-amber-400 shrink-0">{rec.totalPoints} pts</div>
+                    <div className="font-extrabold text-[#b4473a] shrink-0">{rec.totalPoints} pts</div>
                   </div>
                 );
               })
@@ -128,22 +160,22 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
         )}
 
         {activeTab === 'achievements' && (
-          <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+          <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
             {QUALITY_ACHIEVEMENTS.map((ach) => {
               const isUnlocked = unlockedAchievementIds.includes(ach.id);
               return (
                 <div
                   key={ach.id}
-                  className={`px-3 py-2 rounded-xl border flex items-center gap-2.5 text-xs ${
+                  className={`px-3 py-2.5 rounded-2xl border-2 flex items-center gap-2.5 text-xs ${
                     isUnlocked
-                      ? 'bg-[#22291c] border-lime-700/60'
-                      : 'bg-[#161310] border-[#332b24] opacity-50'
+                      ? 'bg-[#deefe9] border-[#5d8776]'
+                      : 'bg-[#fffaf0] border-[#d6c5ae] opacity-60'
                   }`}
                 >
                   <AchievementIcon id={ach.id} className="w-6 h-6 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-[#f3ede2]">{ach.name}</div>
-                    <div className="text-[11px] text-[#a89f91]">{ach.description}</div>
+                    <div className="font-bold text-[#2b211c]">{ach.name}</div>
+                    <div className="text-[11px] text-[#5c4a40]">{ach.description}</div>
                   </div>
                 </div>
               );
@@ -151,12 +183,12 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
           </div>
         )}
 
-        <div className="pt-2 border-t border-[#332b24] flex items-center justify-between gap-2">
+        <div className="pt-2 border-t-2 border-[#cbb8a0] flex items-center justify-between gap-2">
           {bestRecords.length > 0 && !confirmingClear && (
             <button
               type="button"
               onClick={() => setConfirmingClear(true)}
-              className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer min-h-[38px] px-2"
+              className="text-xs font-bold text-[#b4362a] hover:text-[#8f261c] flex items-center gap-1 cursor-pointer min-h-[44px] px-2"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear</span>
@@ -170,14 +202,14 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
                   onClearRecords();
                   setConfirmingClear(false);
                 }}
-                className="min-h-[36px] px-3 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer"
+                className="min-h-[40px] px-3 rounded-xl bg-[#e97767] hover:bg-[#d96152] border-2 border-[#452923] text-[#2b211c] text-xs font-extrabold cursor-pointer"
               >
                 Confirm Clear
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmingClear(false)}
-                className="min-h-[36px] px-2.5 rounded-lg bg-[#2a231d] border border-[#4a3f35] text-[#cfc5b7] text-xs cursor-pointer"
+                className="plaque-btn min-h-[40px] px-2.5 rounded-xl text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
@@ -189,7 +221,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
               setConfirmingClear(false);
               onClose();
             }}
-            className="ml-auto min-h-[40px] px-5 rounded-xl font-bold bg-[#2a231d] hover:bg-[#352c24] border border-[#4a3f35] text-[#f3ede2] text-xs cursor-pointer"
+            className="plaque-btn ml-auto min-h-[44px] px-5 rounded-xl font-bold text-xs cursor-pointer"
           >
             Close
           </button>

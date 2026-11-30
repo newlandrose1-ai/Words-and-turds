@@ -49,11 +49,11 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
   }, [precisionPassed, isGoldenAscended]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs">
-      <div className="bg-[#1e1a17] rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border-2 border-[#3a3129] space-y-4 my-auto text-[#f3ede2]">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
+      <div className="plaque-panel rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 my-auto text-[#2b211c]">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-mono text-amber-400 font-bold inline-flex items-center gap-1">
+            <div className="text-xs font-mono font-extrabold text-[#b4473a] inline-flex items-center gap-1">
               {playerRecord?.snapped ? (
                 'Snapped'
               ) : isGoldenAscended ? (
@@ -67,38 +67,38 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
                 'Missed'
               )}
             </div>
-            <h2 className="text-2xl font-display font-black">
+            <h2 className="text-3xl font-display font-bold text-[#2b211c]">
               {playerRecord?.totalPoints?.toLocaleString() || 0} pts
             </h2>
           </div>
 
           <div
-            className={`w-14 h-14 rounded-xl flex items-center justify-center font-display font-black text-2xl border-2 ${
+            className={`w-14 h-14 rounded-2xl flex items-center justify-center font-display font-bold text-2xl border-2 shadow-sm ${
               isGoldenAscended
-                ? 'bg-amber-400 border-amber-200 text-stone-950'
+                ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]'
                 : precisionPassed
-                ? 'bg-lime-600 border-lime-400 text-stone-950'
-                : 'bg-[#2a231d] border-[#4a3f35] text-[#f3ede2]'
+                ? 'bg-[#b8dbd0] border-[#3d564c] text-[#2b211c]'
+                : 'bg-[#f6c5af] border-[#57342c] text-[#2b211c]'
             }`}
           >
             {grade}
           </div>
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-[#332b24] border-y border-[#332b24] py-2.5 text-center font-mono tabular-nums text-xs">
+        <div className="grid grid-cols-3 divide-x divide-[#cbb8a0] border-y-2 border-[#cbb8a0] py-2.5 text-center font-mono tabular-nums text-xs">
           <div>
-            <span className="text-[10px] font-sans text-[#a89f91] block">Target</span>
-            <span className="text-sm font-bold">{precisionTarget.toFixed(1)} cm</span>
+            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Target</span>
+            <span className="text-sm font-extrabold text-[#2b211c]">{precisionTarget.toFixed(1)} cm</span>
           </div>
           <div>
-            <span className="text-[10px] font-sans text-[#a89f91] block">Yours</span>
-            <span className="text-sm font-bold">{(playerRecord?.lengthCm || 0).toFixed(1)} cm</span>
+            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Yours</span>
+            <span className="text-sm font-extrabold text-[#2b211c]">{(playerRecord?.lengthCm || 0).toFixed(1)} cm</span>
           </div>
           <div>
-            <span className="text-[10px] font-sans text-[#a89f91] block">Delta</span>
+            <span className="text-[11px] font-sans font-bold text-[#6c594d] block">Delta</span>
             <span
-              className={`text-sm font-bold ${
-                precisionPassed ? 'text-lime-400' : 'text-rose-400'
+              className={`text-sm font-extrabold ${
+                precisionPassed ? 'text-[#2c6b3f]' : 'text-[#b4362a]'
               }`}
             >
               ±{precisionError.toFixed(2)} cm
@@ -106,11 +106,11 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onRetry}
-            className="flex-1 min-h-[46px] px-4 rounded-xl font-display font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-sm"
+            className="plaque-btn-coral flex-1 min-h-[48px] px-4 rounded-xl font-display font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-base"
           >
             <span>Next Target</span>
             <ArrowRight className="w-4 h-4" />
@@ -119,7 +119,7 @@ export const ScoreRevealCardModal: React.FC<ScoreRevealCardModalProps> = ({
           <button
             type="button"
             onClick={onMainMenu}
-            className="min-h-[46px] px-4 rounded-xl font-semibold bg-[#2a231d] hover:bg-[#352c24] border border-[#4a3f35] text-[#f3ede2] text-xs transition-colors cursor-pointer"
+            className="plaque-btn min-h-[48px] px-4 rounded-xl font-bold text-xs transition-all cursor-pointer"
           >
             Main Menu
           </button>

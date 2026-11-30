@@ -3,15 +3,31 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-display: 'Zilla Slab', Georgia, serif;
+    --font-sans: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-display: 'Fredoka', 'Nunito', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+
+    /* Soft Pastel Grimy Toilet Humor Palette */
+    --pastel-mint: #b8dbd0;
+    --pastel-mint-soft: #deefe9;
+    --pastel-peach: #f6c5af;
+    --pastel-peach-soft: #fde8dd;
+    --pastel-butter: #f6e59d;
+    --pastel-butter-soft: #fcf4ce;
+    --pastel-lavender: #cdc1db;
+    --pastel-lavender-soft: #ebe4f3;
+    --pastel-cream: #faf3e6;
+    --pastel-cream-deep: #efe2cb;
+    --pastel-coral: #e97767;
+    --pastel-coral-deep: #d96152;
+    --ink-espresso: #2b211c;
+    --ink-muted: #5c4a40;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #131110;
-    color: #f3ede2;
+    background-color: #e8efe7;
+    color: #2b211c;
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
@@ -23,66 +39,135 @@
   }
 }
 
-/* Weathered cast-iron & brushed steel plaque materiality inspired by reference UI */
+/* Warm cream rounded panels with soft drop shadows & slightly dirty water-stained edges */
 .plaque-panel {
   background:
-    radial-gradient(circle at 12px 12px, rgba(214, 198, 175, 0.22) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 12px) 12px, rgba(214, 198, 175, 0.22) 1.5px, transparent 2px),
-    radial-gradient(circle at 12px calc(100% - 12px), rgba(214, 198, 175, 0.2) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), rgba(214, 198, 175, 0.2) 1.5px, transparent 2px),
-    linear-gradient(180deg, rgba(40, 35, 31, 0.94) 0%, rgba(27, 23, 20, 0.95) 55%, rgba(20, 17, 15, 0.96) 100%);
-  border: 1px solid #4a4036;
+    radial-gradient(ellipse at 6% 8%, rgba(166, 134, 96, 0.14) 0%, transparent 32%),
+    radial-gradient(ellipse at 94% 92%, rgba(152, 121, 88, 0.16) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 6%, rgba(145, 168, 152, 0.12) 0%, transparent 26%),
+    linear-gradient(180deg, #fffaf0 0%, #faf3e6 55%, #f1e4ce 100%);
+  border: 2px solid #574438;
   box-shadow:
-    inset 0 1px 0 rgba(255, 235, 205, 0.1),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
-    0 14px 32px rgba(0, 0, 0, 0.55);
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -3px 8px rgba(138, 107, 74, 0.16),
+    0 10px 24px rgba(59, 44, 34, 0.16),
+    0 3px 0 rgba(74, 56, 45, 0.24);
 }
 
+.plaque-panel-mint {
+  background:
+    radial-gradient(ellipse at 8% 10%, rgba(132, 114, 86, 0.12) 0%, transparent 34%),
+    radial-gradient(ellipse at 92% 90%, rgba(114, 146, 134, 0.16) 0%, transparent 38%),
+    linear-gradient(180deg, #ecf7f3 0%, #dceee7 58%, #cbe2d9 100%);
+  border: 2px solid #4c5b54;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -3px 8px rgba(90, 118, 106, 0.16),
+    0 8px 20px rgba(52, 62, 56, 0.14),
+    0 3px 0 rgba(70, 84, 77, 0.22);
+}
+
+/* Subtle bathroom/food-court ceramic tile texture + faint water stains & grime vignette */
+.tile-grime-surface {
+  background-color: #dfece6;
+  background-image:
+    radial-gradient(ellipse at 12% 14%, rgba(164, 128, 88, 0.14) 0%, transparent 34%),
+    radial-gradient(ellipse at 88% 22%, rgba(154, 122, 86, 0.11) 0%, transparent 28%),
+    radial-gradient(ellipse at 20% 82%, rgba(145, 112, 76, 0.14) 0%, transparent 32%),
+    radial-gradient(ellipse at 84% 86%, rgba(132, 158, 145, 0.16) 0%, transparent 36%),
+    linear-gradient(to right, rgba(92, 74, 64, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(92, 74, 64, 0.08) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    28px 28px,
+    28px 28px;
+}
+
+/* Rounded cream venue card with soft shadow & subtly smudged water-stained edges */
+.venue-cream-card {
+  background:
+    radial-gradient(ellipse at 8% 10%, rgba(168, 134, 96, 0.13) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 92%, rgba(152, 120, 84, 0.16) 0%, transparent 40%),
+    linear-gradient(180deg, #fffcf4 0%, #faf2e2 62%, #f1e3ca 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -3px 8px rgba(145, 112, 78, 0.14),
+    0 8px 18px rgba(59, 44, 34, 0.13),
+    0 3px 0 rgba(88, 69, 55, 0.24);
+}
+
+/* Tactile pastel-cream button with soft bottom lip */
 .plaque-btn {
   background:
-    radial-gradient(circle at 9px 9px, rgba(232, 220, 200, 0.34) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) 9px, rgba(232, 220, 200, 0.34) 1.5px, transparent 2px),
-    radial-gradient(circle at 9px calc(100% - 9px), rgba(232, 220, 200, 0.28) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(232, 220, 200, 0.28) 1.5px, transparent 2px),
-    linear-gradient(180deg, #3c3530 0%, #2a2420 55%, #1e1916 100%);
-  border: 1px solid #594d42;
+    radial-gradient(circle at 10% 18%, rgba(173, 142, 108, 0.1) 0%, transparent 40%),
+    linear-gradient(180deg, #fffbf2 0%, #f5ead6 65%, #ead8bc 100%);
+  border: 2px solid #5a463a;
+  color: #2b211c;
   box-shadow:
-    inset 0 1px 0 rgba(255, 238, 210, 0.16),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
-    0 6px 16px rgba(0, 0, 0, 0.45);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(164, 134, 102, 0.28),
+    0 3px 0 #4d3b30,
+    0 6px 14px rgba(59, 44, 34, 0.14);
 }
 
 .plaque-btn:hover {
   background:
-    radial-gradient(circle at 9px 9px, rgba(245, 230, 205, 0.42) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) 9px, rgba(245, 230, 205, 0.42) 1.5px, transparent 2px),
-    radial-gradient(circle at 9px calc(100% - 9px), rgba(245, 230, 205, 0.36) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(245, 230, 205, 0.36) 1.5px, transparent 2px),
-    linear-gradient(180deg, #483f38 0%, #342c27 55%, #241e1a 100%);
-  border-color: #786756;
+    radial-gradient(circle at 10% 18%, rgba(173, 142, 108, 0.08) 0%, transparent 40%),
+    linear-gradient(180deg, #ffffff 0%, #faefe0 65%, #f0e0c6 100%);
+  border-color: #3f3027;
 }
 
-.plaque-btn-amber {
-  background:
-    radial-gradient(circle at 9px 9px, rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) 9px, rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
-    radial-gradient(circle at 9px calc(100% - 9px), rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(60, 32, 8, 0.45) 1.5px, transparent 2px),
-    linear-gradient(180deg, #eab308 0%, #d97706 58%, #b45309 100%);
-  border: 1px solid #fcd34d;
+.plaque-btn:active {
+  transform: translateY(1px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 250, 220, 0.45),
-    inset 0 -2px 0 rgba(88, 38, 6, 0.55),
-    0 8px 20px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 1px 0 #4d3b30,
+    0 3px 8px rgba(59, 44, 34, 0.12);
 }
 
-.plaque-btn-amber:hover {
+/* Primary Soft Coral Action CTA (high-contrast espresso ink on warm coral) */
+.plaque-btn-amber,
+.plaque-btn-coral {
   background:
-    radial-gradient(circle at 9px 9px, rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) 9px, rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
-    radial-gradient(circle at 9px calc(100% - 9px), rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(60, 32, 8, 0.5) 1.5px, transparent 2px),
-    linear-gradient(180deg, #facc15 0%, #f59e0b 58%, #d97706 100%);
+    radial-gradient(ellipse at 18% 20%, rgba(255, 232, 224, 0.35) 0%, transparent 48%),
+    linear-gradient(180deg, #f59788 0%, #e97767 56%, #d96152 100%);
+  border: 2px solid #452923;
+  color: #231714;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 240, 235, 0.68),
+    inset 0 -2px 0 rgba(138, 46, 36, 0.34),
+    0 4px 0 #452923,
+    0 10px 20px rgba(158, 66, 54, 0.25);
+}
+
+.plaque-btn-amber:hover,
+.plaque-btn-coral:hover {
+  background:
+    radial-gradient(ellipse at 18% 20%, rgba(255, 238, 232, 0.42) 0%, transparent 48%),
+    linear-gradient(180deg, #f8a496 0%, #ee8272 56%, #df6b5c 100%);
+}
+
+.plaque-btn-amber:active,
+.plaque-btn-coral:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 228, 0.5),
+    0 2px 0 #452923,
+    0 5px 10px rgba(158, 66, 54, 0.2);
+}
+
+/* Soft Butter Yellow Accent Button */
+.plaque-btn-butter {
+  background: linear-gradient(180deg, #fbf0ba 0%, #f6e59d 60%, #e7cf72 100%);
+  border: 2px solid #594726;
+  color: #2b211c;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.82),
+    0 3px 0 #594726,
+    0 6px 14px rgba(112, 89, 34, 0.16);
 }
 
 @keyframes strainJiggle {
@@ -185,7 +270,11 @@
   .avatar-bum-push,
   .avatar-bum-fart,
   .avatar-bum-puff,
-  .avatar-head-effort {
+  .avatar-head-effort,
+  .animate-strain,
+  .animate-violent-strain,
+  .animate-stamp-slam,
+  .animate-panel-pop {
     animation: none;
   }
 }

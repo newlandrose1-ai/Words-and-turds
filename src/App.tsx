@@ -44,8 +44,10 @@ import { DietSelector } from './components/DietSelector';
 import { TournamentLadder, LastBoutBanner } from './components/TournamentLadder';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { HallOfFameModal } from './components/HallOfFameModal';
+import { BottomNavBar, BottomNavTab } from './components/BottomNavBar';
+import { SpecimenInspectModal } from './components/SpecimenInspectModal';
+import { LaunchSplashScreen } from './components/LaunchSplashScreen';
 import {
-  ToiletEmblem,
   StallIcon,
   CrownGoldIcon,
   TrophyPlungerIcon,
@@ -67,14 +69,15 @@ const getPrecisionAccuracyBonus = (errCm: number): number => {
 };
 
 export default function App() {
-  // Game Navigation & State (Main Menu -> Active Stall / Circuit Map / Precision / Meal & Skin)
-  const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
+  // Game Navigation & State (Launch Splash -> Main Menu -> Active Stall / Circuit Map / Precision / Meal & Skin)
+  const [gameState, setGameState] = useState<GameState>('LANDING');
   const [gameMode, setGameMode] = useState<GameMode>('TOURNAMENT');
   const [defeatedLadderNodeIds, setDefeatedLadderNodeIds] = useState<string[]>([]);
   const [selectedLadderNodeId, setSelectedLadderNodeId] = useState<string>(TOURNAMENT_LADDER_NODES[0].id);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showHallOfFame, setShowHallOfFame] = useState<boolean>(false);
+  const [showInspectModal, setShowInspectModal] = useState<boolean>(false);
   const isHandlingPopStateRef = useRef<boolean>(false);
 
   // Player Profile IS their Character Skin + 3-part Meal (Main + Drink + Side)
@@ -101,7 +104,7 @@ export default function App() {
   }, []);
 
   const handleOpenMealProfile = useCallback(() => {
-    sounds.playClick();
+    sounds.playPlonkTransition(0.68);
     if (gameState !== 'SELECT_DIET') {
       const targetReturn: GameState =
         gameState === 'PLAYING'
@@ -273,7 +276,7 @@ export default function App() {
 
   // Start a new match (World Map for Tournament Derby, direct Target Range for Precision Trial)
   const handleStartMatch = useCallback((mode: GameMode = 'TOURNAMENT', resetClimb: boolean = false) => {
-    sounds.playClick();
+    sounds.playPlonkTransition(0.68);
     setGameMode(mode);
     if (mode === 'PRECISION_SNIP') {
       setPrecisionTargetCm(generatePrecisionTarget());
@@ -899,11 +902,12 @@ export default function App() {
       if (e.code === 'Escape') {
         setShowHelp(false);
         setShowHallOfFame(false);
+        setShowInspectModal(false);
         return;
       }
 
       // Only intercept gameplay controls while actively playing with no modal open
-      if (gameState !== 'PLAYING' || showHelp || showHallOfFame) return;
+      if (gameState !== 'PLAYING' || showHelp || showHallOfFame || showInspectModal) return;
 
       if (awaitingFlush) {
         if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF') {
@@ -960,6 +964,7 @@ export default function App() {
     gameState,
     showHelp,
     showHallOfFame,
+    showInspectModal,
     handlePushStart,
     handlePushEnd,
     handleFartStart,
@@ -1186,7 +1191,7 @@ export default function App() {
   // Browser Back & Mobile Back Gesture Support
   useEffect(() => {
     try {
-      window.history.replaceState({ gameState: 'TITLE_MENU' }, '');
+      window.history.replaceState({ gameState: 'LANDING' }, '');
     } catch {
       // ignore if restricted
     }
@@ -1195,11 +1200,12 @@ export default function App() {
       isHandlingPopStateRef.current = true;
       setShowHelp(false);
       setShowHallOfFame(false);
+      setShowInspectModal(false);
       setIsPushing(false);
       setIsFarting(false);
 
       const targetState = e.state?.gameState as GameState | undefined;
-      if (targetState && targetState !== 'LANDING') {
+      if (targetState) {
         setGameState(targetState);
       } else {
         setGameState('TITLE_MENU');
@@ -1234,7 +1240,7 @@ export default function App() {
   };
 
   const handleMainMenu = () => {
-    sounds.playClick();
+    sounds.playPlonkTransition(0.68);
     setIsPushing(false);
     setIsFarting(false);
     setGameState('TITLE_MENU');
@@ -1328,46 +1334,69 @@ export default function App() {
     }
   }
 
+  const activeBottomTab: BottomNavTab | null = showInspectModal
+    ? 'inspect'
+    : showHallOfFame
+    ? 'profile'
+    : gameState === 'TOURNAMENT_LADDER'
+    ? 'circuit'
+    : gameState === 'SELECT_DIET'
+    ? 'loadout'
+    : null;
+
+  const showAppNav = gameState !== 'PLAYING' && gameState !== 'LANDING';
+
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#131110] text-[#f3ede2]">
+    <div
+      className={`relative min-h-screen flex flex-col bg-[#e8efe7] text-[#2b211c] ${
+        showAppNav ? 'pb-16 lg:pb-0 lg:pl-56' : ''
+      }`}
+    >
+      {/* LAUNCH SPLASH PAGE ('download 50.png') */}
+      {gameState === 'LANDING' && (
+        <LaunchSplashScreen onEnter={() => setGameState('TITLE_MENU')} />
+      )}
+
       <MallRestroomBackdrop dimmed={gameState !== 'TITLE_MENU' && gameState !== 'LANDING'} />
 
       {/* Top Navigation Bar */}
-      <TopNavBar
-        gameState={gameState}
-        activeSkinId={playerSkinId}
-        isPushing={gameState === 'PLAYING' && isPushing}
-        isFarting={gameState === 'PLAYING' && isFarting}
-        onGoHome={handleMainMenu}
-        onOpenMealProfile={handleOpenMealProfile}
-        onOpenHelp={() => setShowHelp(true)}
-        onOpenRecords={() => setShowHallOfFame(true)}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
-      />
+      {gameState !== 'LANDING' && (
+        <TopNavBar
+          gameState={gameState}
+          activeSkinId={playerSkinId}
+          isPushing={gameState === 'PLAYING' && isPushing}
+          isFarting={gameState === 'PLAYING' && isFarting}
+          onGoHome={handleMainMenu}
+          onOpenMealProfile={handleOpenMealProfile}
+          onOpenHelp={() => setShowHelp(true)}
+          onOpenRecords={() => setShowHallOfFame(true)}
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
+        />
+      )}
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center">
+      <main className="relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center">
         {/* MAIN MENU (Single Clear Entry Point) */}
-        {(gameState === 'TITLE_MENU' || gameState === 'LANDING') && (
+        {gameState === 'TITLE_MENU' && (
           <div className="max-w-xl mx-auto w-full space-y-4 py-1 sm:py-2">
-            {/* 1. Where am I? */}
-            <div className="text-center space-y-2">
-              <div className="flex justify-center">
-                <ToiletEmblem className="w-12 h-12 sm:w-14 sm:h-14" />
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-display font-bold tracking-tight text-[#f3ede2] leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-                My Second Asshole
-              </h1>
-              <div className="flex items-center justify-center gap-3 text-xs font-mono text-[#c7bdb0] tabular-nums">
+            {/* 1. Where am I? (Key Logo) */}
+            <div className="text-center space-y-2.5">
+              <h1 className="sr-only">My Second Asshole</h1>
+              <img
+                src="/assets/aistudio/download_48_f6e4bc79.png"
+                alt="My Second Asshole"
+                className="w-full max-w-[330px] sm:max-w-[420px] h-auto mx-auto drop-shadow-[0_8px_18px_rgba(43,33,28,0.18)]"
+              />
+              <div className="inline-flex items-center justify-center gap-3 text-xs font-mono text-[#4f3f36] tabular-nums bg-[#faf3e6]/88 border border-[#7c6556] px-3.5 py-1 rounded-xl shadow-sm">
                 <span>Sanctioned Pooping Circuit</span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Titles <strong className="text-[#f3ede2]">{tournamentsWon}</strong>
+                  Titles <strong className="text-[#2b211c]">{tournamentsWon}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Best <strong className="text-amber-400">{bestScoreRecord.toLocaleString()}</strong>
+                  Best <strong className="text-[#a84234]">{bestScoreRecord.toLocaleString()}</strong>
                 </span>
               </div>
             </div>
@@ -1378,10 +1407,10 @@ export default function App() {
                 <div className="flex items-center gap-3 min-w-0">
                   <StallIcon nodeId={activeLadderNode.id} className="w-9 h-9 shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-xs font-mono text-amber-400 font-bold">
+                    <div className="text-xs font-mono text-[#a84234] font-bold">
                       Round {Math.min(4, defeatedLadderNodeIds.length + 1)} of 4 · {activeLadderNode.arenaName}
                     </div>
-                    <div className="text-sm sm:text-base font-display font-bold text-[#f3ede2] truncate inline-flex items-center gap-1.5">
+                    <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate inline-flex items-center gap-1.5">
                       <RivalAvatar competitorId={activeOpponent.id} className="w-4 h-4 shrink-0" />
                       <span>vs {activeOpponent.name} (~{activeOpponent.targetLength} cm)</span>
                     </div>
@@ -1395,7 +1424,7 @@ export default function App() {
                   setGameMode('TOURNAMENT');
                   handleConfirmDiet(activeLadderNode);
                 }}
-                className="plaque-btn-amber w-full min-h-[58px] px-6 rounded-xl font-display font-bold tracking-wide text-xl sm:text-2xl text-stone-950 transition-all cursor-pointer flex items-center justify-between active:scale-[0.98]"
+                className="plaque-btn-coral w-full min-h-[58px] px-6 rounded-xl font-display font-bold tracking-wide text-xl sm:text-2xl text-[#231714] transition-all cursor-pointer flex items-center justify-between active:scale-[0.98]"
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Swords className="w-5 h-5" />
@@ -1413,28 +1442,28 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleStartMatch('TOURNAMENT')}
-                  className="plaque-btn min-h-[48px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98]"
+                  className="min-h-[48px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#deefe9] hover:bg-[#d1e7df] border-2 border-[#4c6b5f] shadow-[0_2px_0_#4c6b5f]"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-display font-bold text-[#f3ede2] truncate">Circuit Map</div>
-                    <div className="text-[11px] font-mono text-[#a89f91] truncate">Pick stall branch</div>
+                    <div className="text-sm font-display font-bold text-[#2b211c] truncate">Circuit Map</div>
+                    <div className="text-[11px] font-mono text-[#455e54] truncate">Pick stall branch</div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#2b5244] shrink-0" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleStartMatch('PRECISION_SNIP')}
-                  className="plaque-btn min-h-[48px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98]"
+                  className="min-h-[48px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#ebe4f3] hover:bg-[#e1d7ec] border-2 border-[#5c506b] shadow-[0_2px_0_#5c506b]"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-display font-bold text-sky-300 truncate flex items-center gap-1.5">
-                      <Target className="w-3.5 h-3.5 shrink-0" />
+                    <div className="text-sm font-display font-bold text-[#2b211c] truncate flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5 shrink-0 text-[#4c3d61]" />
                       <span>Precision Trial</span>
                     </div>
-                    <div className="text-[11px] font-mono text-[#a89f91] truncate">Hit ±3.5 cm line</div>
+                    <div className="text-[11px] font-mono text-[#524661] truncate">Hit ±3.5 cm line</div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-sky-400 shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#4c3d61] shrink-0" />
                 </button>
               </div>
             </section>
@@ -1443,19 +1472,19 @@ export default function App() {
             <button
               type="button"
               onClick={handleOpenMealProfile}
-              className="plaque-panel w-full rounded-2xl p-3 sm:p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 hover:border-amber-500/60 active:scale-[0.99]"
+              className="plaque-panel w-full rounded-2xl p-3 sm:p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 hover:border-[#452923] active:scale-[0.99]"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-16 h-12 rounded-xl overflow-hidden border border-[#4a3f34] shrink-0 hidden sm:block">
+                <div className="w-16 h-12 rounded-xl overflow-hidden border-2 border-[#6e5849] shrink-0 hidden sm:block">
                   <PooSpecimenHero profile={selectedDiet} variant="compact" />
                 </div>
                 <PlayerSkinAvatar skinId={activePlayerSkin.id} className="w-10 h-10 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-mono text-[#9e9384]">Active Loadout</div>
-                  <div className="text-sm sm:text-base font-display font-bold text-[#f3ede2] truncate">
+                  <div className="text-xs font-mono text-[#5c4a40]">Active Loadout</div>
+                  <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate">
                     {activePlayerSkin.name} · {selectedDiet.name}
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#bdb3a5] truncate mt-0.5">
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#5c4a40] truncate mt-0.5">
                     <span className="inline-flex items-center -space-x-1 shrink-0">
                       <MealComponentIcon itemId={selectedDiet.side.id} className="w-3.5 h-3.5" />
                       <MealComponentIcon itemId={selectedDiet.main.id} className="w-3.5 h-3.5" />
@@ -1466,7 +1495,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="plaque-btn min-h-[38px] px-3 rounded-lg text-xs font-semibold text-amber-300 inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+              <div className="plaque-btn-butter min-h-[38px] px-3 rounded-lg text-xs font-bold text-[#2b211c] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                 <span>Meal &amp; Skin</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
@@ -1542,13 +1571,13 @@ export default function App() {
         {gameState === 'PLAYING' && (
           <div className="space-y-2 max-w-6xl mx-auto w-full">
             {/* Compact Single-Row Action Bar */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 bg-[#1e1a17] rounded-xl border-2 border-[#3a3129]">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 bg-[#faf3e6] rounded-xl border-2 border-[#5a463a] shadow-sm">
               <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
                   onClick={gameMode === 'TOURNAMENT' ? () => setGameState('TOURNAMENT_LADDER') : handleMainMenu}
                   title={gameMode === 'TOURNAMENT' ? 'Back to Circuit Map' : 'Back to Main Menu'}
-                  className="min-h-[36px] px-2.5 text-xs font-bold text-[#f3ede2] bg-[#2a231d] hover:bg-[#352c24] border border-[#4a3f35] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
+                  className="plaque-btn min-h-[36px] px-2.5 text-xs font-bold text-[#2b211c] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>{gameMode === 'TOURNAMENT' ? 'Map' : 'Menu'}</span>
@@ -1558,7 +1587,7 @@ export default function App() {
                   type="button"
                   onClick={handleOpenMealProfile}
                   title={`Meal & Skin: ${activePlayerSkin.name} · ${selectedDiet.name}`}
-                  className="min-h-[36px] px-2 sm:px-2.5 text-xs font-bold text-amber-300 bg-[#2a2118] hover:bg-[#35291d] border border-amber-500/40 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                  className="min-h-[36px] px-2 sm:px-2.5 text-xs font-bold text-[#2b211c] bg-[#f6e59d] hover:bg-[#f9ecae] border-2 border-[#6a5649] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                 >
                   <PlayerSkinAvatar
                     skinId={activePlayerSkin.id}
@@ -1574,15 +1603,15 @@ export default function App() {
                   <span className="truncate max-w-[74px] sm:max-w-[140px]">{activePlayerSkin.name}</span>
                 </button>
 
-                <div className="min-w-0 text-xs font-mono text-[#a89f91] truncate pl-0.5">
+                <div className="min-w-0 text-xs font-mono text-[#5c4a40] truncate pl-0.5">
                   {gameMode === 'TOURNAMENT' ? (
                     <>
-                      <strong className="text-amber-400">R{activeLadderNode.tier + 1}/4</strong>
+                      <strong className="text-[#a84234]">R{activeLadderNode.tier + 1}/4</strong>
                       <span className="mx-1">·</span>
-                      <span className="text-[#f3ede2]">vs {activeOpponent.name}</span>
+                      <span className="text-[#2b211c] font-semibold">vs {activeOpponent.name}</span>
                     </>
                   ) : (
-                    <strong className="text-sky-400">Target {precisionTargetCm.toFixed(1)} cm</strong>
+                    <strong className="text-[#1d5c7a]">Target {precisionTargetCm.toFixed(1)} cm</strong>
                   )}
                 </div>
               </div>
@@ -1592,7 +1621,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleRetryStage}
-                    className="min-h-[36px] px-2.5 text-xs font-bold text-sky-300 bg-[#1a2229] hover:bg-[#232d36] border border-sky-700/60 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                    className="min-h-[36px] px-2.5 text-xs font-bold text-[#142733] bg-[#b8e0ed] hover:bg-[#c8e8f2] border-2 border-[#3a687a] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
                   >
                     <Target className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">New Line</span>
@@ -1603,7 +1632,7 @@ export default function App() {
                   type="button"
                   onClick={handleConfirmDiet}
                   title="Restart [R]"
-                  className="min-h-[36px] px-2.5 text-xs font-bold text-[#f3ede2] bg-[#2a231d] hover:bg-[#352c24] border border-[#4a3f35] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                  className="plaque-btn min-h-[36px] px-2.5 text-xs font-bold text-[#2b211c] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Restart</span>
@@ -1612,22 +1641,22 @@ export default function App() {
             </div>
 
             {/* Mobile-Only 1-Line Live Context Strip */}
-            <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-1.5 bg-[#1e1a17] rounded-xl border border-[#3a3129] text-xs font-mono tabular-nums">
+            <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-1.5 bg-[#faf3e6] rounded-xl border-2 border-[#6e5849] text-xs font-mono tabular-nums shadow-sm">
               {gameMode === 'TOURNAMENT' && competitors[0] ? (
                 <>
-                  <span className="truncate font-sans font-semibold text-[#f3ede2] inline-flex items-center gap-1.5">
+                  <span className="truncate font-sans font-bold text-[#2b211c] inline-flex items-center gap-1.5">
                     <RivalAvatar competitorId={competitors[0].id} className="w-4 h-4 shrink-0" />
                     <span className="truncate">{competitors[0].name}</span>
                   </span>
-                  <span className="font-bold text-[#f3ede2] shrink-0">
+                  <span className="font-bold text-[#2b211c] shrink-0">
                     {competitors[0].currentLength.toFixed(1)} cm ·{' '}
                     <span
                       className={
                         competitors[0].status === 'snapped'
-                          ? 'text-rose-400'
+                          ? 'text-[#b4362a]'
                           : competitors[0].status === 'snipped'
-                          ? 'text-lime-400'
-                          : 'text-amber-400'
+                          ? 'text-[#2c6b3f]'
+                          : 'text-[#a84234]'
                       }
                     >
                       {competitors[0].status}
@@ -1636,8 +1665,8 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <span className="font-sans font-semibold text-[#a89f91]">Projected Score</span>
-                  <span className="font-black text-amber-400 inline-flex items-center gap-1">
+                  <span className="font-sans font-bold text-[#5c4a40]">Projected Score</span>
+                  <span className="font-black text-[#a84234] inline-flex items-center gap-1">
                     <span>
                       {isSnapped
                         ? Math.max(0, Math.round(lengthCm * 4)).toLocaleString()
@@ -1706,16 +1735,16 @@ export default function App() {
                     />
                   )}
 
-                  {/* Subtle Inspection Hint Pill (top-right inside stage) */}
+                  {/* Subtle Inspection Hint (top-right inside stage) */}
                   {isInspecting && (
-                    <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#14110f]/85 border border-[#4a3f35] text-[10px] font-mono text-[#d6cfc2] pointer-events-none">
+                    <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#faf3e6]/92 border border-[#5a463a] text-[10px] font-mono font-semibold text-[#2b211c] pointer-events-none shadow-sm">
                       Drag to pan · Tap log to poke
                     </div>
                   )}
 
                   {/* Water Danger Alert */}
                   {waterRemaining <= 8 && !isSnapped && !isSnipping && (
-                    <div className="absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-rose-700 border border-rose-400 text-white font-mono font-bold text-[11px] shadow-md flex items-center gap-1 z-20 whitespace-nowrap">
+                    <div className="absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-xl bg-[#f3a69b] border-2 border-[#5c231c] text-[#2b120e] font-mono font-bold text-[11px] shadow-md flex items-center gap-1 z-20 whitespace-nowrap">
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>WATER DANGER · SNIP!</span>
                     </div>
@@ -1725,17 +1754,17 @@ export default function App() {
                   {(cleanCut || droppedEarly) && !awaitingFlush && !isFlushing && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
                       <div
-                        className={`px-4 py-2.5 bg-[#181411]/95 rounded-2xl shadow-xl border-2 text-center animate-panel-pop ${
+                        className={`px-4 py-2.5 bg-[#faf3e6]/95 rounded-2xl shadow-xl border-2 text-center animate-panel-pop ${
                           droppedEarly && !(gameMode === 'PRECISION_SNIP' && livePrecisionErr <= 3.5)
-                            ? 'border-rose-500'
-                            : 'border-lime-500'
+                            ? 'border-[#b4362a]'
+                            : 'border-[#2c6b3f]'
                         }`}
                       >
                         <div
                           className={`text-base sm:text-lg font-display font-black uppercase ${
                             droppedEarly && !(gameMode === 'PRECISION_SNIP' && livePrecisionErr <= 3.5)
-                              ? 'text-rose-400'
-                              : 'text-lime-400'
+                              ? 'text-[#b4362a]'
+                              : 'text-[#2c6b3f]'
                           }`}
                         >
                           {droppedEarly
@@ -1746,7 +1775,7 @@ export default function App() {
                             ? 'Spread & Quick Snip!'
                             : 'Clean Snip!'}
                         </div>
-                        <div className="text-xs font-mono tabular-nums text-[#f3ede2]">
+                        <div className="text-xs font-mono font-bold tabular-nums text-[#2b211c]">
                           {gameMode === 'PRECISION_SNIP'
                             ? `${lengthCm.toFixed(1)} cm (±${livePrecisionErr.toFixed(2)} cm)`
                             : `${lengthCm.toFixed(1)} cm · ${Math.round(weightGrams)}g`}
@@ -1804,29 +1833,29 @@ export default function App() {
               <div className="hidden lg:flex lg:col-span-4 flex-col space-y-2.5">
                 {/* Score & Top 10% 24K Gold Goal */}
                 <div
-                  className={`p-3.5 rounded-xl border-2 space-y-2 transition-colors ${
+                  className={`p-3.5 rounded-2xl border-2 space-y-2 transition-colors shadow-sm ${
                     isGoldenAscendedLive
-                      ? 'bg-[#2a2115] border-amber-400'
-                      : 'bg-[#1e1a17] border-[#3a3129]'
+                      ? 'bg-[#fcf4ce] border-[#6a5624]'
+                      : 'plaque-panel'
                   }`}
                 >
                   <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-medium text-[#a89f91]">
+                    <span className="text-xs font-semibold text-[#5c4a40]">
                       {isInspecting ? 'Measured Score' : 'Projected Score'}
                     </span>
-                    <span className="text-xs font-mono text-amber-400 font-bold tabular-nums">
+                    <span className="text-xs font-mono text-[#a84234] font-bold tabular-nums">
                       {QUALITY_TIERS[qualityTier].multiplier}x Qual
                       {selectedDiet.scoreMult !== 1 ? ` · ${selectedDiet.scoreMult}x Meal` : ''}
                     </span>
                   </div>
-                  <div className="text-2xl font-black font-mono text-[#f3ede2] tabular-nums">
+                  <div className="text-2xl font-black font-mono text-[#2b211c] tabular-nums">
                     {inspectedScore.toLocaleString()}{' '}
-                    <span className="text-xs font-semibold text-amber-400">pts</span>
+                    <span className="text-xs font-bold text-[#a84234]">pts</span>
                   </div>
-                  <div className="pt-2 border-t border-[#332b24] flex items-center justify-between text-[11px] font-mono tabular-nums">
+                  <div className="pt-2 border-t border-[#d4c3aa] flex items-center justify-between text-[11px] font-mono tabular-nums">
                     <span
                       className={`inline-flex items-center gap-1 ${
-                        isGoldenAscendedLive ? 'font-bold text-amber-300' : 'text-[#a89f91]'
+                        isGoldenAscendedLive ? 'font-bold text-[#8a5d10]' : 'text-[#5c4a40]'
                       }`}
                     >
                       {isGoldenAscendedLive ? (
@@ -1838,43 +1867,43 @@ export default function App() {
                         '24K Gold (Top 10%)'
                       )}
                     </span>
-                    <span className="font-bold text-[#f3ede2]">{goldenScoreThreshold.toLocaleString()} pts</span>
+                    <span className="font-bold text-[#2b211c]">{goldenScoreThreshold.toLocaleString()} pts</span>
                   </div>
                 </div>
 
                 {/* Mode-Specific Live Tracker */}
                 {gameMode === 'TOURNAMENT' ? (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs text-[#a89f91] px-0.5">
-                      <span className="font-semibold text-[#f3ede2]">Opponent</span>
-                      <span className="font-mono">{activeLadderNode.arenaName}</span>
+                    <div className="flex items-center justify-between text-xs text-[#5c4a40] px-1">
+                      <span className="font-bold text-[#2b211c]">Opponent</span>
+                      <span className="font-mono font-semibold">{activeLadderNode.arenaName}</span>
                     </div>
                     {competitors.map((comp) => (
                       <CompetitorStallCard key={comp.id} competitor={comp} />
                     ))}
                   </div>
                 ) : (
-                  <div className="p-3.5 bg-[#1e1a17] border-2 border-sky-700/60 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between text-xs font-bold text-sky-400">
+                  <div className="p-3.5 bg-[#ebe4f3] border-2 border-[#5c506b] rounded-2xl space-y-2 shadow-sm">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#3f3152]">
                       <span>Judge Target Spec</span>
                       <span className="font-mono tabular-nums">Pass ±3.5 cm</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs border-t border-[#332b24] pt-2">
+                    <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs border-t border-[#cabed8] pt-2">
                       <div>
-                        <span className="text-[10px] font-sans text-[#a89f91] block">Target</span>
-                        <span className="text-base font-black text-[#f3ede2]">
+                        <span className="text-[10px] font-sans font-semibold text-[#524661] block">Target</span>
+                        <span className="text-base font-black text-[#2b211c]">
                           {precisionTargetCm.toFixed(1)} cm
                         </span>
                       </div>
                       <div>
-                        <span className="text-[10px] font-sans text-[#a89f91] block">Delta</span>
+                        <span className="text-[10px] font-sans font-semibold text-[#524661] block">Delta</span>
                         <span
                           className={`text-base font-black ${
                             livePrecisionErr <= 0.8
-                              ? 'text-lime-400'
+                              ? 'text-[#2c6b3f]'
                               : lengthCm > precisionTargetCm
-                              ? 'text-rose-400'
-                              : 'text-sky-400'
+                              ? 'text-[#b4362a]'
+                              : 'text-[#1d5c7a]'
                           }`}
                         >
                           {lengthCm >= precisionTargetCm ? '+' : '-'}
@@ -1889,10 +1918,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleOpenMealProfile}
-                  className="w-full p-3 bg-[#1e1a17] hover:bg-[#26201b] border-2 border-[#3a3129] hover:border-amber-500/50 rounded-xl text-xs text-left space-y-1.5 transition-colors cursor-pointer"
+                  className="plaque-panel w-full p-3 hover:border-[#452923] rounded-2xl text-xs text-left space-y-1.5 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-bold text-[#f3ede2] flex items-center gap-1.5 min-w-0">
+                    <div className="font-bold text-[#2b211c] flex items-center gap-1.5 min-w-0">
                       <PlayerSkinAvatar
                         skinId={activePlayerSkin.id}
                         isPushing={isPushing}
@@ -1906,9 +1935,9 @@ export default function App() {
                       </span>
                       <span className="truncate">{activePlayerSkin.name} · {selectedDiet.name}</span>
                     </div>
-                    <span className="text-[11px] font-mono text-amber-400 shrink-0">Menu</span>
+                    <span className="text-[11px] font-mono font-bold text-[#a84234] shrink-0">Menu</span>
                   </div>
-                  <div className="text-[11px] font-mono text-[#a89f91]">{selectedDiet.perkSummary}</div>
+                  <div className="text-[11px] font-mono text-[#5c4a40]">{selectedDiet.perkSummary}</div>
                 </button>
               </div>
             </div>
@@ -1917,39 +1946,39 @@ export default function App() {
 
         {/* TOURNAMENT WINNER VIEW */}
         {gameState === 'TOURNAMENT_WIN' && (
-          <div className="plaque-panel max-w-md mx-auto w-full text-center space-y-5 rounded-2xl p-6 sm:p-8 border border-amber-500 shadow-2xl">
+          <div className="plaque-panel max-w-md mx-auto w-full text-center space-y-5 rounded-2xl p-6 sm:p-8 shadow-2xl">
             <div className="flex justify-center">
               <TrophyPlungerIcon className="w-16 h-16" />
             </div>
             <div className="space-y-1.5">
-              <div className="text-xs font-mono font-bold text-amber-400">
+              <div className="text-xs font-mono font-bold text-[#a84234]">
                 Sanctioned Circuit Complete
               </div>
-              <h2 className="text-4xl font-display font-bold tracking-tight text-[#f3ede2]">
+              <h2 className="text-4xl font-display font-bold tracking-tight text-[#2b211c]">
                 Championship Secured
               </h2>
-              <p className="text-xs text-[#bdb3a5]">
+              <p className="text-xs text-[#5c4a40]">
                 Cleared every sanctioned venue and outlasted Sir FlusheLot in the final bout.
               </p>
             </div>
 
-            <div className="py-3 border-y border-[#453a30] font-mono tabular-nums">
-              <div className="text-xs text-[#9e9384]">Championships Held</div>
-              <div className="text-2xl font-black text-amber-400">{tournamentsWon}</div>
+            <div className="py-3 border-y border-[#cbb89e] font-mono tabular-nums bg-[#f6e59d]/50 rounded-xl">
+              <div className="text-xs font-semibold text-[#5c4a40]">Championships Held</div>
+              <div className="text-2xl font-black text-[#2b211c]">{tournamentsWon}</div>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
               <button
                 type="button"
                 onClick={() => handleStartMatch('TOURNAMENT', true)}
-                className="plaque-btn-amber min-h-[46px] px-6 rounded-xl font-display font-bold tracking-wide text-stone-950 transition-all cursor-pointer text-base"
+                className="plaque-btn-coral min-h-[48px] px-6 rounded-xl font-display font-bold tracking-wide text-[#231714] transition-all cursor-pointer text-base"
               >
                 New Derby Circuit
               </button>
               <button
                 type="button"
                 onClick={handleMainMenu}
-                className="plaque-btn min-h-[46px] px-6 rounded-xl font-semibold text-[#f3ede2] transition-all cursor-pointer text-sm"
+                className="plaque-btn min-h-[48px] px-6 rounded-xl font-bold text-[#2b211c] transition-all cursor-pointer text-sm"
               >
                 Main Menu
               </button>
@@ -1973,13 +2002,15 @@ export default function App() {
         onClose={() => setShowHelp(false)}
       />
 
-      {/* HALL OF FAME MODAL */}
+      {/* HALL OF FAME / PROFILE MODAL */}
       <HallOfFameModal
         isOpen={showHallOfFame}
         onClose={() => setShowHallOfFame(false)}
         bestRecords={bestRecords}
         unlockedAchievementIds={unlockedAchievementIds}
         tournamentsWon={tournamentsWon}
+        activeSkin={activePlayerSkin}
+        onEditLoadout={handleOpenMealProfile}
         onClearRecords={() => {
           setBestRecords([]);
           try {
@@ -1990,23 +2021,66 @@ export default function App() {
         }}
       />
 
+      {/* SPECIMEN INSPECT MODAL (Bottom Nav Inspect Tab) */}
+      <SpecimenInspectModal
+        isOpen={showInspectModal}
+        onClose={() => setShowInspectModal(false)}
+        mealProfile={selectedDiet}
+        latestRecord={lastSnipRecord || bestRecords[0] || null}
+        onEditLoadout={handleOpenMealProfile}
+        onStartPrecisionTrial={() => handleStartMatch('PRECISION_SNIP')}
+      />
+
       {/* PERSISTENT MANDATORY LEGAL / SAFETY NOTICE FOOTER */}
-      <footer className="relative z-10 mt-auto border-t border-[#3a3129] bg-[#14110f]/92 backdrop-blur-sm py-3 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8c8275]">
+      <footer className="relative z-10 mt-auto border-t-2 border-[#5a463a] bg-[#faf3e6]/94 backdrop-blur-sm py-3 px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5c4a40]">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-lime-500 shrink-0" />
-            <span className="font-medium text-[#d8cfc2]">
+            <ShieldCheck className="w-4 h-4 text-[#2c6b3f] shrink-0" />
+            <span className="font-bold text-[#2b211c]">
               Receive-only RF monitoring:
             </span>
-            <span className="text-[#8c8275]">
+            <span className="text-[#5c4a40]">
               This app observes radio-frequency activity only. It does not block, jam, or transmit signals.
             </span>
           </div>
-          <div className="text-[11px] font-mono text-[#6b6257]">
+          <div className="text-[11px] font-mono font-semibold text-[#6e5849]">
             My Second Asshole
           </div>
         </div>
       </footer>
+
+      {/* 4-ICON BOTTOM NAVIGATION BAR / DESKTOP SIDEBAR */}
+      {showAppNav && (
+        <BottomNavBar
+          activeTab={activeBottomTab}
+          dimmed={showInspectModal}
+          activeSkinId={activePlayerSkin.id}
+          activeSkinName={activePlayerSkin.name}
+          activeMealName={selectedDiet.name}
+          onSelectCircuit={() => {
+            sounds.playPlonkTransition(0.68);
+            setShowInspectModal(false);
+            setShowHallOfFame(false);
+            setGameMode('TOURNAMENT');
+            setGameState('TOURNAMENT_LADDER');
+          }}
+          onSelectLoadout={() => {
+            setShowInspectModal(false);
+            setShowHallOfFame(false);
+            handleOpenMealProfile();
+          }}
+          onSelectInspect={() => {
+            sounds.playPlonkTransition(0.68);
+            setShowHallOfFame(false);
+            setShowInspectModal(true);
+          }}
+          onSelectProfile={() => {
+            sounds.playPlonkTransition(0.68);
+            setShowInspectModal(false);
+            setShowHallOfFame(true);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, RefreshCw } from 'lucide-react';
 import {
   Competitor,
   ComposedMealProfile,
@@ -9,9 +9,16 @@ import {
   MealSelection,
   PlayerSkinId
 } from '../types/game';
-import { MEAL_DRINKS, MEAL_MAINS, MEAL_SIDES, PLAYER_SKINS, getPlayerSkin } from '../utils/gameData';
-import { BumSkinPreviewIcon, MealComponentIcon, PlayerSkinAvatar, RivalAvatar } from './GameIcons';
+import { MEAL_DRINKS, MEAL_MAINS, MEAL_SIDES, getPlayerSkin } from '../utils/gameData';
+import {
+  BumSkinPreviewIcon,
+  CharacterPortraitCircle,
+  MealComponentIcon,
+  RivalAvatar
+} from './GameIcons';
+import { CharacterSelectList } from './CharacterSelectList';
 import { PooSpecimenHero } from './PooSpecimenHero';
+import { RotatableSpecimenStage } from './RotatableSpecimenStage';
 
 interface DietSelectorProps {
   gameMode: GameMode;
@@ -33,41 +40,17 @@ type MenuStep = 'side' | 'main' | 'drink' | 'skin';
 
 const STEP_ORDER: MenuStep[] = ['side', 'main', 'drink', 'skin'];
 
-const STEP_META: Record<MenuStep, { num: number; label: string; heading: string; effectRole: string }> = {
-  side: {
-    num: 1,
-    label: 'Starter',
-    heading: 'Select Starter Course',
-    effectRole: 'Embedded Flakes & Inclusions'
-  },
-  main: {
-    num: 2,
-    label: 'Main',
-    heading: 'Select Main Entree',
-    effectRole: 'Base Pigment & Core Geometry'
-  },
-  drink: {
-    num: 3,
-    label: 'Drink',
-    heading: 'Select Beverage',
-    effectRole: 'Surface Streaks & Sheen'
-  },
-  skin: {
-    num: 4,
-    label: 'Competitor',
-    heading: 'Select Competitor Skin',
-    effectRole: 'Anatomical Skin & Stance'
-  }
+const STEP_META: Record<MenuStep, { label: string; subtitle: string }> = {
+  side: { label: 'Starter', subtitle: 'Embedded chunks' },
+  main: { label: 'Main', subtitle: 'Body pigment & coil' },
+  drink: { label: 'Drink', subtitle: 'Wet sheen & streaks' },
+  skin: { label: 'Fighter', subtitle: 'Character & cheeks' }
 };
 
 function formatStatDeltas(effects: MealComponent['effects']): Array<{ label: string; positive: boolean }> {
   const deltas: Array<{ label: string; positive: boolean }> = [];
   const pct = (mult: number) => Math.round((mult - 1) * 100);
 
-  if (effects.pushSpeedMult && effects.pushSpeedMult !== 1) {
-    const p = pct(effects.pushSpeedMult);
-    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Extrusion Rate`, positive: p > 0 });
-  }
   if (effects.tensileStrengthMult && effects.tensileStrengthMult !== 1) {
     const p = pct(effects.tensileStrengthMult);
     deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Tensile Grip`, positive: p > 0 });
@@ -76,25 +59,13 @@ function formatStatDeltas(effects: MealComponent['effects']): Array<{ label: str
     const p = pct(effects.bonusWeightMult);
     deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Density Mass`, positive: p > 0 });
   }
-  if (effects.cooldownMult && effects.cooldownMult !== 1) {
-    const p = pct(effects.cooldownMult);
-    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Recovery`, positive: p > 0 });
-  }
-  if (effects.fartVentMult && effects.fartVentMult !== 1) {
-    const p = pct(effects.fartVentMult);
-    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Gas Venting`, positive: p > 0 });
-  }
-  if (effects.tensionRiseMult && effects.tensionRiseMult !== 1) {
-    const p = pct(effects.tensionRiseMult);
-    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Strain Load`, positive: p < 0 });
-  }
   if (effects.qualityGainMult && effects.qualityGainMult !== 1) {
     const p = pct(effects.qualityGainMult);
     deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Grade Gain`, positive: p > 0 });
   }
-  if (effects.slapBonusMult && effects.slapBonusMult !== 1) {
-    const p = pct(effects.slapBonusMult);
-    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Impact Bonus`, positive: p > 0 });
+  if (effects.pushSpeedMult && effects.pushSpeedMult !== 1) {
+    const p = pct(effects.pushSpeedMult);
+    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Push Rate`, positive: p > 0 });
   }
   if (effects.slapRiskMod && effects.slapRiskMod !== 0) {
     deltas.push({
@@ -102,12 +73,40 @@ function formatStatDeltas(effects: MealComponent['effects']): Array<{ label: str
       positive: effects.slapRiskMod < 0
     });
   }
+  if (effects.slapBonusMult && effects.slapBonusMult !== 1) {
+    const p = pct(effects.slapBonusMult);
+    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Slap Payout`, positive: p > 0 });
+  }
+  if (effects.cooldownMult && effects.cooldownMult !== 1) {
+    const p = pct(effects.cooldownMult);
+    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Cool Vent`, positive: p > 0 });
+  }
+  if (effects.fartVentMult && effects.fartVentMult !== 1) {
+    const p = pct(effects.fartVentMult);
+    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Gas Relief`, positive: p > 0 });
+  }
+  if (effects.tensionRiseMult && effects.tensionRiseMult !== 1) {
+    const p = pct(effects.tensionRiseMult);
+    deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Strain Rise`, positive: p < 0 });
+  }
   if (effects.scoreMult && effects.scoreMult !== 1) {
     const p = pct(effects.scoreMult);
     deltas.push({ label: `${p > 0 ? '+' : ''}${p}% Score Mult`, positive: p > 0 });
   }
 
   return deltas.slice(0, 3);
+}
+
+function getPastelCircleStyle(item: MealComponent): React.CSSProperties {
+  const byCategory: Record<MealCategory, [string, string]> = {
+    side: ['#fdf4cf', '#f7df94'],
+    main: ['#fde8dd', '#f5c2ac'],
+    drink: ['#e5f3ee', '#b9ddd0']
+  };
+  const [light, deep] = byCategory[item.category];
+  return {
+    background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${light} 48%, ${deep} 100%)`
+  };
 }
 
 export const DietSelector: React.FC<DietSelectorProps> = ({
@@ -124,11 +123,9 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   nextOpponent
 }) => {
   const [activeStep, setActiveStep] = useState<MenuStep>('side');
+  const [desktopMealStep, setDesktopMealStep] = useState<MealCategory>('side');
+  const fighterSectionRef = useRef<HTMLDivElement | null>(null);
   const activeSkin = getPlayerSkin(playerSkinId);
-
-  const stepIdx = STEP_ORDER.indexOf(activeStep);
-  const prevStep = stepIdx > 0 ? STEP_ORDER[stepIdx - 1] : null;
-  const nextStep = stepIdx < STEP_ORDER.length - 1 ? STEP_ORDER[stepIdx + 1] : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -167,148 +164,316 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   const primaryActionLabel = isMidRound
     ? 'Save & Return to Stall'
     : gameMode === 'TOURNAMENT'
-    ? 'Confirm & Enter Stall'
-    : 'Confirm & Calibrate';
+    ? 'Start Pooping'
+    : 'Start Precision Trial';
 
-  const resolvedBackLabel = backLabel || (isMidRound ? 'Back to Stall' : 'Main Menu');
+  const resolvedBackLabel = backLabel || (isMidRound ? 'Back to Stall' : 'Menu');
+
+  const renderMealCourseStrip = (courseKey: MealCategory) => {
+    const cat = mealCategories.find((c) => c.key === courseKey);
+    if (!cat) return null;
+
+    return (
+      <div
+        key={cat.key}
+        className="tile-grime-surface relative rounded-3xl border-2 border-[#5c7369] p-3 sm:p-3.5 shadow-[inset_0_3px_12px_rgba(43,33,28,0.12)] overflow-hidden"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 45%, transparent 56%, rgba(88, 72, 54, 0.14) 100%), radial-gradient(circle at 14% 18%, rgba(154, 122, 86, 0.11) 0%, transparent 28%)'
+          }}
+        />
+
+        <div className="relative z-10 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1.5 pt-0.5 px-0.5 -mx-0.5">
+          {cat.items.map((item) => {
+            const isSelected = cat.selectedId === item.id;
+            const statDeltas = formatStatDeltas(item.effects);
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectItem(item)}
+                aria-pressed={isSelected}
+                className={`venue-cream-card w-[262px] sm:w-[276px] shrink-0 snap-center rounded-2xl border-2 p-3.5 text-left transition-all cursor-pointer active:scale-[0.99] flex flex-col justify-between gap-2.5 ${
+                  isSelected
+                    ? 'border-[#d96152] ring-4 ring-[#e97767]/40 shadow-[0_0_22px_rgba(233,119,103,0.42),0_10px_22px_rgba(233,119,103,0.22),0_3px_0_#a84234]'
+                    : 'border-[#7a6456]/80 hover:border-[#d96152]'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className="w-13 h-13 rounded-full flex items-center justify-center shrink-0 border-2 border-[#5a463a] shadow-[0_3px_8px_rgba(59,44,34,0.14),inset_0_2px_5px_rgba(255,255,255,0.75)]"
+                    style={getPastelCircleStyle(item)}
+                  >
+                    <MealComponentIcon itemId={item.id} className="w-7 h-7" />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <h3 className="text-[15px] sm:text-base font-display font-bold text-[#2b211c] leading-snug">
+                        {item.name}
+                      </h3>
+                      {isSelected ? (
+                        <span
+                          aria-label="Selected"
+                          className="w-6 h-6 rounded-full bg-[#e97767] border-2 border-[#452923] text-[#231714] flex items-center justify-center shrink-0 shadow-xs"
+                        >
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        </span>
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="w-5 h-5 rounded-full border-2 border-[#c2b09a] bg-[#fffaf0]/80 shrink-0 mt-0.5"
+                        />
+                      )}
+                    </div>
+                    <p className="text-[11.5px] text-[#5c4a40] leading-snug mt-1">
+                      {item.visualDescription}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5 pt-2.5 border-t border-[#ded0b9] font-mono tabular-nums">
+                  {statDeltas.map((d) => (
+                    <div
+                      key={d.label}
+                      className={`w-full text-[11px] font-bold px-2.5 py-1 rounded-xl border flex items-center justify-between gap-2 ${
+                        d.positive
+                          ? 'bg-[#d7efe1]/92 text-[#1d5e37] border-[#7ab491]'
+                          : 'bg-[#fbdde0]/92 text-[#9e2634] border-[#d9848d]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            d.positive ? 'bg-[#2c6b3f]' : 'bg-[#b4362a]'
+                          }`}
+                        />
+                        <span>{d.label}</span>
+                      </span>
+                      <span className="text-[9.5px] uppercase tracking-wider opacity-80">
+                        {d.positive ? 'Boost' : 'Risk'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="max-w-5xl mx-auto w-full space-y-3 sm:space-y-4">
-      {/* Header Bar */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <div className="max-w-5xl lg:max-w-7xl mx-auto w-full space-y-3 sm:space-y-4">
+      {/* Compact Header */}
+      <header className="flex items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="plaque-btn min-h-[40px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 text-xs font-semibold text-[#f3ede2] rounded-xl transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="plaque-btn min-h-[42px] inline-flex items-center gap-1.5 px-3 text-xs font-bold text-[#2b211c] rounded-xl cursor-pointer shrink-0 whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{resolvedBackLabel}</span>
           </button>
 
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-3xl font-display font-bold tracking-wide text-[#f3ede2] leading-none truncate">
-              Meal &amp; Skin
+            <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#2b211c] leading-none">
+              Loadout
             </h2>
-            <div className="text-[11px] sm:text-xs font-mono text-[#a89f91] truncate mt-1">
-              Step {STEP_META[activeStep].num} of 4 · {STEP_META[activeStep].heading}
-            </div>
+            <p className="text-[11px] font-mono text-[#5c4a40] truncate mt-0.5">
+              {mealProfile.name}
+            </p>
           </div>
         </div>
 
         {nextOpponent && gameMode === 'TOURNAMENT' && (
-          <div className="hidden md:flex text-xs font-mono text-[#a89f91] items-center gap-2 shrink-0">
-            <span>Next Bout:</span>
-            <RivalAvatar competitorId={nextOpponent.id} className="w-5 h-5 shrink-0" />
-            <strong className="text-amber-400">{nextOpponent.name}</strong>
+          <div className="hidden sm:flex text-xs font-mono text-[#5c4a40] items-center gap-1.5 shrink-0 bg-[#faf3e6]/92 px-3 py-1.5 rounded-xl border-2 border-[#7c6556]">
+            <span>vs</span>
+            <RivalAvatar competitorId={nextOpponent.id} className="w-4 h-4 shrink-0" />
+            <strong className="text-[#a84234]">{nextOpponent.name}</strong>
           </div>
         )}
-      </div>
+      </header>
 
-      {/* Main Split: Live Specimen Hero (Left 5 Cols) + 4-Step Menu Choices (Right 7 Cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* SPECIMEN PREVIEW HERO COLUMN (Compact on phone/tablet, sticky full card on desktop) */}
-        <aside className="plaque-panel lg:col-span-5 lg:sticky lg:top-16 rounded-2xl overflow-hidden">
-          {/* Interactive High-Detail Turd Specimen Stage */}
-          <div className="relative h-[136px] sm:h-[170px] lg:h-[240px] w-full border-b border-[#332b24]">
-            <PooSpecimenHero profile={mealProfile} variant="hero" />
-            <div className="absolute top-2.5 left-3 pointer-events-none">
-              <div className="text-[10px] sm:text-[11px] font-mono text-[#a89f91]">Active Loadout</div>
-              <div className="text-base sm:text-xl font-display font-bold text-[#f3ede2] leading-tight">
-                {mealProfile.name}
+      {/* DESKTOP 16:9 HYBRID: Center-Left Large Rotatable Poop + Callouts | Center-Right Stacked Meal & Character Panels */}
+      <div className="hidden lg:grid lg:grid-cols-12 gap-5 items-stretch">
+        {/* Center-Left: Large Highly Detailed Rotatable Poop with Ingredient Callouts */}
+        <section className="lg:col-span-5 flex flex-col min-w-0">
+          <RotatableSpecimenStage
+            mealProfile={mealProfile}
+            variant="embedded"
+            active={true}
+            showMultipliers={true}
+            className="w-full flex-1 min-h-[610px]"
+          />
+        </section>
+
+        {/* Center-Right: Meal and Character Selection Panels Stacked */}
+        <section className="lg:col-span-7 flex flex-col gap-3.5 min-w-0">
+          {/* Stacked Panel 1: Meal Selection */}
+          <div className="venue-cream-card rounded-3xl border-2 border-[#6e5849] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="min-w-0">
+                <h3 className="text-lg font-display font-bold text-[#2b211c] leading-none">
+                  Meal Loadout
+                </h3>
+                <p className="text-[11px] font-mono text-[#5c4a40] mt-1">
+                  {STEP_META[desktopMealStep].label} Course · {STEP_META[desktopMealStep].subtitle}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f2e6d1]/95 border-2 border-[#6e5849] rounded-2xl">
+                {(['side', 'main', 'drink'] as MealCategory[]).map((courseKey) => {
+                  const isActive = desktopMealStep === courseKey;
+                  return (
+                    <button
+                      key={courseKey}
+                      type="button"
+                      onClick={() => setDesktopMealStep(courseKey)}
+                      className={`min-h-[38px] px-3.5 py-1 rounded-xl text-sm transition-all cursor-pointer border ${
+                        isActive
+                          ? 'bg-[#e97767] border-[#452923] text-[#231714] shadow-xs font-display font-bold'
+                          : 'bg-transparent border-transparent text-[#5c4a40] hover:text-[#2b211c] hover:bg-[#faf3e6]/75 font-display font-semibold'
+                      }`}
+                    >
+                      {STEP_META[courseKey].label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="absolute top-2.5 right-3 text-right pointer-events-none font-mono tabular-nums">
-              <div className="text-[10px] text-[#a89f91]">Caliber</div>
-              <div className="text-sm font-bold text-amber-400">
-                {mealProfile.girthScale.toFixed(2)}x
-              </div>
-            </div>
+
+            {renderMealCourseStrip(desktopMealStep)}
           </div>
 
-          {/* Specimen Trait Readout & Competitor Identity */}
-          <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3.5">
-            {/* Desktop Detailed Rows */}
-            <div className="hidden lg:block space-y-2 text-xs">
-              {[
-                { step: 'side' as MenuStep, role: 'Starter · Flakes', item: mealProfile.side, detail: mealProfile.side.poopTraitLabel },
-                { step: 'main' as MenuStep, role: 'Main · Geometry', item: mealProfile.main, detail: mealProfile.main.poopTraitLabel },
-                { step: 'drink' as MenuStep, role: 'Drink · Streaks', item: mealProfile.drink, detail: mealProfile.drink.poopTraitLabel }
-              ].map((row) => (
-                <button
-                  key={row.step}
-                  type="button"
-                  onClick={() => setActiveStep(row.step)}
-                  className="w-full flex items-center justify-between gap-2 py-1 text-left hover:text-amber-300 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <MealComponentIcon itemId={row.item.id} className="w-5 h-5 shrink-0" />
-                    <span className="min-w-0">
-                      <span className="block text-[10px] font-mono text-[#8c8275] leading-tight">{row.role}</span>
-                      <span className="block font-semibold text-[#f3ede2] truncate">{row.item.shortName} · <span className="text-[#a89f91] font-normal">{row.detail}</span></span>
-                    </span>
-                  </span>
-                  <span className="text-[11px] font-mono text-amber-400 shrink-0">Edit</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Active Competitor Skin Row */}
-            <button
-              type="button"
-              onClick={() => setActiveStep('skin')}
-              className="w-full lg:border-t lg:border-[#332b24] lg:pt-3 flex items-center justify-between gap-2 text-left hover:text-amber-300 transition-colors cursor-pointer"
-            >
+          {/* Stacked Panel 2: Character Selection */}
+          <div className="venue-cream-card rounded-3xl border-2 border-[#6e5849] p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <PlayerSkinAvatar skinId={activeSkin.id} className="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
+                <CharacterPortraitCircle skinId={activeSkin.id} className="w-9 h-9 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#f3ede2] truncate">
-                    {activeSkin.name} <span className="text-[#a89f91] font-normal">· {activeSkin.demographic}</span>
-                  </div>
-                  <div className="text-[11px] font-mono text-amber-300 truncate">
-                    {activeSkin.skinDifference}
-                  </div>
+                  <h3 className="text-lg font-display font-bold text-[#2b211c] leading-none">
+                    Character Select
+                  </h3>
+                  <p className="text-[11px] font-mono text-[#8f3828] font-bold truncate mt-1">
+                    {activeSkin.name} • {activeSkin.skinDifference}
+                  </p>
                 </div>
               </div>
-              <BumSkinPreviewIcon skinId={activeSkin.id} className="w-9 h-6 sm:w-10 shrink-0" />
-            </button>
+              <BumSkinPreviewIcon skinId={activeSkin.id} className="w-10 h-6 shrink-0" />
+            </div>
 
-            {/* 4-Column Mechanical Profile */}
-            <div className="grid grid-cols-4 divide-x divide-[#332b24] text-center font-mono tabular-nums text-xs border-t border-[#332b24] pt-2.5">
-              <div>
-                <span className="text-[10px] font-sans text-[#a89f91] block">Rate</span>
-                <span className="font-bold text-amber-300">{mealProfile.pushSpeedMult.toFixed(2)}x</span>
+            <div className="max-h-[285px] overflow-y-auto rounded-3xl pr-0.5">
+              <CharacterSelectList
+                playerSkinId={playerSkinId}
+                onSelectPlayerSkin={onSelectPlayerSkin}
+              />
+            </div>
+          </div>
+
+          {/* Primary Coral Action CTA */}
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="plaque-btn-coral w-full min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
+          >
+            <span>{primaryActionLabel}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+        </section>
+      </div>
+
+      {/* MOBILE 9:16 LAYOUT: Top-to-Bottom Loadout */}
+      <div className="grid grid-cols-1 gap-3.5 items-start lg:hidden">
+        {/* TOP HALF (Mobile): Floating Poop Specimen + Character Card */}
+        <section className="space-y-2.5">
+          {/* Specimen Stage: Dusty Mint Tile Backdrop, Left 0–30cm Scale, Floating Poop Center, Right Pastel Multiplier Pills */}
+          <div className="relative h-[225px] sm:h-[255px] lg:h-[300px] w-full rounded-3xl border-2 border-[#5a463a] overflow-hidden shadow-[0_12px_28px_rgba(59,44,34,0.16)] bg-[#d6e7df]">
+            <PooSpecimenHero profile={mealProfile} variant="hero" className="w-full h-full" />
+
+            {/* Subtle Caliber Readout bottom-left */}
+            <div className="absolute bottom-2.5 left-3 pointer-events-none font-mono tabular-nums text-[10px] font-bold text-[#2b211c] bg-[#faf3e6]/90 border border-[#7c6556] px-2 py-0.5 rounded-lg shadow-xs">
+              Girth {mealProfile.girthScale.toFixed(2)}x
+            </div>
+
+            {/* Right Side Live Multipliers in Soft Pastel Pills */}
+            <div
+              aria-label="Live Loadout Multipliers"
+              className="absolute top-3 right-2.5 sm:right-3 flex flex-col gap-1.5 pointer-events-none font-mono tabular-nums"
+            >
+              <div className="px-2.5 py-1 rounded-full bg-[#fcf4ce]/95 border border-[#b5973b] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+                <span className="text-[#6b5514]">Rate</span>
+                <span>{mealProfile.pushSpeedMult.toFixed(2)}x</span>
               </div>
-              <div>
-                <span className="text-[10px] font-sans text-[#a89f91] block">Tensile</span>
-                <span className="font-bold text-lime-300">{mealProfile.tensileStrengthMult.toFixed(2)}x</span>
+              <div className="px-2.5 py-1 rounded-full bg-[#deefe9]/95 border border-[#568473] text-[#1f3b2c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+                <span className="text-[#355e4f]">Tensile</span>
+                <span>{mealProfile.tensileStrengthMult.toFixed(2)}x</span>
               </div>
-              <div>
-                <span className="text-[10px] font-sans text-[#a89f91] block">Mass</span>
-                <span className="font-bold text-sky-300">{mealProfile.bonusWeightMult.toFixed(2)}x</span>
+              <div className="px-2.5 py-1 rounded-full bg-[#ebe4f3]/95 border border-[#76638c] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+                <span className="text-[#4f3d66]">Mass</span>
+                <span>{mealProfile.bonusWeightMult.toFixed(2)}x</span>
               </div>
-              <div>
-                <span className="text-[10px] font-sans text-[#a89f91] block">Score</span>
-                <span className="font-bold text-amber-400">{mealProfile.scoreMult.toFixed(2)}x</span>
+              <div className="px-2.5 py-1 rounded-full bg-[#fde8dd]/95 border border-[#c46b5a] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+                <span className="text-[#8f3828]">Score</span>
+                <span>{mealProfile.scoreMult.toFixed(2)}x</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Character Card Below Poop: e.g. “Ol’ Nancy • Wrinkles on Ass Cheeks” */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveStep((prev) => {
+                const next = prev === 'skin' ? 'side' : 'skin';
+                if (next === 'skin') {
+                  window.requestAnimationFrame(() => {
+                    fighterSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  });
+                }
+                return next;
+              });
+            }}
+            className={`venue-cream-card w-full rounded-2xl border-2 px-3.5 py-2.5 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 min-h-[60px] ${
+              activeStep === 'skin'
+                ? 'border-[#d96152] ring-4 ring-[#e97767]/35 shadow-[0_10px_24px_rgba(233,119,103,0.32)]'
+                : 'border-[#5a463a] hover:border-[#d96152]'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CharacterPortraitCircle skinId={activeSkin.id} className="w-11 h-11 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate">
+                  {activeSkin.name} <span aria-hidden="true">•</span> {activeSkin.skinDifference}
+                </div>
+                <div className="text-[11px] font-mono text-[#5c4a40] truncate">
+                  {activeSkin.demographic}
+                </div>
               </div>
             </div>
 
-            {/* Primary CTA on Desktop Sidebar */}
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="hidden lg:flex plaque-btn-amber w-full min-h-[48px] px-4 rounded-xl font-display font-bold tracking-wide text-stone-950 text-lg transition-all cursor-pointer items-center justify-center gap-2 active:scale-[0.98]"
-            >
-              <span>{primaryActionLabel}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </aside>
+            <div className="flex items-center gap-2 shrink-0">
+              <BumSkinPreviewIcon skinId={activeSkin.id} className="w-10 h-6" />
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[#a84234]">
+                <RefreshCw className="w-3 h-3" />
+                <span className="hidden sm:inline">Switch</span>
+              </span>
+            </div>
+          </button>
+        </section>
 
-        {/* RIGHT SELECTION COLUMN: Starter + Main + Drink + Competitor */}
-        <div className="lg:col-span-7 space-y-3">
-          {/* 4-Step Segmented Tabs */}
-          <div className="grid grid-cols-4 gap-1 p-1 bg-[#1e1a17] border border-[#3a3129] rounded-xl">
+        {/* BOTTOM HALF (Mobile) / RIGHT COLUMN (Desktop): Meal Tabs + Horizontal Scrolling Meal Cards + Big Coral Start Pooping */}
+        <section className="lg:col-span-7 space-y-3 min-w-0">
+          {/* Course Switcher Tabs */}
+          <div className="grid grid-cols-4 gap-1.5 p-1.5 bg-[#f2e6d1]/95 border-2 border-[#6e5849] rounded-2xl shadow-sm">
             {STEP_ORDER.map((stepKey) => {
               const meta = STEP_META[stepKey];
               const isActive = activeStep === stepKey;
@@ -317,189 +482,49 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                   key={stepKey}
                   type="button"
                   onClick={() => setActiveStep(stepKey)}
-                  className={`min-h-[44px] px-2 py-1.5 rounded-lg text-center sm:text-left transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 ${
+                  className={`min-h-[44px] px-2 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center border ${
                     isActive
-                      ? 'bg-amber-500 text-stone-950'
-                      : 'text-[#a89f91] hover:text-[#f3ede2] hover:bg-[#26201b]'
+                      ? 'bg-[#e97767] border-[#452923] text-[#231714] shadow-sm font-display font-bold'
+                      : 'bg-transparent border-transparent text-[#5c4a40] hover:text-[#2b211c] hover:bg-[#faf3e6]/75 font-display font-semibold'
                   }`}
                 >
-                  <span
-                    className={`text-[11px] font-mono font-bold leading-none ${
-                      isActive ? 'text-stone-900' : 'text-[#8c8275]'
-                    }`}
-                  >
-                    {meta.num}.
-                  </span>
-                  <span className="text-sm sm:text-base font-display font-bold tracking-wide truncate">
-                    {meta.label}
-                  </span>
+                  <span className="text-sm sm:text-base truncate">{meta.label}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Step 1-3: Starter (Side), Main, Drink */}
-          {activeStep !== 'skin' &&
-            mealCategories
-              .filter((c) => c.key === activeStep)
-              .map((cat) => (
-                <div key={cat.key} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {cat.items.map((item) => {
-                    const isSelected = cat.selectedId === item.id;
-                    const statDeltas = formatStatDeltas(item.effects);
+          {/* Active Course Label */}
+          <div ref={fighterSectionRef} className="flex items-center justify-between px-1 text-xs font-mono text-[#5c4a40]">
+            <span className="font-bold text-[#2b211c]">
+              {activeStep === 'skin' ? 'Character Select' : `${STEP_META[activeStep].label} Course`}
+            </span>
+            <span>
+              {STEP_META[activeStep].subtitle} · {activeStep === 'skin' ? 'Tap card to pick' : 'Swipe cards'}
+            </span>
+          </div>
 
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectItem(item)}
-                        className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer min-h-[112px] flex flex-col justify-between gap-2.5 ${
-                          isSelected
-                            ? 'bg-[#2a2118] border-amber-400 shadow-lg'
-                            : 'bg-[#1e1a17] border-[#3a3129] hover:border-[#635446]'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-start gap-2.5 min-w-0">
-                            <div
-                              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-black/50"
-                              style={{
-                                background: `linear-gradient(135deg, ${item.specimenColors[0]}, ${item.specimenColors[2]})`
-                              }}
-                            >
-                              <MealComponentIcon itemId={item.id} className="w-6 h-6" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-base font-display font-bold text-[#f3ede2] leading-tight">
-                                {item.name}
-                              </div>
-                              <div className="text-[11px] text-[#a89f91] mt-0.5 leading-snug">
-                                {item.poopContribution}
-                              </div>
-                            </div>
-                          </div>
+          {/* Horizontal Scrolling Meal Cards (Starter, Main, Drink) on Dusty Mint Bathroom Tile Backdrop */}
+          {activeStep !== 'skin' && renderMealCourseStrip(activeStep)}
 
-                          {isSelected && (
-                            <span className="w-5 h-5 rounded-md bg-amber-400 text-stone-950 flex items-center justify-center shrink-0">
-                              <Check className="w-3.5 h-3.5 stroke-[3]" />
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="space-y-1 pt-2 border-t border-[#332b24]">
-                          <div className="text-[11px] font-mono text-amber-300 truncate">
-                            {item.poopTraitLabel}
-                          </div>
-                          <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] font-mono tabular-nums">
-                            {statDeltas.map((d) => (
-                              <span
-                                key={d.label}
-                                className={
-                                  d.positive ? 'text-lime-300 font-bold' : 'text-rose-300 font-semibold'
-                                }
-                              >
-                                {d.label}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-
-          {/* Step 4: Competitor Skin Selection */}
+          {/* Vertical List of Character Select Cards on Dusty Mint Grime Backdrop */}
           {activeStep === 'skin' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {PLAYER_SKINS.map((skin) => {
-                const isSelected = playerSkinId === skin.id;
-                return (
-                  <button
-                    key={skin.id}
-                    type="button"
-                    onClick={() => onSelectPlayerSkin(skin.id)}
-                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
-                      isSelected
-                        ? 'bg-[#2a2118] border-amber-400 shadow-lg'
-                        : 'bg-[#1e1a17] border-[#3a3129] hover:border-[#635446]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <PlayerSkinAvatar skinId={skin.id} className="w-11 h-11 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="text-lg font-display font-bold text-[#f3ede2] leading-tight">
-                            {skin.name}
-                          </div>
-                          <div className="text-[11px] font-mono text-[#a89f91] mt-0.5">
-                            {skin.demographic}
-                          </div>
-                        </div>
-                      </div>
-
-                      {isSelected && (
-                        <span className="w-5 h-5 rounded-md bg-amber-400 text-stone-950 flex items-center justify-center shrink-0">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-xs text-[#d6cfc2] leading-relaxed">{skin.bio}</p>
-
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#332b24]">
-                      <span className="text-[11px] font-mono font-bold text-amber-300 truncate">
-                        {skin.skinDifference}
-                      </span>
-                      <BumSkinPreviewIcon skinId={skin.id} className="w-11 h-7 shrink-0" />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <CharacterSelectList
+              playerSkinId={playerSkinId}
+              onSelectPlayerSkin={onSelectPlayerSkin}
+            />
           )}
 
-          {/* Thumb-Zone Step Navigation + Single Primary Confirm on Mobile/Tablet */}
-          <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between gap-2">
-              {prevStep ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(prevStep)}
-                  className="plaque-btn min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-semibold text-[#f3ede2] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>{STEP_META[prevStep].label}</span>
-                </button>
-              ) : (
-                <div />
-              )}
-
-              {nextStep ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(nextStep)}
-                  className="plaque-btn min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-semibold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Next: {STEP_META[nextStep].label}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <div />
-              )}
-            </div>
-
-            {/* Mobile/Tablet Primary Confirm Action */}
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="lg:hidden plaque-btn-amber w-full min-h-[50px] px-5 rounded-xl text-stone-950 font-display font-bold tracking-wide text-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
-            >
-              <span>{primaryActionLabel}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          {/* Big Coral “Start Pooping” Button Above the Bottom Tab Bar */}
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="plaque-btn-coral w-full min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
+          >
+            <span>{primaryActionLabel}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+        </section>
       </div>
     </div>
   );

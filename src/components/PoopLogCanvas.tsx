@@ -695,7 +695,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
   };
 
   return (
-    <div className="relative w-full h-full rounded-2xl overflow-hidden bg-[#161310] shadow-inner border-2 border-[#3f3730]">
+    <div className="relative w-full h-full rounded-2xl overflow-hidden bg-[#d8e8e0] shadow-inner border-2 border-[#5a463a]">
       <canvas
         ref={canvasRef}
         onPointerDown={handlePointerDown}
@@ -965,19 +965,19 @@ function getSoftPixelGrainPattern(ctx: CanvasRenderingContext2D): CanvasPattern 
   return cachedSoftPixelGrainCanvas ? ctx.createPattern(cachedSoftPixelGrainCanvas, 'repeat') : null;
 }
 
-// Gritty Shopping Mall Stall Tile & Pipe Interior Lit by Overhead Tungsten Enamel Lamp
+// Soft Pastel Grimy Shopping Mall Stall Tile & Pipe Interior
 function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const wallBottom = height - 48;
   const cx = width / 2;
 
   const bgGrad = ctx.createLinearGradient(0, 0, 0, wallBottom);
-  bgGrad.addColorStop(0, '#161311');
-  bgGrad.addColorStop(0.55, '#26201a');
-  bgGrad.addColorStop(1, '#1a1512');
+  bgGrad.addColorStop(0, '#e3f0ea');
+  bgGrad.addColorStop(0.55, '#d2e6dd');
+  bgGrad.addColorStop(1, '#c3dad0');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, wallBottom);
 
-  // Weathered ceramic mall tiles with subtle grime patina & top bevel highlights
+  // Dusty mint & warm cream ceramic tiles with light grime patina & top bevel highlights
   const tileW = 46;
   const tileH = 22;
 
@@ -987,20 +987,23 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
     for (let col = -1, x = offset - tileW; x < width; col++, x += tileW) {
       const hash = Math.abs(Math.sin(row * 17.3 + col * 31.7));
       if (hash > 0.78) {
-        ctx.fillStyle = 'rgba(138, 86, 36, 0.16)';
+        ctx.fillStyle = 'rgba(246, 229, 157, 0.25)';
         ctx.fillRect(x + 1, y + 1, tileW - 2, tileH - 2);
       } else if (hash < 0.18) {
-        ctx.fillStyle = 'rgba(42, 62, 66, 0.16)';
+        ctx.fillStyle = 'rgba(246, 197, 175, 0.18)';
+        ctx.fillRect(x + 1, y + 1, tileW - 2, tileH - 2);
+      } else if (hash > 0.45 && hash < 0.52) {
+        ctx.fillStyle = 'rgba(250, 243, 230, 0.28)';
         ctx.fillRect(x + 1, y + 1, tileW - 2, tileH - 2);
       }
-      ctx.fillStyle = 'rgba(253, 230, 138, 0.045)';
+      ctx.fillStyle = 'rgba(255, 252, 245, 0.36)';
       ctx.fillRect(x + 2, y + 1, tileW - 4, 1.5);
     }
   }
 
-  // Crisp ink grout lines
-  ctx.strokeStyle = 'rgba(10, 8, 6, 0.65)';
-  ctx.lineWidth = 1.25;
+  // Soft muted ink grout lines
+  ctx.strokeStyle = 'rgba(72, 92, 84, 0.28)';
+  ctx.lineWidth = 1.2;
   for (let row = 0, y = 0; y < wallBottom; row++, y += tileH) {
     ctx.beginPath();
     ctx.moveTo(0, y);
@@ -1016,19 +1019,37 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
     }
   }
 
-  // Industrial vertical plumbing pipes & red shutoff valve wheel framing the stall
+  // Faint tea/water stain streaks & corner grime patina
+  const topLeftStain = ctx.createRadialGradient(42, 74, 4, 42, 74, 95);
+  topLeftStain.addColorStop(0, 'rgba(156, 122, 82, 0.16)');
+  topLeftStain.addColorStop(1, 'rgba(156, 122, 82, 0)');
+  ctx.fillStyle = topLeftStain;
+  ctx.fillRect(0, 0, width, wallBottom);
+
+  const botRightStain = ctx.createRadialGradient(width - 48, wallBottom - 56, 4, width - 48, wallBottom - 56, 105);
+  botRightStain.addColorStop(0, 'rgba(148, 114, 78, 0.17)');
+  botRightStain.addColorStop(1, 'rgba(148, 114, 78, 0)');
+  ctx.fillStyle = botRightStain;
+  ctx.fillRect(0, 0, width, wallBottom);
+
+  // Brushed cream/brass plumbing pipes & soft coral shutoff valve framing the stall
   const drawPipe = (px: number, withValve: boolean) => {
     const pipeGrad = ctx.createLinearGradient(px, 0, px + 14, 0);
-    pipeGrad.addColorStop(0, '#1b1613');
-    pipeGrad.addColorStop(0.4, '#54473c');
-    pipeGrad.addColorStop(1, '#16120f');
+    pipeGrad.addColorStop(0, '#9c8c7b');
+    pipeGrad.addColorStop(0.38, '#f4ead8');
+    pipeGrad.addColorStop(1, '#857463');
     ctx.fillStyle = pipeGrad;
-    ctx.strokeStyle = '#0c0a09';
+    ctx.strokeStyle = '#4a3b31';
     ctx.lineWidth = 1.6;
     ctx.fillRect(px, 0, 14, wallBottom);
     ctx.strokeRect(px, 0, 14, wallBottom);
 
-    ctx.fillStyle = '#78562b';
+    // Faint rust/water drip underneath pipe brackets
+    ctx.fillStyle = 'rgba(164, 118, 72, 0.18)';
+    ctx.fillRect(px + 2, 72, 4, 24);
+    ctx.fillRect(px + 8, wallBottom - 62, 4, 28);
+
+    ctx.fillStyle = '#d4b47e';
     ctx.fillRect(px - 3, 64, 20, 8);
     ctx.strokeRect(px - 3, 64, 20, 8);
     ctx.fillRect(px - 3, wallBottom - 70, 20, 8);
@@ -1037,17 +1058,18 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
     if (withValve) {
       const vx = px + 7;
       const vy = Math.min(wallBottom - 108, 136);
-      ctx.strokeStyle = '#0c0a09';
-      ctx.fillStyle = '#991b1b';
+      ctx.strokeStyle = '#452923';
+      ctx.fillStyle = '#e97767';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(vx, vy, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#29221d';
+      ctx.fillStyle = '#f6e59d';
       ctx.beginPath();
       ctx.arc(vx, vy, 4.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
   };
   if (width > 280) {
@@ -1055,10 +1077,10 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
     drawPipe(width - 32, false);
   }
 
-  // Dark weathered concrete wainscot trim & perspective checkerboard floor slab
-  ctx.fillStyle = '#2e2721';
+  // Warm cream wainscot trim & soft pastel grime floor
+  ctx.fillStyle = '#eadbc4';
   ctx.fillRect(0, wallBottom - 7, width, 7);
-  ctx.strokeStyle = '#0c0a09';
+  ctx.strokeStyle = '#5a463a';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(0, wallBottom - 7);
@@ -1066,12 +1088,12 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
   ctx.stroke();
 
   const floorGrad = ctx.createLinearGradient(0, wallBottom, 0, height);
-  floorGrad.addColorStop(0, '#27201b');
-  floorGrad.addColorStop(1, '#14110f');
+  floorGrad.addColorStop(0, '#e3d5be');
+  floorGrad.addColorStop(1, '#cbb99e');
   ctx.fillStyle = floorGrad;
   ctx.fillRect(0, wallBottom, width, height - wallBottom);
 
-  ctx.strokeStyle = 'rgba(10, 8, 6, 0.55)';
+  ctx.strokeStyle = 'rgba(90, 70, 58, 0.25)';
   ctx.lineWidth = 1.2;
   for (let i = -5; i <= 5; i++) {
     const topX = cx + i * 52;
@@ -1086,11 +1108,11 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
   ctx.lineTo(width, wallBottom + 22);
   ctx.stroke();
 
-  // Volumetric overhead tungsten spotlight cone + hanging enamel shade lamp
+  // Warm overhead butter-cream spotlight cone + pastel coral enamel shade lamp
   const coneGrad = ctx.createLinearGradient(cx, 0, cx, height * 0.85);
-  coneGrad.addColorStop(0, 'rgba(251, 191, 36, 0.25)');
-  coneGrad.addColorStop(0.5, 'rgba(245, 158, 11, 0.10)');
-  coneGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  coneGrad.addColorStop(0, 'rgba(255, 244, 194, 0.42)');
+  coneGrad.addColorStop(0.55, 'rgba(250, 232, 168, 0.16)');
+  coneGrad.addColorStop(1, 'rgba(250, 232, 168, 0)');
   ctx.fillStyle = coneGrad;
   ctx.beginPath();
   ctx.moveTo(cx - 56, 0);
@@ -1106,17 +1128,17 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
     24,
     cx,
     height * 0.45,
-    Math.max(width, height) * 0.7
+    Math.max(width, height) * 0.72
   );
-  spotGrad.addColorStop(0, 'rgba(245, 158, 11, 0.16)');
-  spotGrad.addColorStop(0.48, 'rgba(217, 119, 6, 0.06)');
-  spotGrad.addColorStop(1, 'rgba(10, 8, 6, 0.58)');
+  spotGrad.addColorStop(0, 'rgba(255, 250, 235, 0.22)');
+  spotGrad.addColorStop(0.55, 'rgba(232, 218, 192, 0.04)');
+  spotGrad.addColorStop(1, 'rgba(72, 58, 46, 0.26)');
   ctx.fillStyle = spotGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle top hanging tungsten shade matching the menu backdrop lamp
-  ctx.fillStyle = '#473828';
-  ctx.strokeStyle = '#0c0a09';
+  // Overhead enamel lamp shade
+  ctx.fillStyle = '#e97767';
+  ctx.strokeStyle = '#452923';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(cx - 28, 12);
@@ -1124,7 +1146,7 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#fef3c7';
+  ctx.fillStyle = '#fef6cf';
   ctx.beginPath();
   ctx.arc(cx, 13, 6, 0, Math.PI);
   ctx.fill();
@@ -1138,7 +1160,7 @@ function drawRestroomBackdrop(ctx: CanvasRenderingContext2D, width: number, heig
   ctx.restore();
 }
 
-// Subtle Web Audio API Reactive Stall Wall Visualizer (Straining = Warm Amber/Rose, Farting = Soft Moss-Lime)
+// Subtle Web Audio API Reactive Stall Wall Visualizer tuned for Pastel Tiles (Straining = Warm Coral-Peach, Farting = Moss-Mint)
 function drawBackgroundAudioVisualizer(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -1163,17 +1185,17 @@ function drawBackgroundAudioVisualizer(
   ctx.rect(0, 0, width, wallBottom - 7);
   ctx.clip();
 
-  // 1. Subtle tungsten spotlight warmth & gas aura breathing across back wall tiles
+  // 1. Subtle strain coral/terracotta & fart sage/mint aura across back wall tiles
   if (strain > 0.01) {
     const r = Math.max(width, height) * 0.52;
     const warmGrad = ctx.createRadialGradient(cx, height * 0.42, 16, cx, height * 0.45, r);
     const roseBlend = Math.max(0, strain - 0.55) * 2.2;
-    const redCh = Math.round(245 - roseBlend * 18);
-    const greenCh = Math.round(158 - roseBlend * 96);
-    const blueCh = Math.round(11 + roseBlend * 54);
-    warmGrad.addColorStop(0, `rgba(${redCh}, ${greenCh}, ${blueCh}, ${(0.04 + strain * 0.14).toFixed(3)})`);
-    warmGrad.addColorStop(0.55, `rgba(217, 119, 6, ${(strain * 0.06).toFixed(3)})`);
-    warmGrad.addColorStop(1, 'rgba(217, 119, 6, 0)');
+    const redCh = Math.round(233 - roseBlend * 18);
+    const greenCh = Math.round(135 - roseBlend * 52);
+    const blueCh = Math.round(92 - roseBlend * 10);
+    warmGrad.addColorStop(0, `rgba(${redCh}, ${greenCh}, ${blueCh}, ${(0.06 + strain * 0.18).toFixed(3)})`);
+    warmGrad.addColorStop(0.55, `rgba(217, 97, 82, ${(strain * 0.09).toFixed(3)})`);
+    warmGrad.addColorStop(1, 'rgba(217, 97, 82, 0)');
     ctx.fillStyle = warmGrad;
     ctx.fillRect(0, 0, width, wallBottom - 7);
   }
@@ -1181,19 +1203,19 @@ function drawBackgroundAudioVisualizer(
   if (fart > 0.01) {
     const r = Math.max(width, height) * 0.56;
     const gasGrad = ctx.createRadialGradient(cx, height * 0.44, 18, cx, height * 0.46, r);
-    gasGrad.addColorStop(0, `rgba(163, 230, 53, ${(0.035 + fart * 0.125).toFixed(3)})`);
-    gasGrad.addColorStop(0.55, `rgba(101, 163, 13, ${(fart * 0.055).toFixed(3)})`);
-    gasGrad.addColorStop(1, 'rgba(101, 163, 13, 0)');
+    gasGrad.addColorStop(0, `rgba(68, 148, 102, ${(0.05 + fart * 0.16).toFixed(3)})`);
+    gasGrad.addColorStop(0.55, `rgba(82, 162, 114, ${(fart * 0.08).toFixed(3)})`);
+    gasGrad.addColorStop(1, 'rgba(82, 162, 114, 0)');
     ctx.fillStyle = gasGrad;
     ctx.fillRect(0, 0, width, wallBottom - 7);
   }
 
-  // 2. Subtle overhead tungsten bulb filament aura synced to combined Web Audio intensity
+  // 2. Subtle overhead lamp aura synced to combined Web Audio intensity
   if (combined > 0.02) {
     const bulbGrad = ctx.createRadialGradient(cx, 14, 2, cx, 18, 92 + combined * 44);
     const isFartDom = fart > strain * 1.1;
-    const bulbColor = isFartDom ? '190, 242, 100' : '253, 224, 71';
-    bulbGrad.addColorStop(0, `rgba(${bulbColor}, ${(combined * 0.22).toFixed(3)})`);
+    const bulbColor = isFartDom ? '76, 158, 112' : '233, 119, 103';
+    bulbGrad.addColorStop(0, `rgba(${bulbColor}, ${(combined * 0.28).toFixed(3)})`);
     bulbGrad.addColorStop(1, `rgba(${bulbColor}, 0)`);
     ctx.fillStyle = bulbGrad;
     ctx.fillRect(cx - 140, 0, 280, 140);
@@ -1213,15 +1235,15 @@ function drawBackgroundAudioVisualizer(
     const mag = viz.bandsSmooth[i];
     if (mag < 0.025) continue;
 
-    const pol = viz.bandPolarity[i]; // +1 strain (amber/rose), -1 fart (lime)
+    const pol = viz.bandPolarity[i]; // +1 strain (coral/terracotta), -1 fart (moss-mint)
     const strainWeight = Math.max(0, Math.min(1, (pol + 1) * 0.5));
-    const rCh = Math.round(132 + strainWeight * 116);
-    const gCh = Math.round(204 - strainWeight * 64);
-    const bCh = Math.round(22 + strainWeight * 18);
+    const rCh = Math.round(62 + strainWeight * 155);
+    const gCh = Math.round(145 - strainWeight * 48);
+    const bCh = Math.round(104 - strainWeight * 22);
 
     const barH = Math.min(maxBarH, mag * maxBarH * (0.65 + combined * 0.55));
     const blocks = Math.floor(barH / blockStep);
-    const baseAlpha = Math.min(0.19, 0.035 + mag * 0.145);
+    const baseAlpha = Math.min(0.28, 0.06 + mag * 0.2);
 
     const offset = 18 + i * colStep;
     const leftX = cx - offset - colW * 0.5;
@@ -1253,9 +1275,9 @@ function drawBackgroundAudioVisualizer(
 
     ctx.strokeStyle =
       ring.kind === 'fart'
-        ? `rgba(163, 230, 53, ${ring.alpha.toFixed(3)})`
-        : `rgba(251, 191, 36, ${ring.alpha.toFixed(3)})`;
-    ctx.lineWidth = 1.5;
+        ? `rgba(56, 138, 94, ${(ring.alpha * 1.45).toFixed(3)})`
+        : `rgba(217, 97, 82, ${(ring.alpha * 1.45).toFixed(3)})`;
+    ctx.lineWidth = 1.75;
     ctx.beginPath();
     ctx.arc(cx, height * 0.45, ring.r, 0, Math.PI * 2);
     ctx.stroke();
@@ -1532,8 +1554,8 @@ function drawPrecisionTargetLine(
   // Vector Crosshair Sight Glyph + Target Label (Zero Emojis)
   const gx = centerX - 126;
   const gy = targetY - 11;
-  ctx.strokeStyle = isBullseyeZone ? '#4ade80' : '#38bdf8';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = isBullseyeZone ? '#1f6f4a' : '#1b5f7a';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.arc(gx, gy, 5, 0, Math.PI * 2);
   ctx.moveTo(gx - 7, gy);
@@ -1547,10 +1569,10 @@ function drawPrecisionTargetLine(
   const label = isBullseyeZone
     ? `SNIP/SLAP NOW! (${targetCm.toFixed(1)}cm)`
     : `TARGET ${targetCm.toFixed(1)} cm`;
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(12, 10, 9, 0.88)';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(250, 243, 230, 0.94)';
   ctx.strokeText(label, centerX - 115, targetY - 7);
-  ctx.fillStyle = isBullseyeZone ? '#4ade80' : '#38bdf8';
+  ctx.fillStyle = isBullseyeZone ? '#1d6b45' : '#1b5f7a';
   ctx.fillText(label, centerX - 115, targetY - 7);
   ctx.restore();
 }
@@ -1721,39 +1743,76 @@ function drawPoopSoftBody(
   buildBodyPath();
   ctx.fill();
 
-  // Clip inner 3D shading, 3-part meal inclusions & highlights to the smooth silhouette
+  // Clip inner 3D shading, subsurface scattering, organic texture, 3-part meal inclusions & wet sheen
   ctx.save();
   buildBodyPath();
   ctx.clip();
 
+  // Warm Subsurface Scattering Rim Glow along outer lobes
+  const sssGrad = ctx.createRadialGradient(
+    head.x - 10,
+    (head.y + tip.y) * 0.5,
+    8,
+    head.x,
+    (head.y + tip.y) * 0.5,
+    Math.max(46, Math.abs(tip.y - head.y) * 0.65)
+  );
+  sssGrad.addColorStop(0, isGoldenAscended ? 'rgba(254, 249, 195, 0.28)' : 'rgba(255, 196, 128, 0.24)');
+  sssGrad.addColorStop(0.65, isGoldenAscended ? 'rgba(250, 204, 21, 0.14)' : 'rgba(218, 118, 56, 0.13)');
+  sssGrad.addColorStop(1, 'rgba(90, 34, 12, 0)');
+  ctx.fillStyle = sssGrad;
+  ctx.fillRect(head.x - 64, head.y - 24, 128, Math.abs(tip.y - head.y) + 64);
+
   // 3D Cylindrical Ambient Shadow Band along Right Side
-  ctx.strokeStyle = 'rgba(28, 10, 2, 0.28)';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(28, 10, 2, 0.30)';
+  ctx.lineWidth = 11;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (let i = 0; i < nodes.length; i++) {
     const pt = nodes[i];
-    const sx = pt.x + pt.radius * 0.62;
+    const sx = pt.x + pt.radius * 0.63;
     if (i === 0) ctx.moveTo(sx, pt.y);
     else ctx.lineTo(sx, pt.y);
   }
   ctx.stroke();
 
+  // Organic Micro-Bump Surface Texture & Pore Mottling
+  for (let i = 0; i < nodes.length; i++) {
+    const pt = nodes[i];
+    for (let m = 0; m < 3; m++) {
+      const rA = seededRand(i * 37 + m * 13 + 5);
+      const rB = seededRand(i * 59 + m * 23 + 11);
+      const mx = pt.x + (rA - 0.5) * pt.radius * 1.25;
+      const my = pt.y + (rB - 0.5) * 8;
+      const mr = 2.0 + rB * 2.1;
+      ctx.fillStyle = m % 2 === 0 ? 'rgba(34, 15, 6, 0.17)' : 'rgba(255, 226, 182, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(mx, my, mr * 1.2, mr * 0.85, rA * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // Layer 1 (Main), Layer 2 (Drink finish), Layer 3 (Side contents)
   drawCompositeMealPoopLayers(ctx, nodes, mealMainId, mealDrinkId, mealSideId);
 
-  // Subtle organic segmentation pinch folds
-  ctx.strokeStyle =
-    mealMainId === 'ghost_burrito' ? 'rgba(69, 10, 10, 0.36)' : 'rgba(46, 20, 6, 0.3)';
-  ctx.lineWidth = 2;
+  // Subtle organic segmentation pinch folds + upper lobe bounce highlight
   for (let i = 2; i < nodes.length - 1; i += 2) {
     const pt = nodes[i];
+    ctx.strokeStyle =
+      mealMainId === 'ghost_burrito' ? 'rgba(69, 10, 10, 0.38)' : 'rgba(46, 20, 6, 0.32)';
+    ctx.lineWidth = 2.1;
     ctx.beginPath();
-    ctx.ellipse(pt.x, pt.y, pt.radius * 0.84, 3.6, 0, 0.15, Math.PI - 0.15);
+    ctx.ellipse(pt.x, pt.y, pt.radius * 0.84, 3.7, 0, 0.12, Math.PI - 0.12);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 232, 198, 0.22)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(pt.x - 1, pt.y + 1.8, pt.radius * 0.68, 2.8, 0, 0.25, Math.PI - 0.35);
     ctx.stroke();
   }
 
-  // Glossy Specular Highlight Ribbon modulated by Drink Finish
+  // Dual-Layer Glossy Wet Specular Highlight Ribbon modulated by Drink Finish
   const highlightAlpha = isGoldenAscended
     ? 0.82
     : mealDrinkId === 'triple_espresso'
@@ -1761,10 +1820,10 @@ function drawPoopSoftBody(
     : mealDrinkId === 'chia_shake'
     ? 0.56
     : mealDrinkId === 'prune_fizz'
-    ? 0.58
+    ? 0.60
     : qualityScore >= 75
-    ? 0.54
-    : 0.36;
+    ? 0.56
+    : 0.42;
 
   const highlightColor = isGoldenAscended
     ? `rgba(254, 240, 138, ${highlightAlpha})`
@@ -1777,14 +1836,27 @@ function drawPoopSoftBody(
     : `rgba(255, 255, 255, ${highlightAlpha})`;
 
   ctx.strokeStyle = highlightColor;
-  ctx.lineWidth = isGoldenAscended || mealDrinkId === 'triple_espresso' ? 5.2 : 4;
+  ctx.lineWidth = isGoldenAscended || mealDrinkId === 'triple_espresso' ? 5.8 : 4.6;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (let i = 0; i < nodes.length; i++) {
     const pt = nodes[i];
-    const hx = pt.x - pt.radius * 0.44;
+    const hx = pt.x - pt.radius * 0.43;
     if (i === 0) ctx.moveTo(hx, pt.y);
     else ctx.lineTo(hx, pt.y);
+  }
+  ctx.stroke();
+
+  // Sharp inner wet glint filament
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.74)';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  for (let i = 1; i < nodes.length - 1; i++) {
+    const pt = nodes[i];
+    const hx = pt.x - pt.radius * 0.48;
+    if (i === 1) ctx.moveTo(hx, pt.y);
+    else if (i % 3 !== 0) ctx.lineTo(hx, pt.y);
+    else ctx.moveTo(hx, pt.y);
   }
   ctx.stroke();
 
@@ -1794,14 +1866,47 @@ function drawPoopSoftBody(
   buildBodyPath();
   ctx.stroke();
 
-  // Scoville Fire Tonic / Ghost Pepper Heat Wisps
-  if ((mealDrinkId === 'chili_cooler' || mealMainId === 'ghost_burrito') && !isSnapped && (isPushing || tension > 32)) {
-    const t = Date.now() * 0.006;
+  // Soft Viscous Drips on lower specimen when extruded past 3 nodes
+  if (nodes.length >= 4 && !isSnapped) {
+    const tDrip = Date.now() * 0.0018;
+    const dripIndices = [Math.floor(nodes.length * 0.6), nodes.length - 1];
+    for (let d = 0; d < dripIndices.length; d++) {
+      const dn = nodes[dripIndices[d]];
+      if (!dn) continue;
+      const cycle = (tDrip + d * 0.48) % 1;
+      const dripLen = 5.5 + cycle * 4.5;
+      const dx = d === dripIndices.length - 1 ? dn.x + 1.5 : dn.x + dn.radius * 0.6;
+      const dy = dn.y + (d === dripIndices.length - 1 ? dn.radius * 0.85 : 3);
+      ctx.fillStyle = isGoldenAscended ? '#f59e0b' : specimenColors[1];
+      ctx.strokeStyle = isGoldenAscended ? '#b45309' : specimenColors[2];
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(dx - 2.6, dy);
+      ctx.quadraticCurveTo(dx - 3.0, dy + dripLen * 0.65, dx, dy + dripLen);
+      ctx.quadraticCurveTo(dx + 3.0, dy + dripLen * 0.65, dx + 2.6, dy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      ctx.beginPath();
+      ctx.arc(dx - 0.7, dy + dripLen * 0.62, 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Gentle Warm Steam Wisps (always subtly active on warm specimen, intensified for chili/ghost)
+  if (!isSnapped && nodes.length >= 3) {
+    const isSpicy = mealDrinkId === 'chili_cooler' || mealMainId === 'ghost_burrito';
+    const t = Date.now() * 0.0055;
     ctx.save();
-    ctx.strokeStyle = mealDrinkId === 'chili_cooler' ? 'rgba(249, 115, 22, 0.75)' : 'rgba(239, 68, 68, 0.58)';
-    ctx.lineWidth = 2.1;
+    ctx.strokeStyle = isSpicy
+      ? mealDrinkId === 'chili_cooler'
+        ? 'rgba(233, 98, 66, 0.76)'
+        : 'rgba(225, 76, 76, 0.64)'
+      : 'rgba(255, 250, 240, 0.62)';
+    ctx.lineWidth = isSpicy ? 2.1 : 1.7;
     ctx.lineCap = 'round';
-    const count = mealDrinkId === 'chili_cooler' ? 4 : 3;
+    const count = isSpicy ? 4 : 2;
     for (let w = 0; w < count; w++) {
       const idx = Math.min(nodes.length - 1, Math.max(0, Math.floor((w + 1) * (nodes.length / (count + 1)))));
       const n = nodes[idx];
@@ -1867,7 +1972,7 @@ function drawPoopSoftBody(
   ctx.restore();
 }
 
-// Deterministic 3-Layer Meal Inclusions: Main (Core Texture) + Drink (Surface Finish) + Side (Toppings/Bits)
+// Deterministic 3-Layer Meal Inclusions: Main (Core Texture) + Drink (Surface Finish) + Side (Rich 3D Toppings/Bits)
 function drawCompositeMealPoopLayers(
   ctx: CanvasRenderingContext2D,
   nodes: VerletNode[],
@@ -1886,7 +1991,7 @@ function drawCompositeMealPoopLayers(
     const r2 = seededRand(i * 37 + 7);
     const r3 = seededRand(i * 53 + 13);
 
-    const spreadX = (r1 - 0.5) * curr.radius * 1.2;
+    const spreadX = (r1 - 0.5) * curr.radius * 1.15;
     const spreadY = (r2 - 0.5) * 9;
     const px = curr.x + spreadX;
     const py = curr.y + spreadY;
@@ -1894,20 +1999,26 @@ function drawCompositeMealPoopLayers(
     // 1. MAIN CORE TEXTURE LAYER
     if (mealMainId === 'oat_brioche') {
       if (i % 2 === 0) {
+        const bx = curr.x - spreadX * 0.6;
+        const by = curr.y + (r3 - 0.5) * 5;
         ctx.fillStyle = r3 > 0.5 ? '#e11d48' : '#312e81';
         ctx.beginPath();
-        ctx.arc(curr.x - spreadX * 0.6, curr.y + (r3 - 0.5) * 5, 2.0, 0, Math.PI * 2);
+        ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(bx - 0.6, by - 0.6, 0.7, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (mealMainId === 'ghost_burrito') {
       ctx.fillStyle = r2 > 0.5 ? '#450a0a' : '#fca5a5';
       ctx.beginPath();
-      ctx.ellipse(curr.x - spreadX * 0.55, curr.y + (r3 - 0.5) * 6, 2.2, 1.3, r1 * 2, 0, Math.PI * 2);
+      ctx.ellipse(curr.x - spreadX * 0.55, curr.y + (r3 - 0.5) * 6, 2.4, 1.4, r1 * 2, 0, Math.PI * 2);
       ctx.fill();
     } else if (mealMainId === 'rye_braid') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(132, 204, 22, 0.52)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.54)';
+      ctx.lineWidth = 1.7;
       ctx.lineCap = 'round';
       const dir = i % 2 === 0 ? 1 : -1;
       ctx.beginPath();
@@ -1916,22 +2027,22 @@ function drawCompositeMealPoopLayers(
       ctx.stroke();
       ctx.restore();
     } else if (mealMainId === 'chili_mac') {
-      ctx.fillStyle = r3 > 0.4 ? '#7f1d1d' : 'rgba(253, 224, 71, 0.45)';
+      ctx.fillStyle = r3 > 0.4 ? '#7f1d1d' : 'rgba(253, 224, 71, 0.52)';
       ctx.beginPath();
-      ctx.ellipse(curr.x - spreadX * 0.5, curr.y + (r1 - 0.5) * 6, 2.8, 2.0, angle, 0, Math.PI * 2);
+      ctx.ellipse(curr.x - spreadX * 0.5, curr.y + (r1 - 0.5) * 6, 2.9, 2.1, angle, 0, Math.PI * 2);
       ctx.fill();
     } else if (mealMainId === 'espresso_bun') {
       ctx.fillStyle = '#090402';
       ctx.beginPath();
-      ctx.arc(curr.x - spreadX * 0.6, curr.y + (r2 - 0.5) * 6, 1.8, 0, Math.PI * 2);
+      ctx.arc(curr.x - spreadX * 0.6, curr.y + (r2 - 0.5) * 6, 1.9, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // 2. DRINK SURFACE FINISH LAYER
     if (mealDrinkId === 'triple_espresso') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.68)';
-      ctx.lineWidth = 2.1;
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+      ctx.lineWidth = 2.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(curr.x - curr.radius * 0.55, curr.y - 3);
@@ -1940,48 +2051,58 @@ function drawCompositeMealPoopLayers(
       ctx.restore();
     } else if (mealDrinkId === 'prune_fizz') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.78)';
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.82)';
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.4)';
       ctx.lineWidth = 1.1;
       const bx = curr.x + (r3 - 0.5) * curr.radius * 1.05;
       const by = curr.y + (r1 - 0.5) * 7;
       ctx.beginPath();
-      ctx.arc(bx, by, 1.8 + r2 * 1.4, 0, Math.PI * 2);
+      ctx.arc(bx, by, 1.9 + r2 * 1.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     } else if (mealDrinkId === 'chia_shake') {
       ctx.fillStyle = r2 > 0.4 ? '#1c1917' : '#d9f99d';
       ctx.beginPath();
-      ctx.arc(curr.x + (r3 - 0.5) * curr.radius * 1.1, curr.y + (r1 - 0.5) * 7, 1.35, 0, Math.PI * 2);
+      ctx.arc(curr.x + (r3 - 0.5) * curr.radius * 1.1, curr.y + (r1 - 0.5) * 7, 1.45, 0, Math.PI * 2);
       ctx.fill();
     } else if (mealDrinkId === 'cheddar_malt') {
       ctx.save();
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.42)';
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.46)';
       ctx.beginPath();
       ctx.ellipse(curr.x + (r2 - 0.5) * curr.radius * 0.55, curr.y, curr.radius * 0.52, 3.0, angle + (r1 - 0.5) * 0.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else if (mealDrinkId === 'chili_cooler') {
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
       ctx.beginPath();
-      ctx.ellipse(curr.x + (r3 - 0.5) * curr.radius * 1.0, curr.y + (r1 - 0.5) * 7, 1.5, 1.0, r2 * 3, 0, Math.PI * 2);
+      ctx.ellipse(curr.x + (r3 - 0.5) * curr.radius * 1.0, curr.y + (r1 - 0.5) * 7, 1.6, 1.1, r2 * 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 3. SIDE EMBEDDED TOPPINGS / CONTENTS LAYER
+    // 3. SIDE EMBEDDED 3D-SHADED TOPPINGS / CONTENTS LAYER
+    // Pocket dimple shadow beneath embedded bit
+    ctx.fillStyle = 'rgba(24, 10, 4, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(px + 0.7, py + 1.1, 3.8, 2.5, angle + r1, 0, Math.PI * 2);
+    ctx.fill();
+
     if (mealSideId === 'corn_cup') {
-      if (i % 2 === 0 || r2 > 0.35) {
-        ctx.fillStyle = '#facc15';
-        ctx.strokeStyle = '#a16207';
+      if (i % 2 === 0 || r2 > 0.32) {
+        const kernGrad = ctx.createRadialGradient(px - 1.1, py - 0.9, 0.3, px, py, 3.8);
+        kernGrad.addColorStop(0, '#fef9c3');
+        kernGrad.addColorStop(0.55, '#facc15');
+        kernGrad.addColorStop(1, '#ca8a04');
+        ctx.fillStyle = kernGrad;
+        ctx.strokeStyle = '#78350f';
         ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.ellipse(px, py, 3.2, 2.5, angle + r1, 0, Math.PI * 2);
+        ctx.ellipse(px, py, 3.5, 2.7, angle + r1, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#fef9c3';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
         ctx.beginPath();
-        ctx.arc(px - 0.8, py - 0.7, 0.9, 0, Math.PI * 2);
+        ctx.arc(px - 0.9, py - 0.8, 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (mealSideId === 'chili_crisps') {
@@ -1990,13 +2111,19 @@ function drawCompositeMealPoopLayers(
       ctx.rotate(angle + (r3 - 0.5) * 1.8);
       ctx.fillStyle = r1 > 0.45 ? '#ef4444' : '#dc2626';
       ctx.strokeStyle = '#7f1d1d';
-      ctx.lineWidth = 0.9;
+      ctx.lineWidth = 0.95;
       ctx.beginPath();
-      ctx.moveTo(-5, -1.5);
-      ctx.quadraticCurveTo(0, -4.5, 5.5, -1);
-      ctx.quadraticCurveTo(1, 2.8, -5, -1.5);
+      ctx.moveTo(-5.2, -1.5);
+      ctx.quadraticCurveTo(0, -4.8, 5.6, -1);
+      ctx.quadraticCurveTo(1, 3.0, -5.2, -1.5);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(254, 202, 202, 0.75)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(-2.6, -1.3);
+      ctx.quadraticCurveTo(0, -3.2, 3.1, -1.0);
       ctx.stroke();
       ctx.restore();
     } else if (mealSideId === 'mac_cup') {
@@ -2004,16 +2131,21 @@ function drawCompositeMealPoopLayers(
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(angle + r3 * 2.5);
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 3.3;
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 4.6;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(0, 0, 3.8, 0.2, Math.PI * 0.95);
+        ctx.arc(0, 0, 3.9, 0.2, Math.PI * 0.95);
         ctx.stroke();
-        ctx.strokeStyle = '#a16207';
-        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.arc(0, 0, 5.1, 0.2, Math.PI * 0.95);
+        ctx.arc(0, 0, 3.9, 0.2, Math.PI * 0.95);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.arc(-0.3, -0.3, 3.9, 0.35, Math.PI * 0.78);
         ctx.stroke();
         ctx.restore();
       }
@@ -2021,12 +2153,18 @@ function drawCompositeMealPoopLayers(
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(angle + (r3 - 0.5) * 1.4);
-      ctx.fillStyle = '#fde68a';
-      ctx.strokeStyle = '#b45309';
-      ctx.lineWidth = 0.8;
+      ctx.fillStyle = r1 > 0.35 ? '#fde68a' : '#bef264';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 0.85;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 3.6, 1.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 3.8, 1.9, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-2.2, 0);
+      ctx.lineTo(2.2, 0);
       ctx.stroke();
       ctx.restore();
     } else if (mealSideId === 'crumble_tots') {
@@ -2036,16 +2174,26 @@ function drawCompositeMealPoopLayers(
       if (r2 > 0.42) {
         ctx.fillStyle = '#fbbf24';
         ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 0.85;
-        ctx.fillRect(-2.6, -2.2, 5.2, 4.4);
-        ctx.strokeRect(-2.6, -2.2, 5.2, 4.4);
+        ctx.lineWidth = 0.9;
+        ctx.fillRect(-2.8, -2.3, 5.6, 4.6);
+        ctx.strokeRect(-2.8, -2.3, 5.6, 4.6);
       } else {
         ctx.fillStyle = '#7f1d1d';
         ctx.beginPath();
-        ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+        ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
+    }
+
+    // Subtle baseline seeds accent for layered organic texture
+    if (i % 3 === 0) {
+      const sx = curr.x - spreadX * 0.85;
+      const sy = curr.y + (r3 - 0.5) * 6;
+      ctx.fillStyle = r2 > 0.5 ? '#fde68a' : '#292524';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 1.6, 0.9, r2 * 3, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 }
@@ -2443,10 +2591,10 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.restore();
 
   if (isSevered && !isFlushing) {
-    const pulse = 0.72 + Math.sin(now * 0.009) * 0.28;
-    ctx.fillStyle = `rgba(14, 165, 233, ${pulse * 0.95})`;
-    ctx.strokeStyle = `rgba(186, 230, 253, ${pulse})`;
-    ctx.lineWidth = 1.6;
+    const pulse = 0.78 + Math.sin(now * 0.009) * 0.22;
+    ctx.fillStyle = `rgba(136, 203, 226, ${pulse * 0.96})`;
+    ctx.strokeStyle = '#2b556b';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.roundRect(centerX - 196, startY - 70, 66, 22, 8);
     ctx.fill();
@@ -2455,14 +2603,14 @@ function drawAsscheeksAndPorcelainSeat(
     // Crisp vector water drop inside badge
     const dx = centerX - 183;
     const dy = startY - 64;
-    ctx.fillStyle = '#e0f2fe';
+    ctx.fillStyle = '#142733';
     ctx.beginPath();
     ctx.moveTo(dx, dy);
     ctx.quadraticCurveTo(dx + 4.2, dy + 6, dx, dy + 10.5);
     ctx.quadraticCurveTo(dx - 4.2, dy + 6, dx, dy);
     ctx.fill();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#142733';
     ctx.font = '800 10px Outfit, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('FLUSH', centerX - 175, startY - 55);
@@ -3099,13 +3247,13 @@ function drawInspectionCaliperOverlay(
   const railX = maxX + 26;
   const midY = (minY + maxY) * 0.5;
   const jawStart = maxX + 6;
-  const accent = isGoldenAscended ? '#fbbf24' : isSnapped ? '#fb7185' : '#38bdf8';
+  const accent = isGoldenAscended ? '#a87414' : isSnapped ? '#b4362a' : '#1d5c7a';
 
   ctx.save();
 
   // Horizontal jaw arms from specimen bounds to steel rail
-  ctx.strokeStyle = '#0c0a09';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#faf3e6';
+  ctx.lineWidth = 4.2;
   ctx.beginPath();
   ctx.moveTo(jawStart, minY);
   ctx.lineTo(railX + 6, minY);
@@ -3116,7 +3264,7 @@ function drawInspectionCaliperOverlay(
   ctx.stroke();
 
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.moveTo(jawStart, minY);
   ctx.lineTo(railX + 6, minY);
@@ -3129,8 +3277,8 @@ function drawInspectionCaliperOverlay(
   // Caliper tick marks along vertical rail
   const span = Math.max(10, maxY - minY);
   const ticks = Math.max(4, Math.min(14, Math.floor(span / 12)));
-  ctx.strokeStyle = '#e7e5e4';
-  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = '#5c4a40';
+  ctx.lineWidth = 1.4;
   for (let t = 1; t < ticks; t++) {
     const ty = minY + (span * t) / ticks;
     const tickLen = t % 2 === 0 ? 7 : 4;
@@ -3140,7 +3288,7 @@ function drawInspectionCaliperOverlay(
     ctx.stroke();
   }
 
-  // Steel Readout Plaque anchored to the caliper midpoint
+  // Cream Readout Plaque anchored to the caliper midpoint
   const deltaText =
     targetCm !== undefined
       ? `DELTA ${measuredCm - targetCm >= 0 ? '+' : ''}${(measuredCm - targetCm).toFixed(2)} cm`
@@ -3155,9 +3303,9 @@ function drawInspectionCaliperOverlay(
   const boxH = 38;
   const boxY = Math.max(18, midY - boxH / 2);
 
-  ctx.fillStyle = 'rgba(22, 19, 16, 0.94)';
+  ctx.fillStyle = 'rgba(250, 243, 230, 0.95)';
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.roundRect(boxX, boxY, boxW, boxH, 8);
   ctx.fill();
@@ -3168,7 +3316,7 @@ function drawInspectionCaliperOverlay(
   ctx.font = '800 9px JetBrains Mono, monospace';
   ctx.fillText(deltaText, boxX + 8, boxY + 13);
 
-  ctx.fillStyle = '#f3ede2';
+  ctx.fillStyle = '#2b211c';
   ctx.font = '900 14px JetBrains Mono, monospace';
   ctx.fillText(`${measuredCm.toFixed(1)} cm`, boxX + 8, boxY + 30);
 

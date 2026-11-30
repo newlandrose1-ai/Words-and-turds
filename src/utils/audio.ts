@@ -326,6 +326,90 @@ class SoundEngine {
     osc2.stop(now + 0.25);
   }
 
+  // Heavy organic mass plonking into porcelain bowl water (page transition SFX)
+  playPlonkTransition(intensity: number = 1.0) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = Math.max(0.35, Math.min(1.15, intensity));
+
+    // 1. Mass entry drop whoosh into water surface (0 - 65ms)
+    const dropOsc = ctx.createOscillator();
+    const dropGain = ctx.createGain();
+    dropOsc.type = 'triangle';
+    dropOsc.frequency.setValueAtTime(145, now);
+    dropOsc.frequency.exponentialRampToValueAtTime(52, now + 0.07);
+    dropGain.gain.setValueAtTime(0.22 * vol, now);
+    dropGain.gain.exponentialRampToValueAtTime(0.01, now + 0.075);
+    dropOsc.connect(dropGain);
+    dropGain.connect(ctx.destination);
+    dropOsc.start(now);
+    dropOsc.stop(now + 0.08);
+
+    // 2. Deep resonant water-cavity "PLONK" (40 - 270ms)
+    const cavityOsc = ctx.createOscillator();
+    const cavityGain = ctx.createGain();
+    cavityOsc.type = 'sine';
+    cavityOsc.frequency.setValueAtTime(195, now + 0.035);
+    cavityOsc.frequency.exponentialRampToValueAtTime(44, now + 0.25);
+    cavityGain.gain.setValueAtTime(0.001, now);
+    cavityGain.gain.linearRampToValueAtTime(0.42 * vol, now + 0.05);
+    cavityGain.gain.exponentialRampToValueAtTime(0.004, now + 0.27);
+    cavityOsc.connect(cavityGain);
+    cavityGain.connect(ctx.destination);
+    cavityOsc.start(now + 0.03);
+    cavityOsc.stop(now + 0.28);
+
+    // 3. Wet water splash burst (filtered noise 45 - 260ms)
+    const splashLen = Math.floor(ctx.sampleRate * 0.23);
+    const splashBuf = ctx.createBuffer(1, splashLen, ctx.sampleRate);
+    const splashData = splashBuf.getChannelData(0);
+    for (let i = 0; i < splashLen; i++) {
+      splashData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.065));
+    }
+    const splashSrc = ctx.createBufferSource();
+    splashSrc.buffer = splashBuf;
+
+    const splashFilter = ctx.createBiquadFilter();
+    splashFilter.type = 'bandpass';
+    splashFilter.frequency.setValueAtTime(1050, now + 0.04);
+    splashFilter.frequency.exponentialRampToValueAtTime(320, now + 0.25);
+    splashFilter.Q.setValueAtTime(2.2, now + 0.04);
+
+    const splashGain = ctx.createGain();
+    splashGain.gain.setValueAtTime(0.28 * vol, now + 0.04);
+    splashGain.gain.exponentialRampToValueAtTime(0.008, now + 0.25);
+
+    splashSrc.connect(splashFilter);
+    splashFilter.connect(splashGain);
+    splashGain.connect(ctx.destination);
+    splashSrc.start(now + 0.04);
+    splashSrc.stop(now + 0.26);
+
+    // 4. Twin rising porcelain-bowl water bubble bloops ("bloop-bloop")
+    const bubbles = [
+      { delay: 0.085, startF: 280, endF: 860, amp: 0.23, dur: 0.14 },
+      { delay: 0.165, startF: 430, endF: 1090, amp: 0.14, dur: 0.11 }
+    ];
+    bubbles.forEach((b) => {
+      const bOsc = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      const t = now + b.delay;
+      bOsc.type = 'sine';
+      bOsc.frequency.setValueAtTime(b.startF, t);
+      bOsc.frequency.exponentialRampToValueAtTime(b.endF, t + b.dur);
+
+      bGain.gain.setValueAtTime(0.001, t);
+      bGain.gain.linearRampToValueAtTime(b.amp * vol, t + 0.015);
+      bGain.gain.exponentialRampToValueAtTime(0.001, t + b.dur + 0.03);
+
+      bOsc.connect(bGain);
+      bGain.connect(ctx.destination);
+      bOsc.start(t);
+      bOsc.stop(t + b.dur + 0.04);
+    });
+  }
+
   // Sad premature break / rubber snap
   playSnapBreak() {
     const ctx = this.getContext();

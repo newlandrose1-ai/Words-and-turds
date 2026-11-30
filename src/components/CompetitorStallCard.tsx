@@ -22,46 +22,46 @@ export const CompetitorStallCard: React.FC<CompetitorStallCardProps> = ({
     : 'Ready';
 
   const statusColor = isSnapped
-    ? 'text-rose-400'
+    ? 'text-[#b4362a]'
     : isSnipped
-    ? 'text-lime-400'
+    ? 'text-[#366a3e]'
     : isPushing
-    ? 'text-amber-400'
-    : 'text-[#a89f91]';
+    ? 'text-[#9e5316]'
+    : 'text-[#6c594d]';
 
   return (
-    <div className="p-3 rounded-xl border-2 border-[#3a3129] bg-[#1e1a17]">
+    <div className="plaque-panel p-3 rounded-2xl">
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 min-w-0">
           <RivalAvatar competitorId={competitor.id} className="w-8 h-8 shrink-0" />
           <div className="min-w-0">
-            <h4 className="text-sm font-display font-bold text-[#f3ede2] truncate leading-tight">
+            <h4 className="text-sm font-display font-bold text-[#2b211c] truncate leading-tight">
               {competitor.name}
             </h4>
-            <div className="text-[11px] font-mono text-[#a89f91] tabular-nums">
+            <div className="text-[11px] font-mono text-[#6c594d] tabular-nums">
               {Math.round(competitor.currentWeight)}g · ~{competitor.targetLength} cm
             </div>
           </div>
         </div>
 
         <div className="text-right shrink-0">
-          <div className="text-sm font-bold font-mono text-[#f3ede2] tabular-nums">
+          <div className="text-sm font-extrabold font-mono text-[#2b211c] tabular-nums">
             {competitor.currentLength.toFixed(1)} cm
           </div>
-          <div className={`text-[10px] font-mono font-bold uppercase ${statusColor}`}>
+          <div className={`text-[10px] font-mono font-extrabold uppercase ${statusColor}`}>
             {statusText}
           </div>
         </div>
       </div>
 
-      <div className="w-full h-2 bg-[#14110f] rounded-full overflow-hidden border border-[#3a3129]">
+      <div className="w-full h-2.5 bg-[#e5d8c2] rounded-full overflow-hidden border border-[#7c6656]">
         <div
           className={`h-full transition-all duration-150 ${
             isSnapped
-              ? 'bg-rose-500'
+              ? 'bg-[#e97767]'
               : isSnipped
-              ? 'bg-lime-500'
-              : 'bg-amber-500'
+              ? 'bg-[#74b583]'
+              : 'bg-[#e5a94c]'
           }`}
           style={{ width: `${Math.min(100, (competitor.currentLength / 50) * 100)}%` }}
         />

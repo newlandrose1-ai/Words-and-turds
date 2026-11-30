@@ -99,12 +99,60 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, width, height);
 
-      // Clean clinical specimen chamber backdrop
+      // Soft pastel grimy bathroom tile specimen chamber backdrop
       const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#191512');
-      bgGrad.addColorStop(0.55, '#151210');
-      bgGrad.addColorStop(1, '#100e0c');
+      bgGrad.addColorStop(0, '#e5f1eb');
+      bgGrad.addColorStop(0.55, '#d5e6de');
+      bgGrad.addColorStop(1, '#c6dbd1');
       ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle pastel ceramic tile grid with faint grime/water stains
+      const tileW = isCompact ? 20 : 28;
+      const tileH = isCompact ? 14 : 18;
+      for (let row = 0, ty = 0; ty < height; row++, ty += tileH) {
+        const off = (row % 2) * (tileW * 0.5);
+        for (let col = -1, tx = off - tileW; tx < width; col++, tx += tileW) {
+          const h = seededRand(row * 31 + col * 17);
+          if (h > 0.78) {
+            ctx.fillStyle = 'rgba(246, 229, 157, 0.22)';
+            ctx.fillRect(tx + 1, ty + 1, tileW - 2, tileH - 2);
+          } else if (h < 0.16) {
+            ctx.fillStyle = 'rgba(246, 197, 175, 0.16)';
+            ctx.fillRect(tx + 1, ty + 1, tileW - 2, tileH - 2);
+          }
+          ctx.fillStyle = 'rgba(255, 252, 245, 0.35)';
+          ctx.fillRect(tx + 1, ty + 1, tileW - 2, 1.2);
+        }
+      }
+
+      ctx.strokeStyle = 'rgba(76, 94, 86, 0.24)';
+      ctx.lineWidth = 1;
+      for (let row = 0, gy = 0; gy < height; row++, gy += tileH) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(width, gy);
+        ctx.stroke();
+        const off = (row % 2) * (tileW * 0.5);
+        for (let gx = off; gx < width; gx += tileW) {
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.lineTo(gx, Math.min(height, gy + tileH));
+          ctx.stroke();
+        }
+      }
+
+      // Faint water stain & grime vignette
+      const stain1 = ctx.createRadialGradient(width * 0.14, height * 0.18, 4, width * 0.14, height * 0.18, width * 0.32);
+      stain1.addColorStop(0, 'rgba(156, 124, 86, 0.15)');
+      stain1.addColorStop(1, 'rgba(156, 124, 86, 0)');
+      ctx.fillStyle = stain1;
+      ctx.fillRect(0, 0, width, height);
+
+      const vignette = ctx.createRadialGradient(width * 0.5, height * 0.5, Math.min(width, height) * 0.28, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
+      vignette.addColorStop(0, 'rgba(255, 250, 240, 0)');
+      vignette.addColorStop(1, 'rgba(84, 72, 58, 0.22)');
+      ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, width, height);
 
       const grainPattern = getSpecimenGrainPattern(ctx);
@@ -113,74 +161,69 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Subtle architectural grid lines
-      ctx.strokeStyle = 'rgba(255, 248, 235, 0.035)';
-      ctx.lineWidth = 1;
-      const step = isCompact ? 18 : 22;
-      for (let gx = step; gx < width; gx += step) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, height);
-        ctx.stroke();
-      }
-      for (let gy = step; gy < height; gy += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(width, gy);
-        ctx.stroke();
-      }
-
-      // Calibrated vertical ruler scale on left (Hero view)
+      // Small caliber vertical scale on left (0–30 cm)
       if (!isCompact) {
-        ctx.strokeStyle = 'rgba(168, 159, 145, 0.25)';
-        ctx.fillStyle = 'rgba(168, 159, 145, 0.52)';
-        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.strokeStyle = 'rgba(66, 54, 46, 0.5)';
+        ctx.fillStyle = 'rgba(43, 33, 28, 0.78)';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        const topPad = 24;
+        const topPad = 28;
         const botPad = height - 22;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(16, topPad);
-        ctx.lineTo(16, botPad);
+        ctx.moveTo(12, topPad);
+        ctx.lineTo(12, botPad);
         ctx.stroke();
 
-        const ticks = 6;
+        const ticks = 6; // 0, 5, 10, 15, 20, 25, 30 cm
         for (let t = 0; t <= ticks; t++) {
           const ty = topPad + ((botPad - topPad) * t) / ticks;
           const major = t % 2 === 0;
           ctx.beginPath();
-          ctx.moveTo(16, ty);
-          ctx.lineTo(major ? 25 : 21, ty);
+          ctx.moveTo(12, ty);
+          ctx.lineTo(major ? 22 : 17, ty);
           ctx.stroke();
           if (major) {
-            ctx.fillText(`${t * 5}cm`, 28, ty + 3);
+            ctx.fillText(`${t * 5} cm`, 25, ty + 3);
           }
         }
       }
 
-      const cx = isCompact ? width * 0.5 : width * 0.53;
-      const topY = isCompact ? 20 : 28;
-      const botY = isCompact ? height - 18 : height - 28;
+      const floatY = isCompact ? 0 : Math.sin(elapsed * 1.85) * 2.5;
+      const cx = isCompact ? width * 0.5 : width * 0.48;
+      const topY = (isCompact ? 20 : 28) + floatY;
+      const botY = (isCompact ? height - 18 : height - 28) + floatY;
       const segCount = isCompact ? 12 : 16;
 
       // Base caliber radius driven by composed girthScale
-      const baseR = (isCompact ? 14 : 23) * Math.min(1.36, Math.max(0.86, p.girthScale));
+      const baseR = (isCompact ? 14 : 26) * Math.min(1.36, Math.max(0.86, p.girthScale));
       const mainId = p.main.id;
       const drinkId = p.drink.id;
       const sideId = p.side.id;
       const colors = p.specimenColors;
 
-      // Soft ambient pedestal glow beneath specimen
-      const glow = ctx.createRadialGradient(cx, height * 0.54, baseR * 0.4, cx, height * 0.54, baseR * 4.2);
+      // Soft warm ambient halo & floating floor shadow beneath specimen
+      const glow = ctx.createRadialGradient(cx, height * 0.5, baseR * 0.4, cx, height * 0.5, baseR * 3.8);
       if (drinkId === 'chili_cooler' || mainId === 'ghost_burrito') {
-        glow.addColorStop(0, 'rgba(220, 38, 38, 0.22)');
+        glow.addColorStop(0, 'rgba(233, 119, 103, 0.34)');
       } else if (mainId === 'rye_braid' || drinkId === 'chia_shake') {
-        glow.addColorStop(0, 'rgba(101, 163, 13, 0.18)');
+        glow.addColorStop(0, 'rgba(130, 179, 118, 0.28)');
       } else {
-        glow.addColorStop(0, 'rgba(217, 119, 6, 0.16)');
+        glow.addColorStop(0, 'rgba(246, 229, 157, 0.42)');
       }
-      glow.addColorStop(1, 'rgba(20, 17, 15, 0)');
+      glow.addColorStop(1, 'rgba(213, 230, 222, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
+
+      if (!isCompact) {
+        const floorShadow = ctx.createRadialGradient(cx, height - 12, 4, cx, height - 12, baseR * 1.65);
+        floorShadow.addColorStop(0, 'rgba(43, 33, 28, 0.24)');
+        floorShadow.addColorStop(1, 'rgba(43, 33, 28, 0)');
+        ctx.fillStyle = floorShadow;
+        ctx.beginPath();
+        ctx.ellipse(cx, height - 12, baseR * 1.55, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Build specimen spine nodes with subtle organic curve + poke jiggle
       const nodes: HeroNode[] = [];
@@ -191,26 +234,22 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
           Math.sin(u * Math.PI * 1.45 + elapsed * 1.1) * (isCompact ? 2.5 : 4.5) +
           Math.sin(elapsed * 22 + i * 0.65) * poke * 4.5;
 
-        // Taper near top and tip, plus Main/Drink geometry sculpting
-        let taper = 0.84 + Math.sin(u * Math.PI) * 0.24;
+        let taper = 0.84 + Math.sin(u * Math.PI) * 0.25;
         if (u > 0.78) {
-          taper *= 1 - (u - 0.78) * 0.9;
+          taper *= 1 - (u - 0.78) * 0.88;
         }
         if (mainId === 'chili_mac' || drinkId === 'cheddar_malt') {
-          // Heavier slumped lower silhouette
           taper *= u > 0.45 ? 1.12 : 0.95;
         } else if (mainId === 'ghost_burrito') {
-          // Narrower jagged taper
           taper *= 0.93 + Math.sin(i * 2.5) * 0.08;
         } else if (mainId === 'rye_braid') {
-          // Pronounced braided width oscillation
           taper *= 1.04 + Math.sin(i * 1.85) * 0.09;
         }
 
         nodes.push({
           x: cx + curveX,
           y,
-          radius: Math.max(isCompact ? 7 : 10, baseR * taper * (1 + poke * 0.06))
+          radius: Math.max(isCompact ? 7 : 11, baseR * taper * (1 + poke * 0.06))
         });
       }
 
@@ -227,23 +266,19 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
         const nx = -dy / len;
         const ny = dx / len;
 
-        let leftMod = 1 + Math.sin(i * 1.35) * 0.08;
-        let rightMod = 1 + Math.sin(i * 1.35 + 0.4) * 0.08;
+        let leftMod = 1 + Math.sin(i * 1.35) * 0.09;
+        let rightMod = 1 + Math.sin(i * 1.35 + 0.45) * 0.09;
 
         if (mainId === 'rye_braid') {
-          // Alternating twisted helix braid ridges
           leftMod = 1.05 + Math.sin(i * 2.05) * 0.14;
           rightMod = 1.05 + Math.sin(i * 2.05 + Math.PI) * 0.14;
         } else if (mainId === 'chili_mac') {
-          // Heavy lumpy bulges
           leftMod = 1.08 + Math.sin(i * 1.65) * 0.13;
           rightMod = 1.08 + Math.cos(i * 1.5) * 0.12;
         } else if (mainId === 'ghost_burrito') {
-          // Sharper angular seared ridges
           leftMod = 0.97 + (i % 2 === 0 ? 0.11 : -0.07);
           rightMod = 0.97 + (i % 2 === 1 ? 0.11 : -0.07);
         } else if (mainId === 'espresso_bun') {
-          // Tight uniform dense cylinder
           leftMod = 0.98 + Math.sin(i * 1.1) * 0.035;
           rightMod = 0.98 + Math.sin(i * 1.1) * 0.035;
         }
@@ -275,11 +310,94 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
         ctx.closePath();
       };
 
-      // Cast drop shadow behind specimen
+      const drawCornKernel = (fx: number, fy: number, rot: number, sc: number) => {
+        ctx.fillStyle = 'rgba(24, 10, 4, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(fx + 0.9 * sc, fy + 1.2 * sc, 4.4 * sc, 3.0 * sc, rot, 0, Math.PI * 2);
+        ctx.fill();
+
+        const kernGrad = ctx.createRadialGradient(fx - 1.2 * sc, fy - 1 * sc, 0.4, fx, fy, 4.2 * sc);
+        kernGrad.addColorStop(0, '#fef9c3');
+        kernGrad.addColorStop(0.5, '#facc15');
+        kernGrad.addColorStop(1, '#ca8a04');
+        ctx.fillStyle = kernGrad;
+        ctx.strokeStyle = '#5c2d0c';
+        ctx.lineWidth = 1.05;
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 4.0 * sc, 3.0 * sc, rot, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.arc(fx - 1.0 * sc, fy - 0.9 * sc, 1.0 * sc, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const drawChiliSkin = (fx: number, fy: number, rot: number, sc: number, alt: boolean) => {
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(rot);
+        ctx.fillStyle = 'rgba(24, 10, 4, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0.6 * sc, 1.4 * sc, 5.5 * sc, 2.5 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = alt ? '#ef4444' : '#dc2626';
+        ctx.strokeStyle = '#6b1212';
+        ctx.lineWidth = 1.05;
+        ctx.beginPath();
+        ctx.moveTo(-5.8 * sc, -1.6 * sc);
+        ctx.quadraticCurveTo(0, -5.6 * sc, 6.4 * sc, -1 * sc);
+        ctx.quadraticCurveTo(1 * sc, 3.5 * sc, -5.8 * sc, -1.6 * sc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(254, 215, 215, 0.78)';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.moveTo(-3 * sc, -1.5 * sc);
+        ctx.quadraticCurveTo(0, -3.6 * sc, 3.5 * sc, -1.2 * sc);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const drawMacaroniLoop = (fx: number, fy: number, rot: number, sc: number) => {
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(rot);
+        ctx.strokeStyle = 'rgba(24, 10, 4, 0.34)';
+        ctx.lineWidth = 5.4 * sc;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0.8 * sc, 1.0 * sc, 4.4 * sc, 0.2, Math.PI * 1.02);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#6e360c';
+        ctx.lineWidth = 5.2 * sc;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.4 * sc, 0.2, Math.PI * 1.02);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.6 * sc;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.4 * sc, 0.2, Math.PI * 1.02);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 1.15 * sc;
+        ctx.beginPath();
+        ctx.arc(-0.4 * sc, -0.4 * sc, 4.4 * sc, 0.35, Math.PI * 0.85);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Cast soft drop shadow onto tiled wall
       ctx.save();
       ctx.translate(isCompact ? 4 : 7, isCompact ? 4 : 7);
       buildPath();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.fillStyle = 'rgba(43, 33, 28, 0.22)';
       ctx.fill();
       ctx.restore();
 
@@ -287,47 +405,84 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
       if (drinkId === 'chili_cooler' || mainId === 'ghost_burrito') {
         ctx.save();
         buildPath();
-        ctx.strokeStyle = drinkId === 'chili_cooler' ? 'rgba(239, 68, 68, 0.48)' : 'rgba(239, 68, 68, 0.28)';
+        ctx.strokeStyle = drinkId === 'chili_cooler' ? 'rgba(233, 102, 84, 0.5)' : 'rgba(233, 102, 84, 0.32)';
         ctx.lineWidth = isCompact ? 6 : 10;
         ctx.stroke();
         ctx.restore();
       }
 
-      // Base pigment gradient defined by Main
-      const bodyGrad = ctx.createLinearGradient(cx - baseR * 1.2, topY, cx + baseR * 1.2, botY);
+      // Sculptural cylindrical body gradient (lit left-to-right + vertical richness)
+      const bodyGrad = ctx.createLinearGradient(cx - baseR * 1.15, topY, cx + baseR * 1.25, topY + 24);
       bodyGrad.addColorStop(0, colors[0]);
-      bodyGrad.addColorStop(0.48, colors[1]);
+      bodyGrad.addColorStop(0.52, colors[1]);
       bodyGrad.addColorStop(1, colors[2]);
 
       ctx.fillStyle = bodyGrad;
       buildPath();
       ctx.fill();
 
-      // Clip internal shading, streaks, and starter flakes inside body silhouette
+      // Clip internal volume, subsurface scattering, texture, ingredients & wet sheen
       ctx.save();
       buildPath();
       ctx.clip();
 
+      // Subsurface scattering warm translucent rim glow inside left/bottom lobes
+      const sssGrad = ctx.createRadialGradient(
+        cx - baseR * 0.35,
+        (topY + botY) * 0.5,
+        baseR * 0.35,
+        cx,
+        (topY + botY) * 0.5,
+        baseR * 2.6
+      );
+      sssGrad.addColorStop(0, 'rgba(255, 198, 128, 0.24)');
+      sssGrad.addColorStop(0.65, 'rgba(218, 118, 56, 0.14)');
+      sssGrad.addColorStop(1, 'rgba(110, 44, 16, 0)');
+      ctx.fillStyle = sssGrad;
+      ctx.fillRect(cx - baseR * 2.5, topY - 20, baseR * 5, botY - topY + 40);
+
       // Cylindrical ambient shadow on right edge
-      ctx.strokeStyle = 'rgba(18, 8, 2, 0.36)';
-      ctx.lineWidth = isCompact ? 7 : 12;
+      ctx.strokeStyle = 'rgba(28, 12, 4, 0.34)';
+      ctx.lineWidth = isCompact ? 7 : 13;
       ctx.lineCap = 'round';
       ctx.beginPath();
       for (let i = 0; i < nodes.length; i++) {
         const pt = nodes[i];
-        const sx = pt.x + pt.radius * 0.62;
+        const sx = pt.x + pt.radius * 0.64;
         if (i === 0) ctx.moveTo(sx, pt.y);
         else ctx.lineTo(sx, pt.y);
       }
       ctx.stroke();
 
-      // Horizontal pinch segments
-      ctx.strokeStyle = mainId === 'ghost_burrito' ? 'rgba(69, 10, 10, 0.42)' : 'rgba(38, 16, 4, 0.34)';
-      ctx.lineWidth = isCompact ? 1.4 : 2;
+      // Organic micro-bump pores & surface mottling for realistic-ish cartoon texture
+      for (let i = 0; i < nodes.length; i++) {
+        const pt = nodes[i];
+        for (let m = 0; m < (isCompact ? 2 : 3); m++) {
+          const rA = seededRand(i * 37 + m * 13 + 5);
+          const rB = seededRand(i * 59 + m * 23 + 11);
+          const mx = pt.x + (rA - 0.5) * pt.radius * 1.3;
+          const my = pt.y + (rB - 0.5) * 9;
+          const mr = (isCompact ? 1.8 : 2.6) + rB * (isCompact ? 1.4 : 2.4);
+          ctx.fillStyle = m % 2 === 0 ? 'rgba(34, 15, 6, 0.18)' : 'rgba(255, 226, 182, 0.14)';
+          ctx.beginPath();
+          ctx.ellipse(mx, my, mr * 1.25, mr * 0.85, rA * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Horizontal sculptural lobe pinch folds + upper rim highlights
       for (let i = 2; i < nodes.length - 1; i += 2) {
         const pt = nodes[i];
+        ctx.strokeStyle = mainId === 'ghost_burrito' ? 'rgba(69, 10, 10, 0.42)' : 'rgba(38, 16, 4, 0.34)';
+        ctx.lineWidth = isCompact ? 1.5 : 2.2;
         ctx.beginPath();
-        ctx.ellipse(pt.x, pt.y, pt.radius * 0.85, isCompact ? 2.5 : 3.8, 0, 0.15, Math.PI - 0.15);
+        ctx.ellipse(pt.x, pt.y, pt.radius * 0.86, isCompact ? 2.6 : 4.0, 0, 0.12, Math.PI - 0.12);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 232, 198, 0.22)';
+        ctx.lineWidth = isCompact ? 1.0 : 1.5;
+        ctx.beginPath();
+        ctx.ellipse(pt.x - 1, pt.y + 1.8, pt.radius * 0.72, isCompact ? 2.0 : 3.0, 0, 0.25, Math.PI - 0.35);
         ctx.stroke();
       }
 
@@ -343,16 +498,20 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
         if (mainId === 'oat_brioche') {
           ctx.fillStyle = r3 > 0.45 ? '#e11d48' : '#312e81';
           ctx.beginPath();
-          ctx.arc(rx, ry, isCompact ? 1.8 : 2.6, 0, Math.PI * 2);
+          ctx.arc(rx, ry, isCompact ? 1.9 : 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.beginPath();
+          ctx.arc(rx - 0.6, ry - 0.6, isCompact ? 0.6 : 0.9, 0, Math.PI * 2);
           ctx.fill();
         } else if (mainId === 'ghost_burrito') {
           ctx.fillStyle = r2 > 0.45 ? '#450a0a' : '#fca5a5';
           ctx.beginPath();
-          ctx.ellipse(rx, ry, isCompact ? 2.2 : 3.2, isCompact ? 1.2 : 1.7, r1 * 2.5, 0, Math.PI * 2);
+          ctx.ellipse(rx, ry, isCompact ? 2.4 : 3.4, isCompact ? 1.3 : 1.9, r1 * 2.5, 0, Math.PI * 2);
           ctx.fill();
         } else if (mainId === 'rye_braid') {
           ctx.strokeStyle = 'rgba(163, 230, 53, 0.65)';
-          ctx.lineWidth = isCompact ? 1.6 : 2.3;
+          ctx.lineWidth = isCompact ? 1.6 : 2.4;
           ctx.lineCap = 'round';
           const dir = i % 2 === 0 ? 1 : -1;
           ctx.beginPath();
@@ -360,14 +519,14 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
           ctx.quadraticCurveTo(pt.x, pt.y + 4 * dir, pt.x + pt.radius * 0.82, pt.y + 4 * dir);
           ctx.stroke();
         } else if (mainId === 'chili_mac') {
-          ctx.fillStyle = r3 > 0.4 ? '#7f1d1d' : 'rgba(253, 224, 71, 0.55)';
+          ctx.fillStyle = r3 > 0.4 ? '#7f1d1d' : 'rgba(253, 224, 71, 0.62)';
           ctx.beginPath();
-          ctx.ellipse(rx, ry, isCompact ? 2.6 : 3.8, isCompact ? 1.8 : 2.6, r1 * 2, 0, Math.PI * 2);
+          ctx.ellipse(rx, ry, isCompact ? 2.8 : 4.0, isCompact ? 1.9 : 2.7, r1 * 2, 0, Math.PI * 2);
           ctx.fill();
         } else if (mainId === 'espresso_bun') {
           ctx.fillStyle = '#090402';
           ctx.beginPath();
-          ctx.ellipse(rx, ry, isCompact ? 2.0 : 2.8, isCompact ? 1.4 : 1.9, r2 * 2, 0, Math.PI * 2);
+          ctx.ellipse(rx, ry, isCompact ? 2.1 : 3.0, isCompact ? 1.4 : 2.0, r2 * 2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -380,8 +539,7 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
         const r3 = seededRand(i * 71 + 19);
 
         if (drinkId === 'triple_espresso') {
-          // Caramel crema tiger streaks
-          ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.8)';
           ctx.lineWidth = isCompact ? 1.9 : 2.8;
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -389,26 +547,23 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
           ctx.bezierCurveTo(pt.x - 4, pt.y + 5, pt.x + 5, pt.y - 5, pt.x + pt.radius * 0.72, pt.y + 4);
           ctx.stroke();
         } else if (drinkId === 'prune_fizz') {
-          // Rising carbonation fizz bubbles
           const floatOffset = ((elapsed * 16 + i * 7) % 14) - 7;
-          ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
-          ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.88)';
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.42)';
           ctx.lineWidth = 1.2;
           const bx = pt.x + (r3 - 0.5) * pt.radius * 1.15;
           const by = pt.y - floatOffset * 0.45;
           ctx.beginPath();
-          ctx.arc(bx, by, (isCompact ? 1.7 : 2.4) + r2 * 1.4, 0, Math.PI * 2);
+          ctx.arc(bx, by, (isCompact ? 1.7 : 2.5) + r2 * 1.4, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         } else if (drinkId === 'chia_shake') {
-          // Contrasting black & pale green chia specks
           ctx.fillStyle = r2 > 0.45 ? '#1c1917' : '#d9f99d';
           ctx.beginPath();
-          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.15, pt.y + (r1 - 0.5) * 8, isCompact ? 1.3 : 1.9, 0, Math.PI * 2);
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.15, pt.y + (r1 - 0.5) * 8, isCompact ? 1.4 : 2.0, 0, Math.PI * 2);
           ctx.fill();
         } else if (drinkId === 'cheddar_malt') {
-          // Diagonal golden custard velour ribbons
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.46)';
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.5)';
           ctx.beginPath();
           ctx.ellipse(
             pt.x + (r2 - 0.5) * pt.radius * 0.45,
@@ -421,14 +576,13 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
           );
           ctx.fill();
         } else if (drinkId === 'chili_cooler') {
-          // Suspended spicy pepper seeds
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
           ctx.beginPath();
           ctx.ellipse(
             pt.x + (r3 - 0.5) * pt.radius * 1.05,
             pt.y + (r1 - 0.5) * 8,
-            isCompact ? 1.5 : 2.2,
-            isCompact ? 1.0 : 1.4,
+            isCompact ? 1.6 : 2.3,
+            isCompact ? 1.1 : 1.5,
             r2 * 3,
             0,
             Math.PI * 2
@@ -437,71 +591,47 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
         }
       }
 
-      // 3. STARTER FLAKES, KERNELS & EMBEDDED BITS
+      // 3. DETAILED 3D-SHADED INTERIOR EMBEDDED INGREDIENTS
       for (let i = 1; i < nodes.length - 1; i++) {
         const pt = nodes[i];
         const r1 = seededRand(i * 29 + 3);
         const r2 = seededRand(i * 43 + 13);
         const r3 = seededRand(i * 67 + 23);
-        const fx = pt.x + (r1 - 0.5) * pt.radius * 1.25;
+        const fx = pt.x + (r1 - 0.5) * pt.radius * 1.15;
         const fy = pt.y + (r2 - 0.5) * 8;
-        const sScale = isCompact ? 0.72 : 1.08;
+        const sScale = isCompact ? 0.78 : 1.18;
 
         if (sideId === 'corn_cup') {
-          ctx.fillStyle = '#facc15';
-          ctx.strokeStyle = '#a16207';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.ellipse(fx, fy, 3.6 * sScale, 2.7 * sScale, r1 * 2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#fef9c3';
-          ctx.beginPath();
-          ctx.arc(fx - 0.9 * sScale, fy - 0.7 * sScale, 1.0 * sScale, 0, Math.PI * 2);
-          ctx.fill();
+          drawCornKernel(fx, fy, r1 * 2, sScale);
+          if (i % 4 === 1) drawChiliSkin(pt.x - pt.radius * 0.32, fy + 2, (r3 - 0.5) * 2.2, sScale * 0.85, true);
+          if (i % 4 === 3) drawMacaroniLoop(pt.x + pt.radius * 0.28, fy - 1, r2 * 3, sScale * 0.85);
         } else if (sideId === 'chili_crisps') {
-          ctx.save();
-          ctx.translate(fx, fy);
-          ctx.rotate((r3 - 0.5) * 2.4);
-          ctx.fillStyle = r1 > 0.45 ? '#ef4444' : '#dc2626';
-          ctx.strokeStyle = '#7f1d1d';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(-5.5 * sScale, -1.6 * sScale);
-          ctx.quadraticCurveTo(0, -5 * sScale, 6 * sScale, -1 * sScale);
-          ctx.quadraticCurveTo(1 * sScale, 3.2 * sScale, -5.5 * sScale, -1.6 * sScale);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
+          drawChiliSkin(fx, fy, (r3 - 0.5) * 2.4, sScale, r1 > 0.45);
+          if (i % 4 === 2) drawCornKernel(pt.x - pt.radius * 0.28, fy + 2, r2 * 2, sScale * 0.88);
+          if (i % 4 === 0) drawMacaroniLoop(pt.x + pt.radius * 0.25, fy - 1, r1 * 3, sScale * 0.85);
         } else if (sideId === 'mac_cup') {
-          ctx.save();
-          ctx.translate(fx, fy);
-          ctx.rotate(r3 * 3);
-          ctx.strokeStyle = '#fef08a';
-          ctx.lineWidth = 3.5 * sScale;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.arc(0, 0, 4.2 * sScale, 0.2, Math.PI * 0.98);
-          ctx.stroke();
-          ctx.strokeStyle = '#a16207';
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.arc(0, 0, 5.6 * sScale, 0.2, Math.PI * 0.98);
-          ctx.stroke();
-          ctx.restore();
+          drawMacaroniLoop(fx, fy, r3 * 3, sScale);
+          if (i % 4 === 1) drawCornKernel(pt.x - pt.radius * 0.26, fy + 2, r1 * 2, sScale * 0.88);
+          if (i % 4 === 3) drawChiliSkin(pt.x + pt.radius * 0.28, fy - 2, (r2 - 0.5) * 2.2, sScale * 0.85, false);
         } else if (sideId === 'oat_seeds') {
           ctx.save();
           ctx.translate(fx, fy);
           ctx.rotate((r3 - 0.5) * 2);
-          ctx.fillStyle = r1 > 0.4 ? '#fde68a' : '#84cc16';
-          ctx.strokeStyle = '#65a30d';
+          ctx.fillStyle = r1 > 0.35 ? '#fde68a' : '#bef264';
+          ctx.strokeStyle = '#78350f';
           ctx.lineWidth = 0.85;
           ctx.beginPath();
-          ctx.ellipse(0, 0, 4.2 * sScale, 1.9 * sScale, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, 4.4 * sScale, 2.0 * sScale, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+          ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(-2.6 * sScale, 0);
+          ctx.lineTo(2.6 * sScale, 0);
+          ctx.stroke();
           ctx.restore();
+          if (i % 4 === 2) drawCornKernel(pt.x - pt.radius * 0.3, fy + 2, r1 * 2, sScale * 0.82);
         } else if (sideId === 'crumble_tots') {
           ctx.save();
           ctx.translate(fx, fy);
@@ -509,63 +639,145 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
           if (r2 > 0.4) {
             ctx.fillStyle = '#fbbf24';
             ctx.strokeStyle = '#92400e';
-            ctx.lineWidth = 0.9;
-            ctx.fillRect(-3 * sScale, -2.4 * sScale, 6 * sScale, 4.8 * sScale);
-            ctx.strokeRect(-3 * sScale, -2.4 * sScale, 6 * sScale, 4.8 * sScale);
+            ctx.lineWidth = 0.95;
+            ctx.fillRect(-3.1 * sScale, -2.5 * sScale, 6.2 * sScale, 5.0 * sScale);
+            ctx.strokeRect(-3.1 * sScale, -2.5 * sScale, 6.2 * sScale, 5.0 * sScale);
           } else {
             ctx.fillStyle = '#7f1d1d';
             ctx.beginPath();
-            ctx.arc(0, 0, 2.5 * sScale, 0, Math.PI * 2);
+            ctx.arc(0, 0, 2.6 * sScale, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
+          if (i % 4 === 1) drawChiliSkin(pt.x + pt.radius * 0.25, fy + 2, (r3 - 0.5) * 2.2, sScale * 0.82, true);
+        }
+
+        if (i % 3 === 0) {
+          const sx = pt.x - (r1 - 0.5) * pt.radius * 0.9;
+          const sy = pt.y + (r3 - 0.5) * 7;
+          ctx.fillStyle = r2 > 0.5 ? '#fde68a' : '#292524';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 1.8 * sScale, 1.0 * sScale, r2 * 3, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
-      // Glossy left specular highlight ribbon modulated by Drink
+      // Dual-layer Wet Specular Sheen Ribbon + Glossy Moisture Glints
       ctx.strokeStyle =
         drinkId === 'triple_espresso'
-          ? 'rgba(253, 230, 138, 0.72)'
+          ? 'rgba(253, 230, 138, 0.62)'
           : drinkId === 'chia_shake'
-          ? 'rgba(217, 249, 157, 0.55)'
+          ? 'rgba(217, 249, 157, 0.46)'
           : drinkId === 'chili_cooler'
-          ? 'rgba(254, 202, 202, 0.5)'
-          : 'rgba(255, 255, 255, 0.44)';
-      ctx.lineWidth = drinkId === 'triple_espresso' ? (isCompact ? 3.8 : 5.5) : isCompact ? 2.6 : 4;
+          ? 'rgba(254, 202, 202, 0.46)'
+          : 'rgba(255, 255, 255, 0.48)';
+      ctx.lineWidth = drinkId === 'triple_espresso' ? (isCompact ? 4.4 : 6.6) : isCompact ? 3.2 : 5.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
       for (let i = 0; i < nodes.length; i++) {
         const pt = nodes[i];
-        const hx = pt.x - pt.radius * 0.44;
+        const hx = pt.x - pt.radius * 0.43;
         if (i === 0) ctx.moveTo(hx, pt.y);
         else ctx.lineTo(hx, pt.y);
+      }
+      ctx.stroke();
+
+      // Crisp inner wet catchlight filament
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = isCompact ? 1.2 : 2.1;
+      ctx.beginPath();
+      for (let i = 1; i < nodes.length - 1; i++) {
+        const pt = nodes[i];
+        const hx = pt.x - pt.radius * 0.48;
+        if (i === 1) ctx.moveTo(hx, pt.y);
+        else if (i % 3 !== 0) ctx.lineTo(hx, pt.y);
+        else ctx.moveTo(hx, pt.y);
       }
       ctx.stroke();
 
       ctx.restore();
 
       // Crisp exterior ink outline
-      ctx.strokeStyle = colors[2];
-      ctx.lineWidth = isCompact ? 2.5 : 3.4;
+      ctx.strokeStyle = '#2b211c';
+      ctx.lineWidth = isCompact ? 2.4 : 3.2;
       ctx.lineJoin = 'round';
       buildPath();
       ctx.stroke();
 
-      // Rising heat wisps for chili_cooler / ghost_burrito
-      if ((drinkId === 'chili_cooler' || mainId === 'ghost_burrito') && !isCompact) {
+      // Protruding Surface Ingredients Sticking Out Along Outer Edges (Hero view)
+      if (!isCompact) {
+        const scOut = 1.12;
+        const rimIndices = [2, 4, 6, 8, 10, 12];
+        for (let rIdx = 0; rIdx < rimIndices.length; rIdx++) {
+          const ni = Math.min(nodes.length - 2, rimIndices[rIdx]);
+          const onLeft = rIdx % 2 === 0;
+          const anchor = onLeft ? leftPts[ni] : rightPts[ni];
+          const px = anchor.x + (onLeft ? -1.5 : 1.5);
+          const py = anchor.y;
+
+          // Little dark pocket crease where the chunk pokes out of the poop's skin
+          ctx.fillStyle = 'rgba(43, 33, 28, 0.42)';
+          ctx.beginPath();
+          ctx.ellipse(anchor.x, py, 3.2, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (rIdx % 3 === 0) {
+            drawCornKernel(px, py, onLeft ? -0.35 : 0.35, scOut);
+          } else if (rIdx % 3 === 1) {
+            drawChiliSkin(px, py, onLeft ? -0.6 : 0.6, scOut, rIdx % 2 === 0);
+          } else {
+            drawMacaroniLoop(px, py, onLeft ? 1.1 : -1.1, scOut);
+          }
+        }
+      }
+
+      // Soft Viscous Drips hanging from lower lobes & tip
+      const dripNodes = isCompact ? [nodes.length - 1] : [Math.floor(nodes.length * 0.65), Math.floor(nodes.length * 0.8), nodes.length - 1];
+      for (let d = 0; d < dripNodes.length; d++) {
+        const dn = nodes[dripNodes[d]];
+        if (!dn) continue;
+        const dripCycle = (elapsed * 0.55 + d * 0.45) % 1;
+        const dripLen = (isCompact ? 5 : 8) + dripCycle * (isCompact ? 4 : 6);
+        const dx =
+          d === dripNodes.length - 1
+            ? dn.x + 2
+            : d === 0
+            ? dn.x - dn.radius * 0.55
+            : dn.x + dn.radius * 0.58;
+        const dy = dn.y + (d === dripNodes.length - 1 ? dn.radius * 0.92 : 4);
+        ctx.fillStyle = colors[1];
+        ctx.strokeStyle = '#2b211c';
+        ctx.lineWidth = isCompact ? 1.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(dx - 3, dy);
+        ctx.quadraticCurveTo(dx - 3.5, dy + dripLen * 0.6, dx, dy + dripLen);
+        ctx.quadraticCurveTo(dx + 3.5, dy + dripLen * 0.6, dx + 3, dy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        ctx.beginPath();
+        ctx.arc(dx - 0.8, dy + dripLen * 0.62, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gentle Warm Steam Curls (stronger & spiced on chili_cooler / ghost_burrito)
+      if (!isCompact) {
+        const isSpicy = drinkId === 'chili_cooler' || mainId === 'ghost_burrito';
+        const wispCount = isSpicy ? 4 : 3;
         ctx.save();
-        ctx.strokeStyle = drinkId === 'chili_cooler' ? 'rgba(249, 115, 22, 0.78)' : 'rgba(239, 68, 68, 0.55)';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = isSpicy ? 'rgba(225, 92, 66, 0.7)' : 'rgba(255, 250, 240, 0.68)';
+        ctx.lineWidth = isSpicy ? 2.1 : 1.8;
         ctx.lineCap = 'round';
-        for (let w = 0; w < 4; w++) {
-          const idx = Math.min(nodes.length - 1, Math.floor(((w + 1) * nodes.length) / 5));
+        for (let w = 0; w < wispCount; w++) {
+          const idx = Math.min(nodes.length - 1, Math.floor(((w + 1) * nodes.length) / (wispCount + 1)));
           const n = nodes[idx];
           const side = w % 2 === 0 ? -1 : 1;
-          const wx = n.x + side * (n.radius + 9);
-          const wy = n.y - ((elapsed * 22 + w * 11) % 20);
+          const wx = n.x + side * (n.radius + 11);
+          const wy = n.y - ((elapsed * 20 + w * 11) % 22);
           ctx.beginPath();
-          ctx.moveTo(wx, wy + 10);
-          ctx.quadraticCurveTo(wx + side * 6, wy + 4, wx, wy - 5);
+          ctx.moveTo(wx, wy + 11);
+          ctx.quadraticCurveTo(wx + side * 6, wy + 4, wx, wy - 6);
           ctx.stroke();
         }
         ctx.restore();
@@ -573,8 +785,8 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
 
       // Subtle interactive label on hero hover
       if (!isCompact && hovering) {
-        ctx.fillStyle = 'rgba(243, 237, 226, 0.65)';
-        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(43, 33, 28, 0.72)';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
         ctx.fillText('Click to test elasticity', width - 12, height - 10);
       }
