@@ -2757,6 +2757,8 @@ function drawAsscheeksAndPorcelainSeat(
   const hasWrinkles = playerSkinId === 'ol_nancy' || playerSkinId === 'bubba_joe';
   const hasCheekHair = playerSkinId === 'big_pete';
   const hasCheekFlab = playerSkinId === 'tina_mae';
+  const hasRainbowUndies = playerSkinId === 'pride_percy';
+  const hasWartsAndStain = playerSkinId === 'norman_nomad';
 
   const skinTop = isBrownSkin
     ? normT < 0.5
@@ -2766,6 +2768,10 @@ function drawAsscheeksAndPorcelainSeat(
     ? normT < 0.5
       ? mixHex('#fdf5ec', '#fae5d8', normT * 2)
       : mixHex('#fae5d8', '#fad2d6', (normT - 0.5) * 2)
+    : hasWartsAndStain
+    ? normT < 0.5
+      ? mixHex('#f5e0ce', '#f2cfba', normT * 2)
+      : mixHex('#f2cfba', '#efc0c2', (normT - 0.5) * 2)
     : normT < 0.5
     ? mixHex('#fff1e5', '#fce3d4', normT * 2)
     : mixHex('#fce3d4', '#fad0d4', (normT - 0.5) * 2);
@@ -2776,6 +2782,12 @@ function drawAsscheeksAndPorcelainSeat(
       : normT < 0.78
       ? mixHex('#b36b50', '#b45a54', (normT - 0.45) / 0.33)
       : mixHex('#b45a54', '#a6454b', (normT - 0.78) / 0.22)
+    : hasWartsAndStain
+    ? normT < 0.45
+      ? mixHex('#e2b89a', '#dfab8e', normT / 0.45)
+      : normT < 0.78
+      ? mixHex('#dfab8e', '#e19c9d', (normT - 0.45) / 0.33)
+      : mixHex('#e19c9d', '#d97e89', (normT - 0.78) / 0.22)
     : isSeniorWhite
     ? normT < 0.45
       ? mixHex('#f1d4be', '#ecc4b0', normT / 0.45)
@@ -3084,6 +3096,126 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.restore();
     }
 
+    // SKIN VARIANT 5: Norman the Nomad — Shit Stain Smears + Raised Warts on Cheeks
+    if (hasWartsAndStain) {
+      ctx.save();
+
+      // Dried fecal smear on lower-inner cheek (prominent main smear on right cheek, smudge on left)
+      const stainX = cx + side * 6;
+      const stainY = buttCY + 1 + bounce * 0.3;
+
+      if (side === 1) {
+        // Soft brownish-umber stain halo
+        ctx.fillStyle = 'rgba(116, 72, 38, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(stainX + 4, stainY - 2, 23, 13, 0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main crusty dried shit stain smear
+        ctx.fillStyle = 'rgba(92, 52, 22, 0.76)';
+        ctx.beginPath();
+        ctx.moveTo(stainX - 14, stainY - 8);
+        ctx.bezierCurveTo(stainX - 2, stainY - 17, stainX + 18, stainY - 12, stainX + 22, stainY - 1);
+        ctx.bezierCurveTo(stainX + 24, stainY + 9, stainX + 10, stainY + 14, stainX - 4, stainY + 10);
+        ctx.bezierCurveTo(stainX - 14, stainY + 7, stainX - 18, stainY - 2, stainX - 14, stainY - 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Darker crusted smudge streaks + dried splatter flecks
+        ctx.strokeStyle = 'rgba(72, 39, 16, 0.72)';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(stainX - 8, stainY - 3);
+        ctx.quadraticCurveTo(stainX + 4, stainY - 7, stainX + 15, stainY + 1);
+        ctx.moveTo(stainX - 3, stainY + 5);
+        ctx.quadraticCurveTo(stainX + 7, stainY + 7, stainX + 16, stainY + 3);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(92, 52, 22, 0.78)';
+        [
+          [stainX + 25, stainY - 7, 2.3],
+          [stainX + 29, stainY + 1, 1.5],
+          [stainX + 9, stainY - 17, 1.8]
+        ].forEach(([fx, fy, fr]) => {
+          ctx.beginPath();
+          ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else {
+        // Complementary lower-inner smudge & flecks on left cheek
+        ctx.fillStyle = 'rgba(104, 60, 28, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(stainX + 4, stainY + 4, 13, 7.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(72, 39, 16, 0.64)';
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(stainX + 11, stainY + 2);
+        ctx.quadraticCurveTo(stainX + 2, stainY + 7, stainX - 6, stainY + 4);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(96, 55, 24, 0.72)';
+        ctx.beginPath();
+        ctx.arc(stainX - 12, stainY + 2, 1.9, 0, Math.PI * 2);
+        ctx.arc(stainX - 8, stainY - 6, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Raised bumpy warts scattered asymmetrically across both cheeks
+      const wartSpecs: Array<[number, number, number]> =
+        side === -1
+          ? [
+              [-14, -30, 4.4],
+              [-5, -24, 2.8],
+              [-28, -8, 4.0],
+              [6, -12, 3.1],
+              [-12, 10, 3.5]
+            ]
+          : [
+              [16, -32, 4.3],
+              [7, -26, 2.7],
+              [28, -14, 3.8],
+              [-8, -36, 3.0],
+              [24, 10, 3.4]
+            ];
+
+      wartSpecs.forEach(([ox, oy, wr]) => {
+        const wx = cx + ox + bounce * 0.35;
+        const wy = buttCY + oy + bounce * 0.25;
+
+        // Drop shadow under wart
+        ctx.fillStyle = 'rgba(76, 42, 22, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(wx + 0.8, wy + 1.5, wr * 1.12, wr * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bumpy wart dome
+        ctx.fillStyle = '#b38268';
+        ctx.strokeStyle = '#5c3b2a';
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, wr, wr * 0.88, side * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rough wart highlight + dark pore dot
+        ctx.fillStyle = 'rgba(238, 210, 188, 0.74)';
+        ctx.beginPath();
+        ctx.arc(wx - wr * 0.28, wy - wr * 0.24, wr * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(94, 58, 38, 0.68)';
+        ctx.beginPath();
+        ctx.arc(wx + wr * 0.24, wy + wr * 0.16, wr * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
     // Lower-Back Dimple of Venus
     ctx.strokeStyle = isBrownSkin
       ? 'rgba(58, 28, 16, 0.36)'
@@ -3165,6 +3297,246 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.moveTo(buttCX, buttCY - 74);
   ctx.lineTo(buttCX, buttCY - 46);
   ctx.stroke();
+
+  // Pride Month Percy: Cheek-Wrapping Rainbow Briefs (Parted at Center for Clear Gameplay) + Swaying Detailed Condom
+  if (hasRainbowUndies) {
+    const bandShift = cheekSpreadShift * 0.35;
+    const leftWaistX = buttCX - 55 - bandShift;
+    const rightWaistX = buttCX + 55 + bandShift;
+    const leftOuterX = buttCX - 87 - cheekSpreadShift * 0.88 - leftSlapBounce * 0.85;
+    const rightOuterX = buttCX + 87 + cheekSpreadShift * 0.88 + rightSlapBounce * 0.85;
+    const centerWindowX = cleftGap + 18;
+    const rainbowStripes = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#818cf8', '#d946ef'];
+    const bandTopY = buttCY - 83;
+    const briefsBotY = buttCY + 8;
+
+    const tracePartedBriefsPath = () => {
+      ctx.beginPath();
+      // Top waistband
+      ctx.moveTo(leftWaistX, bandTopY);
+      ctx.quadraticCurveTo(buttCX, bandTopY + 7, rightWaistX, bandTopY);
+      // Right outer hip & cheek wrap
+      ctx.bezierCurveTo(
+        rightWaistX + 18,
+        bandTopY + 22,
+        rightOuterX + 5,
+        buttCY - 32,
+        rightOuterX - 4,
+        buttCY - 6
+      );
+      // Right cheek lower leg-opening sweep up toward center arch
+      ctx.bezierCurveTo(
+        rightOuterX - 18,
+        briefsBotY + 3,
+        buttCX + centerWindowX + 22,
+        briefsBotY - 1,
+        buttCX + centerWindowX,
+        buttCY - 22
+      );
+      // Smooth parted U-arch cleanly clearing the emergence center
+      ctx.quadraticCurveTo(buttCX, buttCY - 40, buttCX - centerWindowX, buttCY - 22);
+      // Left cheek lower leg-opening sweep out to left hip
+      ctx.bezierCurveTo(
+        buttCX - centerWindowX - 22,
+        briefsBotY - 1,
+        leftOuterX + 18,
+        briefsBotY + 3,
+        leftOuterX + 4,
+        buttCY - 6
+      );
+      // Left outer cheek & hip back up to waist
+      ctx.bezierCurveTo(
+        leftOuterX - 5,
+        buttCY - 32,
+        leftWaistX - 18,
+        bandTopY + 22,
+        leftWaistX,
+        bandTopY
+      );
+      ctx.closePath();
+    };
+
+    ctx.save();
+
+    // Subtle skin compression shadow beneath the leg openings
+    ctx.strokeStyle = 'rgba(138, 76, 58, 0.32)';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(leftOuterX + 5, buttCY - 3);
+    ctx.bezierCurveTo(
+      leftOuterX + 20,
+      briefsBotY + 5,
+      buttCX - centerWindowX - 20,
+      briefsBotY + 1,
+      buttCX - centerWindowX,
+      buttCY - 20
+    );
+    ctx.moveTo(rightOuterX - 5, buttCY - 3);
+    ctx.bezierCurveTo(
+      rightOuterX - 20,
+      briefsBotY + 5,
+      buttCX + centerWindowX + 20,
+      briefsBotY + 1,
+      buttCX + centerWindowX,
+      buttCY - 20
+    );
+    ctx.stroke();
+
+    // Clip to cheek-hugging briefs and paint curved 7-band rainbow stripes + elastic waistband
+    ctx.save();
+    tracePartedBriefsPath();
+    ctx.clip();
+
+    const stripeSpan = (briefsBotY - bandTopY + 16) / rainbowStripes.length;
+    rainbowStripes.forEach((col, i) => {
+      const y0 = bandTopY + i * stripeSpan;
+      const y1 = y0 + stripeSpan + 1.5;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(leftOuterX - 14, y0);
+      ctx.quadraticCurveTo(buttCX, y0 + 10, rightOuterX + 14, y0);
+      ctx.lineTo(rightOuterX + 14, y1);
+      ctx.quadraticCurveTo(buttCX, y1 + 10, leftOuterX - 14, y1);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Dark athletic waistband across top rim
+    ctx.fillStyle = 'rgba(43, 33, 28, 0.88)';
+    ctx.beginPath();
+    ctx.moveTo(leftWaistX - 8, bandTopY - 2);
+    ctx.quadraticCurveTo(buttCX, bandTopY + 5, rightWaistX + 8, bandTopY - 2);
+    ctx.lineTo(rightWaistX + 12, bandTopY + 12);
+    ctx.quadraticCurveTo(buttCX, bandTopY + 19, leftWaistX - 12, bandTopY + 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft 3D cylindrical cheek shading across the fabric
+    const fabricShade = ctx.createLinearGradient(leftOuterX, buttCY - 40, rightOuterX, buttCY - 40);
+    fabricShade.addColorStop(0, 'rgba(48, 22, 30, 0.28)');
+    fabricShade.addColorStop(0.2, 'rgba(255, 255, 255, 0.14)');
+    fabricShade.addColorStop(0.5, 'rgba(48, 22, 30, 0.12)');
+    fabricShade.addColorStop(0.8, 'rgba(255, 255, 255, 0.14)');
+    fabricShade.addColorStop(1, 'rgba(48, 22, 30, 0.28)');
+    ctx.fillStyle = fabricShade;
+    ctx.fillRect(leftOuterX - 16, bandTopY - 6, rightOuterX - leftOuterX + 32, briefsBotY - bandTopY + 26);
+
+    ctx.restore();
+
+    // Crisp outer garment contour + stitched waistband trim
+    ctx.strokeStyle = '#3b231d';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    tracePartedBriefsPath();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(leftWaistX + 1, bandTopY + 5);
+    ctx.quadraticCurveTo(buttCX, bandTopY + 12, rightWaistX - 1, bandTopY + 5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Prominent dangling condom tucked into the right waistband over the rainbow briefs
+    const swayAngle = -0.11 + Math.sin(perfNow * 0.0045) * 0.065 + rightSlapBounce * 0.035;
+    ctx.translate(rightWaistX + 4, bandTopY + 10);
+    ctx.rotate(swayAngle);
+
+    // Tucked gold-foil wrapper corner peeking above waistband
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#5a463a';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-6.5, -10.5);
+    ctx.lineTo(5.5, -12);
+    ctx.lineTo(7, -1.5);
+    ctx.lineTo(-5.5, -0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Thick rolled latex cuff tucked at waistband
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#452923';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 8.8, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Translucent wavy pastel latex sheath
+    ctx.fillStyle = 'rgba(255, 250, 236, 0.86)';
+    ctx.beginPath();
+    ctx.moveTo(-6.4, 3.2);
+    ctx.bezierCurveTo(-7.6, 17, -6.4, 31, -6.9, 44);
+    ctx.bezierCurveTo(-7.2, 53, -4.8, 59.5, -2.5, 62.5);
+    ctx.bezierCurveTo(-2.2, 66, -1.1, 67.6, 0, 67.8);
+    ctx.bezierCurveTo(1.1, 67.6, 2.2, 66, 2.5, 62.5);
+    ctx.bezierCurveTo(4.8, 59.5, 7.2, 53, 6.9, 44);
+    ctx.bezierCurveTo(6.4, 31, 7.6, 17, 6.4, 3.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle latex rib rings
+    ctx.strokeStyle = 'rgba(120, 92, 74, 0.34)';
+    ctx.lineWidth = 1.1;
+    [18, 34, 49].forEach((ry) => {
+      ctx.beginPath();
+      ctx.moveTo(-5.5, ry);
+      ctx.quadraticCurveTo(0, ry + 2.5, 5.5, ry);
+      ctx.stroke();
+    });
+
+    // Distinct bulbous reservoir tip
+    ctx.fillStyle = '#fffdf5';
+    ctx.strokeStyle = '#452923';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(0, 64.6, 2.4, 3.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bright specular gloss streak
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2.9, 9);
+    ctx.bezierCurveTo(-3.2, 24, -2.6, 40, -2.9, 54);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Norman the Nomad: Subtle drifting yeasty stink wisps near outer hips
+  if (hasWartsAndStain) {
+    const wispPhase = perfNow * 0.0022;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(154, 163, 72, 0.44)';
+    ctx.lineWidth = 2.0;
+    ctx.lineCap = 'round';
+    [-1, 1].forEach((side, idx) => {
+      const baseX = buttCX + side * (94 + cheekSpreadShift * 0.85);
+      const baseY = buttCY - 12 - idx * 8;
+      const swayA = Math.sin(wispPhase + idx * 2.1) * 5;
+      const swayB = Math.cos(wispPhase * 1.3 + idx) * 6;
+      ctx.beginPath();
+      ctx.moveTo(baseX, baseY);
+      ctx.bezierCurveTo(
+        baseX + side * (6 + swayA),
+        baseY - 16,
+        baseX + side * (-4 + swayB),
+        baseY - 30,
+        baseX + side * (5 + swayA * 0.6),
+        baseY - 46
+      );
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
 
   // 5. Pulsing Effort Vein Marks
   if (tension > 52 && !isSevered) {

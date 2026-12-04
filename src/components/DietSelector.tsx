@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Lock, RefreshCw, Sparkles, Utensils } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Lock, Map as MapIcon, RefreshCw, Sparkles, Utensils } from 'lucide-react';
 import {
   Competitor,
   ComposedMealProfile,
@@ -30,6 +30,7 @@ interface DietSelectorProps {
   mealProfile: ComposedMealProfile;
   onUpdateSelection: (next: MealSelection) => void;
   onConfirm: () => void;
+  onOpenFoodCourtMap?: () => void;
   onBack: () => void;
   backLabel?: string;
   isMidRound?: boolean;
@@ -182,6 +183,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   mealProfile,
   onUpdateSelection,
   onConfirm,
+  onOpenFoodCourtMap,
   onBack,
   backLabel,
   isMidRound = false,
@@ -924,16 +926,29 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             )}
           </div>
 
-          {/* Primary Action CTA */}
-          <button
-            type="button"
-            disabled={Boolean(eatingState)}
-            onClick={handleBottomCta}
-            className="plaque-btn-coral w-full min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-all"
-          >
-            <span>{primaryActionLabel}</span>
-            <ArrowRight className="w-5 h-5" />
-          </button>
+          {/* Primary Action CTA + Food Court Map Route Shortcut */}
+          <div className="flex items-stretch gap-2.5">
+            {activeStep === 'skin' && !isMidRound && onOpenFoodCourtMap && (
+              <button
+                type="button"
+                disabled={Boolean(eatingState)}
+                onClick={onOpenFoodCourtMap}
+                className="plaque-btn min-h-[54px] px-4 rounded-2xl text-[#1f3b2c] bg-[#deefe9] hover:bg-[#d1e7df] border-2 border-[#4d7560] font-display font-bold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <MapIcon className="w-4 h-4" />
+                <span>Food Court Map</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={Boolean(eatingState)}
+              onClick={handleBottomCta}
+              className="plaque-btn-coral flex-1 min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-all"
+            >
+              <span>{primaryActionLabel}</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
         </section>
       </div>
 
@@ -1057,16 +1072,30 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           {/* Live Build Breakdown Card */}
           {renderBuildSummaryCard(true)}
 
-          {/* Primary Coral Action CTA */}
-          <button
-            type="button"
-            disabled={Boolean(eatingState)}
-            onClick={handleBottomCta}
-            className="plaque-btn-coral w-full min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-all"
-          >
-            <span>{primaryActionLabel}</span>
-            <ArrowRight className="w-5 h-5" />
-          </button>
+          {/* Primary Coral Action CTA + Optional Food Court Map Shortcut */}
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={Boolean(eatingState)}
+              onClick={handleBottomCta}
+              className="plaque-btn-coral w-full min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-all"
+            >
+              <span>{primaryActionLabel}</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
+
+            {activeStep === 'skin' && !isMidRound && onOpenFoodCourtMap && (
+              <button
+                type="button"
+                disabled={Boolean(eatingState)}
+                onClick={onOpenFoodCourtMap}
+                className="w-full min-h-[46px] px-4 rounded-2xl text-[#1f3b2c] bg-[#deefe9] hover:bg-[#d1e7df] border-2 border-[#4d7560] font-display font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <MapIcon className="w-4 h-4" />
+                <span>Pick Toilet Stop on Food Court Map</span>
+              </button>
+            )}
+          </div>
         </section>
       </div>
     </div>

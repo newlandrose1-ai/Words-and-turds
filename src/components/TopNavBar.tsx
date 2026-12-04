@@ -18,7 +18,7 @@ interface TopNavBarProps {
 
 const PAGE_LABELS: Partial<Record<GameState, string>> = {
   TITLE_MENU: 'Main Menu',
-  TOURNAMENT_LADDER: 'Circuit Map',
+  TOURNAMENT_LADDER: 'Food Court Map',
   SELECT_DIET: 'Meal & Skin',
   PLAYING: 'In Stall',
   ROUND_SUMMARY: 'Results',

@@ -30,6 +30,9 @@ export interface Competitor {
   stallNumber: number;
   personality: 'steady' | 'greedy' | 'reckless' | 'perfectionist';
   styleTag?: string;
+  mealSelection: MealSelection;
+  poopBuildName: string;
+  poopTraitBrief: string;
   targetLength: number; // in cm
   pushSpeed: number; // cm per sec
   tensileLimit: number; // max cm before snap
@@ -45,16 +48,27 @@ export interface Competitor {
 
 export interface LadderNode {
   id: string;
-  tier: number; // 0 (Opening) -> 1 (Semifinal) -> 2 (Eliminator) -> 3 (Grand Boss)
-  col: number; // 0..2 horizontal positioning inside tier
+  tier: number; // 0 (Entrance Strip) -> 1 (Midtown Kitchens) -> 2 (North Market) -> 3 (Crown Atrium)
+  col: number; // 0..3 horizontal ordering inside tier
+  mapPos: { x: number; y: number }; // percentage coordinates on Food Court Directory map
   competitorId: string;
-  arenaName: string;
+  arenaName: string; // Food Court Stall / Kitchen
+  toiletStopName: string; // Specific Toilet Stop Level Title
+  shortStopLabel: string; // Compact pin label for mobile/map markers
+  district: string; // Food Court Wing
+  tintHex: string; // Pastel zone accent
   waterDepthCm: number;
   nextIds: string[];
   isBoss?: boolean;
 }
 
-export type PlayerSkinId = 'big_pete' | 'ol_nancy' | 'bubba_joe' | 'tina_mae';
+export type PlayerSkinId =
+  | 'big_pete'
+  | 'ol_nancy'
+  | 'bubba_joe'
+  | 'tina_mae'
+  | 'pride_percy'
+  | 'norman_nomad';
 
 export interface PlayerSkin {
   id: PlayerSkinId;

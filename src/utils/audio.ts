@@ -9,6 +9,8 @@ export interface AudioEffectVisualizerSnapshot {
   fartBands: Float32Array;
 }
 
+export type AmbienceContext = 'mall' | 'foodcourt' | 'toilet';
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public enabled: boolean = true;
@@ -22,6 +24,18 @@ class SoundEngine {
   private fartAnalyser: AnalyserNode | null = null;
   private fartTimeData: Uint8Array<ArrayBuffer> | null = null;
   private fartFreqData: Uint8Array<ArrayBuffer> | null = null;
+
+  // Multi-layer Mall / Supermarket / Food Court / Public Toilet Ambience
+  private ambienceStarted: boolean = false;
+  private ambienceContext: AmbienceContext = 'mall';
+  private ambienceMaster: GainNode | null = null;
+  private mallBus: GainNode | null = null;
+  private toiletBus: GainNode | null = null;
+  private ambienceNodes: AudioNode[] = [];
+  private ambienceSources: Array<AudioBufferSourceNode | OscillatorNode> = [];
+  private ambienceTimer: number | null = null;
+  private lastFlushAmbienceAt: number = 0;
+  private lastEventKind: string = '';
 
   private readonly strainBandsOut = new Float32Array(16);
   private readonly fartBandsOut = new Float32Array(16);
@@ -63,7 +77,11 @@ class SoundEngine {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+      this.ctx.resume().then(() => {
+        if (this.enabled && !this.ambienceStarted) {
+          this.startAmbience();
+        }
+      }).catch(() => {});
     }
     if (this.ctx && !this.strainAnalyser) {
       const strain = this.setupAnalysisBus(this.ctx);
@@ -78,7 +96,56 @@ class SoundEngine {
       this.fartTimeData = fart.timeData;
       this.fartFreqData = fart.freqData;
     }
+    if (this.ctx && this.ctx.state === 'running' && !this.ambienceStarted) {
+      this.startAmbience();
+    }
     return this.ctx;
+  }
+
+  public setEnabled(next: boolean) {
+    this.enabled = next;
+    if (!next) {
+      this.stopAmbience();
+    } else {
+      this.unlockAndStartAmbience();
+    }
+  }
+
+  public unlockAndStartAmbience() {
+    if (!this.enabled) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(() => {
+        if (this.enabled && !this.ambienceStarted) {
+          this.startAmbience();
+        }
+      }).catch(() => {});
+    } else if (!this.ambienceStarted) {
+      this.startAmbience();
+    }
+  }
+
+  public setAmbienceContext(nextContext: AmbienceContext) {
+    this.ambienceContext = nextContext;
+    if (!this.ctx || !this.mallBus || !this.toiletBus || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const mallGain = nextContext === 'foodcourt' ? 1.15 : nextContext === 'toilet' ? 0.58 : 0.95;
+    const toiletGain = nextContext === 'toilet' ? 1.18 : nextContext === 'foodcourt' ? 0.55 : 0.85;
+    this.mallBus.gain.setTargetAtTime(mallGain, now, 0.45);
+    this.toiletBus.gain.setTargetAtTime(toiletGain, now, 0.45);
+  }
+
+  private duckAmbience(duckDurationSec: number = 0.42) {
+    if (!this.ctx || !this.ambienceMaster || !this.ambienceStarted || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    try {
+      this.ambienceMaster.gain.cancelScheduledValues(now);
+      this.ambienceMaster.gain.setTargetAtTime(0.042, now, 0.03);
+      this.ambienceMaster.gain.setTargetAtTime(0.095, now + duckDurationSec, 0.25);
+    } catch {
+      // ignore scheduling edge cases
+    }
   }
 
   // Tactile button click
@@ -970,6 +1037,7 @@ class SoundEngine {
   playChompBite(biteIndex: number = 0, crunchy: boolean = true) {
     const ctx = this.getContext();
     if (!ctx) return;
+    this.duckAmbience(0.45);
     const now = ctx.currentTime;
     const pitchBoost = 1 + biteIndex * 0.09;
 
@@ -1098,6 +1166,7 @@ class SoundEngine {
   playSlurpSip(sipIndex: number = 0, fizzy: boolean = true) {
     const ctx = this.getContext();
     if (!ctx) return;
+    this.duckAmbience(0.4);
     const now = ctx.currentTime;
     const pitchBoost = 1 + sipIndex * 0.12;
 
@@ -1217,6 +1286,7 @@ class SoundEngine {
   playMealSelect(category: 'side' | 'main' | 'drink', itemId: string) {
     const ctx = this.getContext();
     if (!ctx) return;
+    this.duckAmbience(0.28);
     const now = ctx.currentTime;
 
     // Tactile porcelain tray plop
@@ -1316,6 +1386,484 @@ class SoundEngine {
       pop.start(now + 0.015);
       pop.stop(now + 0.16);
     }
+  }
+
+  // ---- Subtle Procedural Mall / Supermarket / Food Court / Public Toilet Ambience ----
+
+  private connectWithPan(ctx: AudioContext, node: AudioNode, target: AudioNode, pan: number) {
+    if (typeof ctx.createStereoPanner === 'function') {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+      node.connect(panner);
+      panner.connect(target);
+    } else {
+      node.connect(target);
+    }
+  }
+
+  private createSoftNoiseBuffer(ctx: AudioContext, seconds: number, warmth: number = 0.92): AudioBuffer {
+    const length = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = last * warmth + white * (1 - warmth);
+      // Crossfade edges smoothly for seamless looping
+      const fadeSamples = Math.min(2048, Math.floor(length * 0.06));
+      let env = 1;
+      if (i < fadeSamples) env = i / fadeSamples;
+      else if (i > length - fadeSamples) env = (length - i) / fadeSamples;
+      data[i] = last * env * 2.4;
+    }
+    return buf;
+  }
+
+  public startAmbience() {
+    if (!this.enabled || !this.ctx || this.ambienceStarted) return;
+    const ctx = this.ctx;
+    if (ctx.state !== 'running') return;
+
+    this.ambienceStarted = true;
+    const now = ctx.currentTime;
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.setTargetAtTime(0.095, now, 0.75);
+    master.connect(ctx.destination);
+    this.ambienceMaster = master;
+
+    const mallBus = ctx.createGain();
+    mallBus.gain.setValueAtTime(
+      this.ambienceContext === 'foodcourt' ? 1.15 : this.ambienceContext === 'toilet' ? 0.58 : 0.95,
+      now
+    );
+    mallBus.connect(master);
+    this.mallBus = mallBus;
+
+    const toiletBus = ctx.createGain();
+    toiletBus.gain.setValueAtTime(
+      this.ambienceContext === 'toilet' ? 1.18 : this.ambienceContext === 'foodcourt' ? 0.55 : 0.85,
+      now
+    );
+    toiletBus.connect(master);
+    this.toiletBus = toiletBus;
+
+    this.ambienceNodes = [master, mallBus, toiletBus];
+    this.ambienceSources = [];
+
+    // Layer 1: Distant shopping centre / food court concourse HVAC + crowd wash
+    const mallAir = ctx.createBufferSource();
+    mallAir.buffer = this.createSoftNoiseBuffer(ctx, 5.5, 0.955);
+    mallAir.loop = true;
+
+    const mallLP = ctx.createBiquadFilter();
+    mallLP.type = 'lowpass';
+    mallLP.frequency.setValueAtTime(760, now);
+
+    const mallWarmBP = ctx.createBiquadFilter();
+    mallWarmBP.type = 'peaking';
+    mallWarmBP.frequency.setValueAtTime(340, now);
+    mallWarmBP.gain.setValueAtTime(4.5, now);
+
+    const mallBedGain = ctx.createGain();
+    mallBedGain.gain.setValueAtTime(0.22, now);
+
+    mallAir.connect(mallLP);
+    mallLP.connect(mallWarmBP);
+    mallWarmBP.connect(mallBedGain);
+    mallBedGain.connect(mallBus);
+    mallAir.start(now);
+    this.ambienceSources.push(mallAir);
+
+    // Layer 2: Public toilet extractor vent air + subtle fluorescent tube hum
+    const ventNoise = ctx.createBufferSource();
+    ventNoise.buffer = this.createSoftNoiseBuffer(ctx, 4.2, 0.91);
+    ventNoise.loop = true;
+
+    const ventBP = ctx.createBiquadFilter();
+    ventBP.type = 'bandpass';
+    ventBP.frequency.setValueAtTime(210, now);
+    ventBP.Q.setValueAtTime(1.1, now);
+
+    const ventGain = ctx.createGain();
+    ventGain.gain.setValueAtTime(0.14, now);
+
+    ventNoise.connect(ventBP);
+    ventBP.connect(ventGain);
+    ventGain.connect(toiletBus);
+    ventNoise.start(now);
+    this.ambienceSources.push(ventNoise);
+
+    // Ultra-quiet fluorescent ceiling ballast hum (120Hz + soft 240Hz)
+    const hum1 = ctx.createOscillator();
+    const hum1Gain = ctx.createGain();
+    hum1.type = 'sine';
+    hum1.frequency.setValueAtTime(120, now);
+    hum1Gain.gain.setValueAtTime(0.022, now);
+    hum1.connect(hum1Gain);
+    hum1Gain.connect(toiletBus);
+    hum1.start(now);
+
+    const hum2 = ctx.createOscillator();
+    const hum2Gain = ctx.createGain();
+    hum2.type = 'sine';
+    hum2.frequency.setValueAtTime(240, now);
+    hum2Gain.gain.setValueAtTime(0.009, now);
+    hum2.connect(hum2Gain);
+    hum2Gain.connect(toiletBus);
+    hum2.start(now);
+    this.ambienceSources.push(hum1, hum2);
+
+    this.scheduleNextAmbientEvent(true);
+  }
+
+  public stopAmbience() {
+    this.ambienceStarted = false;
+    if (this.ambienceTimer !== null) {
+      window.clearTimeout(this.ambienceTimer);
+      this.ambienceTimer = null;
+    }
+
+    const ctx = this.ctx;
+    if (ctx && this.ambienceMaster) {
+      const now = ctx.currentTime;
+      try {
+        this.ambienceMaster.gain.cancelScheduledValues(now);
+        this.ambienceMaster.gain.setTargetAtTime(0.0001, now, 0.04);
+      } catch {
+        // ignore
+      }
+    }
+
+    const sources = this.ambienceSources;
+    const nodes = this.ambienceNodes;
+    this.ambienceSources = [];
+    this.ambienceNodes = [];
+    this.ambienceMaster = null;
+    this.mallBus = null;
+    this.toiletBus = null;
+
+    window.setTimeout(() => {
+      sources.forEach((src) => {
+        try {
+          src.stop();
+          src.disconnect();
+        } catch {
+          // ignore already stopped
+        }
+      });
+      nodes.forEach((n) => {
+        try {
+          n.disconnect();
+        } catch {
+          // ignore
+        }
+      });
+    }, 180);
+  }
+
+  private scheduleNextAmbientEvent(initial: boolean = false) {
+    if (this.ambienceTimer !== null) {
+      window.clearTimeout(this.ambienceTimer);
+      this.ambienceTimer = null;
+    }
+    if (!this.ambienceStarted || !this.enabled) return;
+
+    const delayMs = initial ? 900 + Math.random() * 900 : 2100 + Math.random() * 2500;
+    this.ambienceTimer = window.setTimeout(() => {
+      if (!this.ambienceStarted || !this.enabled) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        this.triggerRandomAmbientVignette();
+      }
+      this.scheduleNextAmbientEvent(false);
+    }, delayMs);
+  }
+
+  private triggerRandomAmbientVignette() {
+    if (!this.ctx || !this.mallBus || !this.toiletBus || this.ctx.state !== 'running') return;
+    const perfNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const canFlush = perfNow - this.lastFlushAmbienceAt > 11500;
+
+    // Weighted vignette pool tuned subtly per room context
+    const pool: string[] =
+      this.ambienceContext === 'toilet'
+        ? ['chatter', 'drip', 'drip', 'trolley', 'checkout', 'pa', ...(canFlush ? ['flush', 'flush'] : [])]
+        : this.ambienceContext === 'foodcourt'
+        ? ['chatter', 'chatter', 'trolley', 'trolley', 'checkout', 'checkout', 'pa', ...(canFlush ? ['flush'] : [])]
+        : ['chatter', 'chatter', 'trolley', 'checkout', 'checkout', 'drip', 'pa', ...(canFlush ? ['flush'] : [])];
+
+    const filtered = pool.filter((k) => k !== this.lastEventKind || pool.length <= 2);
+    const pick = filtered[Math.floor(Math.random() * filtered.length)] ?? 'chatter';
+    this.lastEventKind = pick;
+
+    switch (pick) {
+      case 'checkout':
+        this.playAmbientCheckoutBuzzAndBeep();
+        break;
+      case 'trolley':
+        this.playAmbientSupermarketTrolley();
+        break;
+      case 'chatter':
+        this.playAmbientCrowdChatter();
+        break;
+      case 'flush':
+        this.lastFlushAmbienceAt = perfNow;
+        this.playAmbientDistantFlush();
+        break;
+      case 'drip':
+        this.playAmbientToiletDrip();
+        break;
+      case 'pa':
+        this.playAmbientMallIntercom();
+        break;
+    }
+  }
+
+  // 1. Distant supermarket checkout conveyor buzz & barcode scanner beep
+  private playAmbientCheckoutBuzzAndBeep() {
+    if (!this.ctx || !this.mallBus) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const pan = Math.random() < 0.5 ? -0.55 - Math.random() * 0.2 : 0.45 + Math.random() * 0.25;
+
+    // Muffled belt buzz
+    const buzz = ctx.createOscillator();
+    const buzzLP = ctx.createBiquadFilter();
+    const buzzGain = ctx.createGain();
+    buzz.type = 'sawtooth';
+    buzz.frequency.setValueAtTime(106 + Math.random() * 14, now);
+    buzzLP.type = 'lowpass';
+    buzzLP.frequency.setValueAtTime(390, now);
+    buzzGain.gain.setValueAtTime(0.0001, now);
+    buzzGain.gain.linearRampToValueAtTime(0.055, now + 0.08);
+    buzzGain.gain.setValueAtTime(0.05, now + 0.48);
+    buzzGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.72);
+    buzz.connect(buzzLP);
+    buzzLP.connect(buzzGain);
+    this.connectWithPan(ctx, buzzGain, this.mallBus, pan);
+    buzz.start(now);
+    buzz.stop(now + 0.76);
+
+    // Distant double barcode beep muffled through the mall wall
+    const beepFreq = Math.random() < 0.5 ? 2080 : 2390;
+    [0.14, 0.29].forEach((offset, idx) => {
+      if (idx === 1 && Math.random() < 0.35) return;
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(beepFreq, t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1350, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.055);
+      osc.connect(lp);
+      lp.connect(g);
+      this.connectWithPan(ctx, g, this.mallBus!, pan);
+      osc.start(t);
+      osc.stop(t + 0.065);
+    });
+  }
+
+  // 2. Distant rolling supermarket trolley rattle & faint squeaky wheel
+  private playAmbientSupermarketTrolley() {
+    if (!this.ctx || !this.mallBus) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const pan = (Math.random() - 0.5) * 1.2;
+    const ticks = 6 + Math.floor(Math.random() * 5);
+    const step = 0.085 + Math.random() * 0.035;
+
+    for (let i = 0; i < ticks; i++) {
+      const t = now + i * step;
+      const dur = 0.026;
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let j = 0; j < data.length; j++) {
+        data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (data.length * 0.35));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1050 + (i % 2) * 320, t);
+      bp.Q.setValueAtTime(2.6, t);
+
+      const envAmp = Math.sin(((i + 0.5) / ticks) * Math.PI) * 0.085;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(envAmp, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      src.connect(bp);
+      bp.connect(g);
+      this.connectWithPan(ctx, g, this.mallBus, pan);
+      src.start(t);
+      src.stop(t + dur + 0.01);
+    }
+
+    // Occasional faint squeaky trolley wheel caster
+    if (Math.random() < 0.55) {
+      const squeakTime = now + 0.16;
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2350, squeakTime);
+      osc.frequency.linearRampToValueAtTime(2720, squeakTime + 0.09);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1750, squeakTime);
+      g.gain.setValueAtTime(0.0001, squeakTime);
+      g.gain.linearRampToValueAtTime(0.024, squeakTime + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0006, squeakTime + 0.12);
+      osc.connect(lp);
+      lp.connect(g);
+      this.connectWithPan(ctx, g, this.mallBus, pan);
+      osc.start(squeakTime);
+      osc.stop(squeakTime + 0.14);
+    }
+  }
+
+  // 3. Soft muffled food court / shopping centre crowd chatter murmur
+  private playAmbientCrowdChatter() {
+    if (!this.ctx || !this.mallBus) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const pan = (Math.random() - 0.5) * 1.1;
+    const syllables = 3 + Math.floor(Math.random() * 3);
+
+    let cursor = now;
+    for (let s = 0; s < syllables; s++) {
+      const dur = 0.16 + Math.random() * 0.14;
+      const pitch = 135 + Math.random() * 85;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(pitch, cursor);
+      osc.frequency.linearRampToValueAtTime(pitch * (0.88 + Math.random() * 0.25), cursor + dur);
+
+      // Muffled formant filter so it reads as distant conversational murmur
+      const formant = ctx.createBiquadFilter();
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(420 + Math.random() * 440, cursor);
+      formant.Q.setValueAtTime(2.8, cursor);
+
+      const muffle = ctx.createBiquadFilter();
+      muffle.type = 'lowpass';
+      muffle.frequency.setValueAtTime(980, cursor);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, cursor);
+      g.gain.linearRampToValueAtTime(0.068, cursor + dur * 0.3);
+      g.gain.exponentialRampToValueAtTime(0.0008, cursor + dur);
+
+      osc.connect(formant);
+      formant.connect(muffle);
+      muffle.connect(g);
+      this.connectWithPan(ctx, g, this.mallBus, pan);
+      osc.start(cursor);
+      osc.stop(cursor + dur + 0.02);
+
+      cursor += dur * 0.82 + Math.random() * 0.09;
+    }
+  }
+
+  // 4. Distant public toilet stall flush (muffled swirling porcelain vortex)
+  private playAmbientDistantFlush() {
+    if (!this.ctx || !this.toiletBus) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const duration = 2.1;
+    const pan = Math.random() < 0.5 ? -0.45 - Math.random() * 0.25 : 0.45 + Math.random() * 0.25;
+
+    const buf = this.createSoftNoiseBuffer(ctx, duration, 0.82);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(620, now);
+    lp.frequency.linearRampToValueAtTime(880, now + 0.45);
+    lp.frequency.exponentialRampToValueAtTime(175, now + duration);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.25);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.9);
+    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(lp);
+    lp.connect(g);
+    this.connectWithPan(ctx, g, this.toiletBus, pan);
+    noise.start(now);
+    noise.stop(now + duration + 0.03);
+
+    // Subtle adjacent-stall pipe resonance
+    const pipe = ctx.createOscillator();
+    const pipeG = ctx.createGain();
+    pipe.type = 'sine';
+    pipe.frequency.setValueAtTime(124, now);
+    pipe.frequency.exponentialRampToValueAtTime(52, now + 1.6);
+    pipeG.gain.setValueAtTime(0.0001, now);
+    pipeG.gain.linearRampToValueAtTime(0.055, now + 0.22);
+    pipeG.gain.exponentialRampToValueAtTime(0.0008, now + 1.7);
+    pipe.connect(pipeG);
+    this.connectWithPan(ctx, pipeG, this.toiletBus, pan);
+    pipe.start(now);
+    pipe.stop(now + 1.75);
+  }
+
+  // 5. Public toilet tiled sink water drip with short ceramic slap echo
+  private playAmbientToiletDrip() {
+    if (!this.ctx || !this.toiletBus) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const pan = (Math.random() - 0.5) * 0.9;
+    const baseF = 760 + Math.random() * 240;
+
+    [0, 0.085].forEach((offset, idx) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseF, t);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 1.55, t + 0.045);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.065 : 0.025, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 0.065);
+      osc.connect(g);
+      this.connectWithPan(ctx, g, this.toiletBus!, pan);
+      osc.start(t);
+      osc.stop(t + 0.075);
+    });
+  }
+
+  // 6. Very quiet distant shopping centre PA two-tone chime
+  private playAmbientMallIntercom() {
+    if (!this.ctx || !this.mallBus) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const notes = [587.33, 440.0];
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.22;
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(920, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.042, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 0.42);
+      osc.connect(lp);
+      lp.connect(g);
+      this.connectWithPan(ctx, g, this.mallBus!, 0.15);
+      osc.start(t);
+      osc.stop(t + 0.45);
+    });
   }
 
   // Zero-allocation live Web Audio telemetry for straining & farting effects

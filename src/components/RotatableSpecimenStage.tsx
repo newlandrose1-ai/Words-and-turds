@@ -163,7 +163,7 @@ function buildSurfaceChunks(sideId: string): SurfaceChunk[] {
 interface RotatableSpecimenStageProps {
   mealProfile: ComposedMealProfile;
   playerSkinId?: PlayerSkinId;
-  variant?: 'fullscreen' | 'embedded';
+  variant?: 'fullscreen' | 'embedded' | 'compact';
   active?: boolean;
   latestRecord?: SnipRecord | null;
   onClose?: () => void;
@@ -336,14 +336,23 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       ctx.fillRect(0, 0, width, height);
 
       // 2. Massive Centered Turd Geometry
+      const isCompactMode = variant === 'compact';
       const isCompactH = height < 520;
-      const topY = isCompactH ? 48 : 68;
-      const botReserve = variant === 'fullscreen' ? (isCompactH ? 168 : 206) : isCompactH ? 132 : 172;
+      const topY = isCompactMode ? 32 : isCompactH ? 48 : 68;
+      const botReserve = isCompactMode
+        ? 26
+        : variant === 'fullscreen'
+        ? isCompactH
+          ? 168
+          : 206
+        : isCompactH
+        ? 132
+        : 172;
       const botY = height - botReserve;
-      const cx = width * (showMultipliers ? 0.49 : 0.53);
-      const turdHeight = Math.max(125, botY - topY);
+      const cx = width * (isCompactMode ? 0.5 : showMultipliers ? 0.49 : 0.53);
+      const turdHeight = Math.max(96, botY - topY);
       const baseR =
-        Math.min(width * 0.21, turdHeight * 0.2) *
+        Math.min(width * (isCompactMode ? 0.16 : 0.21), turdHeight * 0.2) *
         Math.min(1.28, Math.max(0.9, p.girthScale));
       const floatY = Math.sin(elapsed * 1.55) * 3;
 
@@ -1016,35 +1025,37 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   })();
 
   return (
-    <div
-      className={`relative overflow-hidden bg-[#d9eae1] flex flex-col justify-between select-none ${
-        variant === 'embedded'
-          ? 'rounded-3xl border-2 border-[#5a463a] shadow-[0_14px_32px_rgba(59,44,34,0.16)]'
-          : ''
-      } ${className}`}
-    >
-      {/* Interactive Rotatable 3D Poop Canvas */}
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
-          dragStateRef.current.active = false;
-        }}
-        className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
-      />
+      <div
+        className={`relative overflow-hidden bg-[#d9eae1] flex flex-col justify-between select-none ${
+          variant === 'embedded'
+            ? 'rounded-3xl border-2 border-[#5a463a] shadow-[0_14px_32px_rgba(59,44,34,0.16)]'
+            : variant === 'compact'
+            ? 'rounded-2xl border-2 border-[#6e5849] shadow-[inset_0_2px_10px_rgba(59,44,34,0.1)]'
+            : ''
+        } ${className}`}
+      >
+        {/* Interactive Rotatable 3D Poop Canvas */}
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => {
+            dragStateRef.current.active = false;
+          }}
+          className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
+        />
 
-      {/* Top Floating Inspection Bar */}
-      <div className="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-4 pt-2.5 sm:pt-3 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 bg-[#faf3e6]/94 border-2 border-[#5a463a] rounded-2xl px-3 py-1.5 shadow-md">
-          <span className="text-[11px] font-display font-bold text-[#2b211c]">
-            3D Specimen
-          </span>
-          <span className="text-[11px] font-mono font-bold text-[#a84234] tabular-nums">
-            {angleDeg}° · Drag to Spin
-          </span>
-        </div>
+        {/* Top Floating Inspection Bar */}
+        <div className="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-4 pt-2.5 sm:pt-3 pointer-events-none">
+          <div className="pointer-events-auto flex items-center gap-2 bg-[#faf3e6]/94 border-2 border-[#5a463a] rounded-2xl px-2.5 py-1 shadow-md">
+            <span className="text-[11px] font-display font-bold text-[#2b211c]">
+              {variant === 'compact' ? 'Live 3D Build' : '3D Specimen'}
+            </span>
+            <span className="text-[11px] font-mono font-bold text-[#a84234] tabular-nums">
+              {angleDeg}° · Drag
+            </span>
+          </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
           <button
@@ -1087,37 +1098,39 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       </div>
 
       {/* Left Side Soft Pastel Ruler Showing Caliber */}
-      <aside
-        aria-label="Caliber ruler"
-        className={`pointer-events-none absolute left-2.5 sm:left-3.5 top-16 ${
-          variant === 'fullscreen' ? 'bottom-48' : 'bottom-36'
-        } flex flex-col justify-between py-2 px-1.5 rounded-2xl bg-[#faf3e6]/84 border-2 border-[#6e5849]/75 shadow-sm font-mono tabular-nums text-[10px] font-bold text-[#2b211c] z-10`}
-      >
-        <div className="text-[9px] text-[#a84234] text-center leading-tight">
-          CAL
-          <span className="block text-[10px] text-[#2b211c]">Ø{caliberCm}</span>
-        </div>
+      {variant !== 'compact' && (
+        <aside
+          aria-label="Caliber ruler"
+          className={`pointer-events-none absolute left-2.5 sm:left-3.5 top-16 ${
+            variant === 'fullscreen' ? 'bottom-48' : 'bottom-36'
+          } flex flex-col justify-between py-2 px-1.5 rounded-2xl bg-[#faf3e6]/84 border-2 border-[#6e5849]/75 shadow-sm font-mono tabular-nums text-[10px] font-bold text-[#2b211c] z-10`}
+        >
+          <div className="text-[9px] text-[#a84234] text-center leading-tight">
+            CAL
+            <span className="block text-[10px] text-[#2b211c]">Ø{caliberCm}</span>
+          </div>
 
-        <div className="flex-1 flex flex-col justify-between my-2 border-l-2 border-[#5a463a]/65 pl-1.5">
-          {[0, 5, 10, 15, 20, 25, 30].map((cm) => (
-            <div key={cm} className="flex items-center gap-1">
-              <span
-                className={`block bg-[#5a463a] ${
-                  cm % 10 === 0 ? 'w-3 h-[2px]' : 'w-1.5 h-[1.5px] opacity-65'
-                }`}
-              />
-              {cm % 10 === 0 && <span className="text-[9.5px] leading-none">{cm}</span>}
-            </div>
-          ))}
-        </div>
+          <div className="flex-1 flex flex-col justify-between my-2 border-l-2 border-[#5a463a]/65 pl-1.5">
+            {[0, 5, 10, 15, 20, 25, 30].map((cm) => (
+              <div key={cm} className="flex items-center gap-1">
+                <span
+                  className={`block bg-[#5a463a] ${
+                    cm % 10 === 0 ? 'w-3 h-[2px]' : 'w-1.5 h-[1.5px] opacity-65'
+                  }`}
+                />
+                {cm % 10 === 0 && <span className="text-[9.5px] leading-none">{cm}</span>}
+              </div>
+            ))}
+          </div>
 
-        <div className="text-[9px] text-[#455e54] text-center">
-          {mealProfile.girthScale.toFixed(2)}x
-        </div>
-      </aside>
+          <div className="text-[9px] text-[#455e54] text-center">
+            {mealProfile.girthScale.toFixed(2)}x
+          </div>
+        </aside>
+      )}
 
       {/* Optional Right Side Live Multipliers (used in Desktop 16:9 Loadout + Inspect hybrid) */}
-      {showMultipliers && (
+      {showMultipliers && variant !== 'compact' && (
         <div
           aria-label="Live Loadout Multipliers"
           className="absolute top-16 right-3 sm:right-4 flex flex-col gap-1.5 pointer-events-none font-mono tabular-nums z-10"
@@ -1141,12 +1154,25 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         </div>
       )}
 
+      {/* Compact Variant Caliber Badge */}
+      {variant === 'compact' && (
+        <div className="relative z-10 flex items-center justify-between gap-2 px-2.5 pb-2 pointer-events-none">
+          <span className="px-2 py-0.5 rounded-lg bg-[#faf3e6]/92 border border-[#7c6556] text-[10px] font-mono font-bold text-[#2b211c] tabular-nums shadow-xs">
+            Ø{caliberCm} cm · {mealProfile.girthScale.toFixed(2)}x Girth
+          </span>
+          <span className="px-2 py-0.5 rounded-lg bg-[#f6e59d]/92 border border-[#a88227] text-[10px] font-mono font-bold text-[#4a3912] shadow-xs">
+            Tap to poke
+          </span>
+        </div>
+      )}
+
       {/* Bottom Floating Soft Cream Ingredient Callout Sheet */}
-      <div
-        className={`relative z-10 px-3 sm:px-4 pb-3 w-full mx-auto space-y-2 pointer-events-auto ${
-          variant === 'fullscreen' ? 'max-w-lg' : 'max-w-full'
-        }`}
-      >
+      {variant !== 'compact' && (
+        <div
+          className={`relative z-10 px-3 sm:px-4 pb-3 w-full mx-auto space-y-2 pointer-events-auto ${
+            variant === 'fullscreen' ? 'max-w-lg' : 'max-w-full'
+          }`}
+        >
         <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-2.5 sm:p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -1234,7 +1260,8 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
             </button>
           </div>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

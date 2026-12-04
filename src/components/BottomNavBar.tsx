@@ -37,8 +37,8 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   }> = [
     {
       id: 'circuit',
-      label: 'Circuit',
-      subtitle: '4-Round Map',
+      label: 'Food Court',
+      subtitle: '10 Toilet Stops',
       icon: (isActive) => (
         <Map className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.5 : 2} />
       ),
