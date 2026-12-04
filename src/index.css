@@ -268,6 +268,56 @@
   animation: avatarEffortBob 0.22s ease-in-out infinite;
 }
 
+@keyframes itemSelectPop {
+  0% { transform: scale(0.96); }
+  45% { transform: scale(1.035); }
+  75% { transform: scale(0.992); }
+  100% { transform: scale(1); }
+}
+
+@keyframes sheenSweep {
+  0% { transform: translateX(-125%) skewX(-20deg); opacity: 0; }
+  20% { opacity: 0.72; }
+  100% { transform: translateX(225%) skewX(-20deg); opacity: 0; }
+}
+
+.animate-item-select {
+  animation: itemSelectPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.item-sheen-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 252, 240, 0.72) 50%, transparent 100%);
+  pointer-events: none;
+  animation: sheenSweep 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes chompShake {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  18% { transform: translate3d(-5px, 2.5px, 0) rotate(-0.6deg) scale(1.022); }
+  42% { transform: translate3d(5px, -2px, 0) rotate(0.6deg) scale(0.988); }
+  68% { transform: translate3d(-3px, 1.5px, 0) scale(1.01); }
+}
+
+@keyframes chompShakeAlt {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  18% { transform: translate3d(5px, 2px, 0) rotate(0.6deg) scale(1.022); }
+  42% { transform: translate3d(-5px, -2.5px, 0) rotate(-0.6deg) scale(0.988); }
+  68% { transform: translate3d(3px, 1px, 0) scale(1.01); }
+}
+
+.animate-chomp-shake,
+.animate-chomp-shake-a {
+  animation: chompShake 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-chomp-shake-b {
+  animation: chompShakeAlt 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .avatar-bum-push,
   .avatar-bum-fart,
@@ -276,7 +326,236 @@
   .animate-strain,
   .animate-violent-strain,
   .animate-stamp-slam,
-  .animate-panel-pop {
+  .animate-panel-pop,
+  .animate-item-select,
+  .animate-chomp-shake,
+  .animate-chomp-shake-a,
+  .animate-chomp-shake-b,
+  .item-sheen-sweep::after {
     animation: none;
+  }
+}
+
+/* Interactive Bathroom Stall Doorway Launch Hero ('download 50.png') */
+.stall-poster-stage {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+}
+
+.stall-art-plane {
+  position: relative;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+
+.stall-poster-art,
+.stall-door-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  user-select: none;
+  pointer-events: none;
+}
+
+.stall-door-interior {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(24% 0, 65.25% 0, 65.25% 57.2%, 24% 59.6%);
+  background: linear-gradient(90deg, #dfab56 0%, #f8df94 58%, #fffbe6 100%);
+  opacity: 0.92;
+  transition: opacity 450ms ease, filter 450ms ease;
+  pointer-events: none;
+}
+
+.stall-door-interior::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 8%, rgba(255, 252, 232, 0.72) 8% 8.3%);
+  opacity: 0.25;
+}
+
+.stall-door-layer {
+  clip-path: polygon(24% 0, 65.25% 0, 65.25% 57.2%, 24% 59.6%);
+  transform-origin: 24% 30%;
+  transition: transform 600ms cubic-bezier(0.2, 0.65, 0.25, 1), filter 600ms ease;
+}
+
+.stall-door-seam {
+  position: absolute;
+  left: 64.6%;
+  top: 0;
+  width: 0.85%;
+  height: 57.5%;
+  background: linear-gradient(180deg, #fffdf0 0%, #fae298 65%, #fff5cc 100%);
+  box-shadow: 0 0 36px 12px rgba(250, 222, 128, 0.65);
+  opacity: 0.34;
+  pointer-events: none;
+  animation: stall-seam-breathe 3.8s ease-in-out infinite;
+  transition: opacity 350ms ease, box-shadow 350ms ease;
+}
+
+.stall-light-spill {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from 132deg at 64.5% 28%,
+    transparent 0deg,
+    rgba(255, 241, 184, 0.28) 12deg,
+    transparent 22deg,
+    rgba(255, 244, 198, 0.42) 34deg,
+    transparent 48deg,
+    rgba(255, 236, 172, 0.2) 64deg,
+    transparent 80deg
+  );
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  transition: opacity 500ms ease;
+}
+
+.stall-door-trigger {
+  position: absolute;
+  left: 24%;
+  top: 0;
+  width: 44%;
+  height: 60%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  z-index: 6;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stall-door-trigger:focus-visible {
+  outline: 3px solid #fae298;
+  outline-offset: -6px;
+  border-radius: 6px;
+}
+
+.stall-art-plane.is-highlighted .stall-door-layer,
+.stall-art-plane:has(.stall-door-trigger:hover) .stall-door-layer,
+.stall-art-plane:has(.stall-door-trigger:focus-visible) .stall-door-layer {
+  transform: rotateY(-8.5deg);
+  filter: brightness(1.07);
+}
+
+.stall-art-plane.is-highlighted .stall-door-seam,
+.stall-art-plane:has(.stall-door-trigger:hover) .stall-door-seam,
+.stall-art-plane:has(.stall-door-trigger:focus-visible) .stall-door-seam {
+  opacity: 0.92;
+  box-shadow: 0 0 58px 20px rgba(255, 229, 138, 0.85);
+}
+
+.stall-art-plane.is-highlighted .stall-light-spill,
+.stall-art-plane:has(.stall-door-trigger:hover) .stall-light-spill,
+.stall-art-plane:has(.stall-door-trigger:focus-visible) .stall-light-spill {
+  opacity: 0.46;
+}
+
+.stall-reveal-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 62% 38%,
+    #fffdf4 0%,
+    #faf3e6 38%,
+    rgba(250, 243, 230, 0) 80%
+  );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.phase-opening .stall-door-layer {
+  animation: stall-door-open 1.35s cubic-bezier(0.18, 0.65, 0.3, 1) forwards;
+}
+
+.phase-opening .stall-light-spill {
+  animation: stall-light-open 1.35s ease-out forwards;
+}
+
+.phase-opening .stall-door-seam {
+  opacity: 1;
+  animation: none;
+}
+
+.phase-opening .stall-reveal-flash {
+  animation: stall-reveal-flash 1.35s ease-in forwards;
+}
+
+@keyframes stall-seam-breathe {
+  0%, 100% {
+    opacity: 0.24;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+@keyframes stall-door-open {
+  0% {
+    transform: rotateY(-4deg);
+  }
+  42% {
+    transform: rotateY(-24deg);
+    filter: brightness(1.12);
+  }
+  100% {
+    transform: rotateY(-38deg);
+    filter: brightness(1.32);
+  }
+}
+
+@keyframes stall-light-open {
+  0% {
+    opacity: 0.28;
+    transform: scale(0.95);
+  }
+  48% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes stall-reveal-flash {
+  0%, 32% {
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.55;
+  }
+  96%, 100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stall-door-layer,
+  .stall-door-seam,
+  .stall-light-spill {
+    animation: none;
+    transition: none;
+  }
+  .stall-art-plane:has(.stall-door-trigger:hover) .stall-door-layer,
+  .stall-art-plane.is-highlighted .stall-door-layer {
+    transform: none;
+  }
+  .phase-opening .stall-reveal-flash {
+    animation: panelPop 320ms ease-out forwards;
   }
 }

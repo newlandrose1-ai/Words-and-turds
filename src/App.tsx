@@ -57,7 +57,8 @@ import {
 } from './components/GameIcons';
 import { PooSpecimenHero } from './components/PooSpecimenHero';
 import { MallRestroomBackdrop } from './components/MallRestroomBackdrop';
-import { CharacterRearSprite } from './components/CharacterRearSprite';
+import { CharacterRearSprite, getRearVariantLabel } from './components/CharacterRearSprite';
+import { RotatableSpecimenStage } from './components/RotatableSpecimenStage';
 
 const generatePrecisionTarget = () => Number((16 + Math.random() * 20).toFixed(1));
 
@@ -1357,7 +1358,11 @@ export default function App() {
     >
       {/* LAUNCH SPLASH PAGE ('download 50.png') */}
       {gameState === 'LANDING' && (
-        <LaunchSplashScreen onEnter={() => setGameState('TITLE_MENU')} />
+        <LaunchSplashScreen
+          onEnter={() => setGameState('TITLE_MENU')}
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
+        />
       )}
 
       <MallRestroomBackdrop dimmed={gameState !== 'TITLE_MENU' && gameState !== 'LANDING'} />
@@ -1382,7 +1387,7 @@ export default function App() {
       <main className="relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center">
         {/* MAIN MENU (Single Clear Entry Point) */}
         {gameState === 'TITLE_MENU' && (
-          <div className="max-w-xl mx-auto w-full space-y-4 py-1 sm:py-2">
+          <div className="max-w-xl mx-auto w-full space-y-4 py-1 sm:py-2 animate-panel-pop">
             {/* 1. Where am I? (Key Logo) */}
             <div className="text-center space-y-2.5">
               <h1 className="sr-only">My Second Asshole</h1>
@@ -1404,43 +1409,50 @@ export default function App() {
               </div>
             </div>
 
-            {/* 1b. Combined Hero / Menu Preview Shot */}
-            <button
-              type="button"
-              onClick={() => {
+            {/* 1b. Interactable Spinning 3D Poop Inspector (updates dynamically with active meal) */}
+            <RotatableSpecimenStage
+              mealProfile={selectedDiet}
+              variant="embedded"
+              active={gameState === 'TITLE_MENU' && !showInspectModal}
+              latestRecord={lastSnipRecord || bestRecords[0] || null}
+              onOpenFullscreen={() => {
                 sounds.playPlonkTransition(0.68);
                 setShowInspectModal(true);
               }}
-              aria-label="Inspect live hero emergence preview"
-              className="tile-grime-surface relative w-full rounded-3xl border-2 border-[#5a463a] p-3 sm:p-4 overflow-hidden shadow-[0_12px_26px_rgba(59,44,34,0.16),inset_0_2px_0_rgba(255,255,255,0.65)] hover:border-[#d96152] transition-all cursor-pointer group block text-left"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(ellipse at 50% 45%, rgba(255, 250, 240, 0.28) 0%, transparent 58%, rgba(84, 62, 46, 0.16) 100%)'
-                }}
-              />
-              <div className="relative z-10 flex items-center justify-between gap-2 mb-1">
-                <span className="text-[11px] font-mono font-bold text-[#4f3f36] bg-[#faf3e6]/90 border border-[#bfa98e] px-2.5 py-0.5 rounded-lg">
-                  {activePlayerSkin.name} · {selectedDiet.side.name}
-                </span>
-                <span className="text-[11px] font-display font-bold text-[#a84234] bg-[#fde8dd]/92 border border-[#d96152] px-2.5 py-0.5 rounded-lg group-hover:bg-[#e97767] group-hover:text-[#231714] transition-colors">
-                  Inspect Turd
-                </span>
-              </div>
-              <div className="relative z-10 flex items-center justify-center">
+              className="w-full h-[365px] sm:h-[400px]"
+            />
+
+            {/* 1c. Clean Ass Cheeks Visual Card (Cheeks Only — No Anus / Emergence) */}
+            <div className="venue-cream-card w-full rounded-2xl border-2 border-[#5a463a] p-3 sm:p-3.5 shadow-[0_8px_20px_rgba(59,44,34,0.12)] flex items-center justify-between gap-3">
+              <div className="tile-grime-surface rounded-2xl border-2 border-[#7b9488] px-2.5 py-1 shrink-0 shadow-[inset_0_2px_6px_rgba(43,33,28,0.12)]">
                 <CharacterRearSprite
                   skinId={activePlayerSkin.id}
-                  pose="spread"
-                  viewMode="rear"
-                  emergenceFrame="full"
-                  mealProfile={selectedDiet}
-                  className="w-60 h-44 sm:w-68 sm:h-48 drop-shadow-[0_8px_16px_rgba(43,33,28,0.14)]"
+                  pose="natural"
+                  className="w-28 h-20 sm:w-32 sm:h-24"
                 />
               </div>
-            </button>
+
+              <div className="flex-1 min-w-0 space-y-1">
+                <div className="text-[11px] font-mono font-bold text-[#8a5d48]">
+                  {getRearVariantLabel(activePlayerSkin.id)}
+                </div>
+                <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate">
+                  {activePlayerSkin.name} · {activePlayerSkin.skinDifference}
+                </div>
+                <div className="text-xs font-mono text-[#5c4a40] truncate">
+                  {selectedDiet.rpgArchetype} · {selectedDiet.main.shortName} + {selectedDiet.side.shortName}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleOpenMealProfile}
+                className="plaque-btn min-h-[38px] px-3 rounded-xl text-xs font-display font-bold text-[#2b211c] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <span>Swap</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
             {/* 2. What is the main thing I can do next? (Dominant Primary CTA) */}
             <section className="plaque-panel rounded-2xl p-5 sm:p-6 space-y-4">

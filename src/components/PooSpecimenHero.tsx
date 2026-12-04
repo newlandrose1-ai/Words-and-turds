@@ -206,7 +206,11 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
       const glow = ctx.createRadialGradient(cx, height * 0.5, baseR * 0.4, cx, height * 0.5, baseR * 3.8);
       if (drinkId === 'chili_cooler' || mainId === 'ghost_burrito') {
         glow.addColorStop(0, 'rgba(233, 119, 103, 0.34)');
-      } else if (mainId === 'rye_braid' || drinkId === 'chia_shake') {
+      } else if (drinkId === 'blue_slushie') {
+        glow.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+      } else if (mainId === 'squid_dog') {
+        glow.addColorStop(0, 'rgba(139, 92, 246, 0.3)');
+      } else if (mainId === 'rye_braid' || drinkId === 'chia_shake' || sideId === 'pickle_rings') {
         glow.addColorStop(0, 'rgba(130, 179, 118, 0.28)');
       } else {
         glow.addColorStop(0, 'rgba(246, 229, 157, 0.42)');
@@ -272,15 +276,18 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
         if (mainId === 'rye_braid') {
           leftMod = 1.05 + Math.sin(i * 2.05) * 0.14;
           rightMod = 1.05 + Math.sin(i * 2.05 + Math.PI) * 0.14;
-        } else if (mainId === 'chili_mac') {
+        } else if (mainId === 'chili_mac' || mainId === 'double_burger') {
           leftMod = 1.08 + Math.sin(i * 1.65) * 0.13;
           rightMod = 1.08 + Math.cos(i * 1.5) * 0.12;
         } else if (mainId === 'ghost_burrito') {
           leftMod = 0.97 + (i % 2 === 0 ? 0.11 : -0.07);
           rightMod = 0.97 + (i % 2 === 1 ? 0.11 : -0.07);
-        } else if (mainId === 'espresso_bun') {
+        } else if (mainId === 'espresso_bun' || mainId === 'squid_dog') {
           leftMod = 0.98 + Math.sin(i * 1.1) * 0.035;
           rightMod = 0.98 + Math.sin(i * 1.1) * 0.035;
+        } else if (mainId === 'truffle_melt') {
+          leftMod = 1.01 + Math.sin(i * 0.9) * 0.05;
+          rightMod = 1.01 + Math.sin(i * 0.9 + 0.3) * 0.05;
         }
 
         leftPts.push({ x: curr.x + nx * curr.radius * leftMod, y: curr.y + ny * curr.radius * leftMod });
@@ -528,6 +535,21 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
           ctx.beginPath();
           ctx.ellipse(rx, ry, isCompact ? 2.1 : 3.0, isCompact ? 1.4 : 2.0, r2 * 2, 0, Math.PI * 2);
           ctx.fill();
+        } else if (mainId === 'double_burger') {
+          ctx.fillStyle = r3 > 0.45 ? 'rgba(250, 204, 21, 0.72)' : '#5c2d0c';
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, isCompact ? 3.2 : 4.6, isCompact ? 1.6 : 2.3, r1 * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mainId === 'truffle_melt') {
+          ctx.fillStyle = r2 > 0.4 ? '#f5ebe0' : '#292524';
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, isCompact ? 2.4 : 3.6, isCompact ? 1.2 : 1.8, r1 * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mainId === 'squid_dog') {
+          ctx.fillStyle = r3 > 0.35 ? '#a3e635' : '#e9d5ff';
+          ctx.beginPath();
+          ctx.arc(rx, ry, isCompact ? 1.7 : 2.5, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
@@ -587,6 +609,28 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
             0,
             Math.PI * 2
           );
+          ctx.fill();
+        } else if (drinkId === 'blue_slushie') {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+          ctx.lineWidth = isCompact ? 1.8 : 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pt.x - pt.radius * 0.65, pt.y - 3);
+          ctx.quadraticCurveTo(pt.x, pt.y + 3, pt.x + pt.radius * 0.65, pt.y - 2);
+          ctx.stroke();
+        } else if (drinkId === 'boba_milk_tea') {
+          ctx.fillStyle = '#291711';
+          ctx.beginPath();
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.05, pt.y + (r1 - 0.5) * 7, isCompact ? 2.2 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 243, 224, 0.55)';
+          ctx.beginPath();
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.05 - 0.8, pt.y + (r1 - 0.5) * 7 - 0.8, 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (drinkId === 'garlic_ramen') {
+          ctx.fillStyle = r2 > 0.35 ? 'rgba(253, 224, 71, 0.65)' : '#65a30d';
+          ctx.beginPath();
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.1, pt.y + (r1 - 0.5) * 8, isCompact ? 1.8 : 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -650,6 +694,48 @@ export const PooSpecimenHero: React.FC<PooSpecimenHeroProps> = ({
           }
           ctx.restore();
           if (i % 4 === 1) drawChiliSkin(pt.x + pt.radius * 0.25, fy + 2, (r3 - 0.5) * 2.2, sScale * 0.82, true);
+        } else if (sideId === 'popcorn_bucket') {
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.fillStyle = '#fef9c3';
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(-1.8 * sScale, 0, 2.5 * sScale, 0, Math.PI * 2);
+          ctx.arc(1.8 * sScale, -0.5 * sScale, 2.7 * sScale, 0, Math.PI * 2);
+          ctx.arc(0, 1.8 * sScale, 2.3 * sScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        } else if (sideId === 'sesame_fries') {
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate((r3 - 0.5) * 1.4);
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#854d0e';
+          ctx.lineWidth = 0.85;
+          ctx.fillRect(-5.0 * sScale, -1.5 * sScale, 10.0 * sScale, 3.0 * sScale);
+          ctx.strokeRect(-5.0 * sScale, -1.5 * sScale, 10.0 * sScale, 3.0 * sScale);
+          ctx.restore();
+        } else if (sideId === 'pickle_rings') {
+          ctx.save();
+          ctx.translate(fx, fy);
+          if (r2 > 0.45) {
+            ctx.fillStyle = '#84cc16';
+            ctx.strokeStyle = '#365314';
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.4 * sScale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2.4 * sScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.4 * sScale, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
 
         if (i % 3 === 0) {

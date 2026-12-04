@@ -195,6 +195,72 @@ export const MEAL_MAINS: MealComponent[] = [
       qualityGainMult: 1.12,
       scoreMult: 1.06
     }
+  },
+  {
+    id: 'double_burger',
+    name: 'Double Cheese Burger Stack',
+    shortName: 'Double Burger',
+    category: 'main',
+    visualDescription: 'Sizzling twin beef patties glazed in double cheddar on a toasted sesame bun.',
+    poopTraitLabel: 'Caramel Amber · Cheddar Bands',
+    poopContribution: 'Builds a dense caramel-amber log marbled with thick melted cheddar bands.',
+    specialTrait: 'Colossus Stack: +32% density mass, +16% girth & +18% slap payout, -6% speed.',
+    accentHex: '#d97706',
+    specimenColors: ['#c87a32', '#924819', '#4a2109'],
+    effects: {
+      pushSpeedMult: 0.94,
+      tensileStrengthMult: 1.12,
+      tensionRiseMult: 1.08,
+      bonusWeightMult: 1.32,
+      girthScale: 1.16,
+      slapBonusMult: 1.18,
+      scoreMult: 1.06
+    }
+  },
+  {
+    id: 'truffle_melt',
+    name: 'Truffle Mushroom Melt',
+    shortName: 'Truffle Melt',
+    category: 'main',
+    visualDescription: 'Creamy roasted mushrooms and black truffle butter pressed in warm brioche.',
+    poopTraitLabel: 'Velvet Umber · Truffle Slices',
+    poopContribution: 'Polishes a smooth umber-taupe velvet body dotted with pale mushroom flecks.',
+    specialTrait: 'Silky Finish: +32% grade gain, +22% grip, -18% strain rise & -4% drop risk.',
+    accentHex: '#78716c',
+    specimenColors: ['#947b6a', '#695244', '#382920'],
+    effects: {
+      pushSpeedMult: 0.98,
+      tensileStrengthMult: 1.22,
+      tensionRiseMult: 0.82,
+      cooldownMult: 1.12,
+      bonusWeightMult: 1.04,
+      girthScale: 1.02,
+      qualityGainMult: 1.32,
+      slapRiskMod: -4,
+      scoreMult: 1.08
+    }
+  },
+  {
+    id: 'squid_dog',
+    name: 'Midnight Squid-Ink Dog',
+    shortName: 'Squid-Ink Dog',
+    category: 'main',
+    visualDescription: 'Charcoal squid-ink frankfurter topped with tangy neon-lime relish.',
+    poopTraitLabel: 'Charcoal Violet · Relish Pop',
+    poopContribution: 'Forms a sleek charcoal-violet tube popping with neon relish confetti.',
+    specialTrait: 'Jetstream Express: +30% push rate & +20% score multiplier; -12% snap grip.',
+    accentHex: '#6d28d9',
+    specimenColors: ['#68528a', '#3e2d5c', '#1c122e'],
+    effects: {
+      pushSpeedMult: 1.3,
+      tensileStrengthMult: 0.88,
+      tensionRiseMult: 1.18,
+      bonusWeightMult: 0.95,
+      girthScale: 0.93,
+      qualityGainMult: 1.06,
+      slapRiskMod: 6,
+      scoreMult: 1.2
+    }
   }
 ];
 
@@ -296,6 +362,64 @@ export const MEAL_DRINKS: MealComponent[] = [
       slapBonusMult: 1.18,
       scoreMult: 1.05
     }
+  },
+  {
+    id: 'blue_slushie',
+    name: 'Electric Blue Slushie',
+    shortName: 'Blue Slushie',
+    category: 'drink',
+    visualDescription: 'Frosted convenience dome cup overflowing with icy blue raspberry slush.',
+    poopTraitLabel: 'Icy Cyan Glaze · Chill Sheen',
+    poopContribution: 'Wraps the log in cool sky-cyan glaze streaks and crisp frost glints.',
+    specialTrait: 'Cryo Vent: +45% cheek cooldown, -16% strain rise & -4% drop risk.',
+    accentHex: '#0284c7',
+    specimenColors: ['#38bdf8', '#0284c7', '#0c4a6e'],
+    effects: {
+      pushSpeedMult: 1.08,
+      tensionRiseMult: 0.84,
+      cooldownMult: 1.45,
+      fartVentMult: 1.18,
+      slapRiskMod: -4,
+      qualityGainMult: 1.08
+    }
+  },
+  {
+    id: 'boba_milk_tea',
+    name: 'Salted Caramel Milk Tea',
+    shortName: 'Caramel Boba',
+    category: 'drink',
+    visualDescription: 'Plastic shaker cup packed with glossy brown-sugar tapioca pearls and milk foam.',
+    poopTraitLabel: 'Boba Pearls · Caramel Gloss',
+    poopContribution: 'Dotted with shiny dark boba pearls inside a buttery caramel syrup coat.',
+    specialTrait: 'Chewy Binder: +18% snap grip, +16% mass, +12% slap bonus & +6% girth.',
+    accentHex: '#b45309',
+    specimenColors: ['#eab308', '#b45309', '#5c2d0c'],
+    effects: {
+      tensileStrengthMult: 1.18,
+      bonusWeightMult: 1.16,
+      girthScale: 1.06,
+      slapBonusMult: 1.12,
+      qualityGainMult: 1.1
+    }
+  },
+  {
+    id: 'garlic_ramen',
+    name: 'Double Garlic Ramen Broth',
+    shortName: 'Garlic Broth',
+    category: 'drink',
+    visualDescription: 'Steaming paper cup of rich golden garlic-pork broth with green scallions.',
+    poopTraitLabel: 'Golden Oil Slick · Plumes',
+    poopContribution: 'Adds glistening golden broth droplets, green onion flecks, and heavy steam.',
+    specialTrait: 'Broth Surge: +22% push rate, +45% fart relief & +10% score; +7% slap risk.',
+    accentHex: '#ca8a04',
+    specimenColors: ['#fde047', '#ca8a04', '#713f12'],
+    effects: {
+      pushSpeedMult: 1.22,
+      cooldownMult: 1.12,
+      fartVentMult: 1.45,
+      slapRiskMod: 7,
+      scoreMult: 1.1
+    }
   }
 ];
 
@@ -389,6 +513,59 @@ export const MEAL_SIDES: MealComponent[] = [
       slapBonusMult: 1.24,
       scoreMult: 1.06
     }
+  },
+  {
+    id: 'popcorn_bucket',
+    name: 'Loaded Popcorn Bucket',
+    shortName: 'Popcorn Bucket',
+    category: 'side',
+    visualDescription: 'Striped arcade bucket overflowing with salted buttered movie popcorn.',
+    poopTraitLabel: 'Golden Butter Hulls',
+    poopContribution: 'Embeds puffy pale-gold corn hulls and flaky butter flecks across every curve.',
+    specialTrait: 'Airy Loft: +16% grade gain, +18% fart relief & +5% girth.',
+    accentHex: '#eab308',
+    specimenColors: ['#fef9c3', '#facc15', '#a16207'],
+    effects: {
+      qualityGainMult: 1.16,
+      fartVentMult: 1.18,
+      girthScale: 1.05,
+      scoreMult: 1.04
+    }
+  },
+  {
+    id: 'sesame_fries',
+    name: 'Sesame Scallion Fries',
+    shortName: 'Sesame Fries',
+    category: 'side',
+    visualDescription: 'Crisp shoestring potato fries tossed with toasted sesame seeds and chives.',
+    poopTraitLabel: 'Shoestring Strips & Sesame',
+    poopContribution: 'Laces crispy golden potato slivers and speckled black/white sesame seeds.',
+    specialTrait: 'Crisp Tempo: +14% push speed, +8% tensile grip & +5% score.',
+    accentHex: '#d97706',
+    specimenColors: ['#fde047', '#d97706', '#78350f'],
+    effects: {
+      pushSpeedMult: 1.14,
+      tensileStrengthMult: 1.08,
+      scoreMult: 1.05
+    }
+  },
+  {
+    id: 'pickle_rings',
+    name: 'Dill Pickle & Onion Rings',
+    shortName: 'Pickle Rings',
+    category: 'side',
+    visualDescription: 'Crunchy beer-battered onion hoops stacked alongside tangy sliced dill pickles.',
+    poopTraitLabel: 'Pickle Coins & Onion Hoops',
+    poopContribution: 'Packs tangy neon-green pickle discs and crunchy golden onion hoops.',
+    specialTrait: 'Heavy Crunch: +10% girth, +10% mass & +16% slap payout; +4% drop risk.',
+    accentHex: '#65a30d',
+    specimenColors: ['#a3e635', '#65a30d', '#365314'],
+    effects: {
+      girthScale: 1.1,
+      bonusWeightMult: 1.1,
+      slapBonusMult: 1.16,
+      slapRiskMod: 4
+    }
   }
 ];
 
@@ -459,6 +636,12 @@ function getBuildArchetype(main: MealComponent, drink: MealComponent, side: Meal
   const cool = (main.effects.cooldownMult ?? 1) * (drink.effects.cooldownMult ?? 1) * (side.effects.cooldownMult ?? 1);
   const qual = (main.effects.qualityGainMult ?? 1) * (drink.effects.qualityGainMult ?? 1) * (side.effects.qualityGainMult ?? 1);
 
+  if (main.id === 'squid_dog' && speed >= 1.4) {
+    return { archetype: 'MIDNIGHT JETSTREAM', bestFor: 'Supersonic Points & Speedrun' };
+  }
+  if (main.id === 'truffle_melt' && qual >= 1.35) {
+    return { archetype: 'VELVET GRAND CRU', bestFor: 'Top 10% Golden Quality Runs' };
+  }
   if (speed >= 1.35) {
     return { archetype: 'SCORCHED EXPRESS', bestFor: 'High-Risk Speedrun & Points' };
   }
@@ -468,13 +651,13 @@ function getBuildArchetype(main: MealComponent, drink: MealComponent, side: Meal
   if (mass >= 1.45) {
     return { archetype: 'HEAVYWEIGHT COMBO', bestFor: 'Mass & Slap Jackpots' };
   }
-  if (cool >= 1.55) {
-    return { archetype: 'ROAST RHYTHM SET', bestFor: 'Burst Pumping & Venting' };
+  if (cool >= 1.5) {
+    return { archetype: 'CRYO ROAST RHYTHM', bestFor: 'Burst Pumping & Venting' };
   }
   if (slap >= 1.32) {
     return { archetype: 'DAREDEVIL TRAY', bestFor: 'Bum Smack Gambles' };
   }
-  if (qual >= 1.35) {
+  if (qual >= 1.32) {
     return { archetype: 'SURGICAL SNIPER', bestFor: 'Precision Target Hits' };
   }
   return { archetype: 'HOUSE COUNTER COMBO', bestFor: 'Balanced All-Rounder' };

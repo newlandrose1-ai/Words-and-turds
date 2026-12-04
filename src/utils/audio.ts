@@ -63,7 +63,7 @@ class SoundEngine {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     if (this.ctx && !this.strainAnalyser) {
       const strain = this.setupAnalysisBus(this.ctx);
@@ -212,6 +212,136 @@ class SoundEngine {
       osc.start(time);
       osc.stop(time + 0.24);
     });
+  }
+
+  private lastHoverChoirAt: number = 0;
+
+  // Gentle Heavenly Choir shimmer on stall door hover / highlight
+  playStallHoverChoir() {
+    const perfNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (perfNow - this.lastHoverChoirAt < 420) return;
+
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const triggerVoices = () => {
+      if (!this.enabled || ctx.state !== 'running') return;
+      const playNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (playNow - this.lastHoverChoirAt < 420) return;
+      this.lastHoverChoirAt = playNow;
+
+      const now = ctx.currentTime;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1650, now);
+      lp.frequency.exponentialRampToValueAtTime(2400, now + 0.35);
+      lp.connect(ctx.destination);
+
+      // Warm airy D-major9 pastel choir voicing
+      const voices = [
+        { freq: 293.66, detune: -4, amp: 0.045 },
+        { freq: 440.0, detune: 5, amp: 0.05 },
+        { freq: 554.37, detune: -5, amp: 0.045 },
+        { freq: 659.25, detune: 4, amp: 0.036 },
+        { freq: 880.0, detune: 0, amp: 0.022 }
+      ];
+
+      voices.forEach((v) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(v.freq, now);
+        osc.detune.setValueAtTime(v.detune, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(v.amp, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
+
+        osc.connect(gain);
+        gain.connect(lp);
+        osc.start(now);
+        osc.stop(now + 0.9);
+      });
+    };
+
+    if (ctx.state === 'running') {
+      triggerVoices();
+    } else {
+      ctx.resume().then(triggerVoices).catch(() => {});
+    }
+  }
+
+  // Radiant Heavenly Choir swell + soft stall hinge creak + porcelain water plonk on door open
+  playStallOpenChoirAndPlonk() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Soft pastel stall hinge creak (0 - 380ms)
+    const creakOsc = ctx.createOscillator();
+    const creakGain = ctx.createGain();
+    const creakFilter = ctx.createBiquadFilter();
+    creakFilter.type = 'bandpass';
+    creakFilter.frequency.setValueAtTime(340, now);
+    creakFilter.Q.setValueAtTime(3.2, now);
+
+    creakOsc.type = 'triangle';
+    creakOsc.frequency.setValueAtTime(118, now);
+    creakOsc.frequency.linearRampToValueAtTime(164, now + 0.22);
+    creakOsc.frequency.exponentialRampToValueAtTime(98, now + 0.42);
+
+    creakGain.gain.setValueAtTime(0.001, now);
+    creakGain.gain.linearRampToValueAtTime(0.09, now + 0.06);
+    creakGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+    creakOsc.connect(creakFilter);
+    creakFilter.connect(creakGain);
+    creakGain.connect(ctx.destination);
+    creakOsc.start(now);
+    creakOsc.stop(now + 0.46);
+
+    // 2. Full Heavenly Choir crescendo chord blooming with golden light spill
+    const choirBus = ctx.createBiquadFilter();
+    choirBus.type = 'lowpass';
+    choirBus.frequency.setValueAtTime(1200, now);
+    choirBus.frequency.exponentialRampToValueAtTime(3600, now + 0.65);
+    choirBus.frequency.exponentialRampToValueAtTime(1800, now + 1.55);
+    choirBus.connect(ctx.destination);
+
+    const chord = [
+      { freq: 220.0, type: 'triangle' as OscillatorType, detune: -3, amp: 0.065 },
+      { freq: 293.66, type: 'sine' as OscillatorType, detune: 5, amp: 0.075 },
+      { freq: 440.0, type: 'sine' as OscillatorType, detune: -6, amp: 0.085 },
+      { freq: 440.0, type: 'sine' as OscillatorType, detune: 6, amp: 0.07 },
+      { freq: 554.37, type: 'sine' as OscillatorType, detune: -4, amp: 0.072 },
+      { freq: 659.25, type: 'sine' as OscillatorType, detune: 5, amp: 0.062 },
+      { freq: 880.0, type: 'sine' as OscillatorType, detune: 0, amp: 0.044 },
+      { freq: 1108.73, type: 'sine' as OscillatorType, detune: 3, amp: 0.024 }
+    ];
+
+    chord.forEach((voice) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = voice.type;
+      osc.frequency.setValueAtTime(voice.freq, now);
+      osc.detune.setValueAtTime(voice.detune, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(voice.amp, now + 0.34);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.55);
+
+      osc.connect(gain);
+      gain.connect(choirBus);
+      osc.start(now);
+      osc.stop(now + 1.6);
+    });
+
+    // 3. Delayed signature water-plonk as door swings wide into Main Menu
+    window.setTimeout(() => {
+      if (this.enabled) {
+        this.playPlonkTransition(0.95);
+      }
+    }, 620);
   }
 
   // Heavenly Choral Sparkle for Transcendent Golden Log (Tier 5)
@@ -834,6 +964,358 @@ class SoundEngine {
     lowMidAvg /= 8;
 
     return Math.min(1, Math.max(rms * rmsBoost, lowMidAvg * 0.95));
+  }
+
+  // Aggressive, mouth-watering cartoon bite SFX for Confirm & Eat sequence
+  playChompBite(biteIndex: number = 0, crunchy: boolean = true) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const pitchBoost = 1 + biteIndex * 0.09;
+
+    // 1. Heavy jaw-slam impact (sub punch + crisp bone/jaw transient)
+    const subOsc = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(175 * pitchBoost, now);
+    subOsc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+    subGain.gain.setValueAtTime(0.46, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.125);
+    subOsc.connect(subGain);
+    subGain.connect(ctx.destination);
+    subOsc.start(now);
+    subOsc.stop(now + 0.13);
+
+    const jawOsc = ctx.createOscillator();
+    const jawGain = ctx.createGain();
+    jawOsc.type = 'triangle';
+    jawOsc.frequency.setValueAtTime(340 * pitchBoost, now);
+    jawOsc.frequency.exponentialRampToValueAtTime(88, now + 0.07);
+    jawGain.gain.setValueAtTime(0.34, now);
+    jawGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    jawOsc.connect(jawGain);
+    jawGain.connect(ctx.destination);
+    jawOsc.start(now);
+    jawOsc.stop(now + 0.09);
+
+    // 2. Layered high-energy crunch/shred noise bursts + meaty chew tear
+    const burstCount = crunchy ? 4 : 3;
+    for (let b = 0; b < burstCount; b++) {
+      const startOffset = now + b * (crunchy ? 0.024 : 0.032);
+      const dur = crunchy ? 0.055 : 0.072;
+      const bufSize = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const snap = crunchy && i < bufSize * 0.25 ? 1.55 : 1.0;
+        data[i] = (Math.random() * 2 - 1) * snap * Math.exp(-i / (bufSize * 0.45));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(
+        (crunchy ? 2150 : 760) * pitchBoost + b * (crunchy ? 480 : -95),
+        startOffset
+      );
+      filter.Q.value = crunchy ? 2.1 : 3.2;
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(crunchy ? 0.34 : 0.26, startOffset);
+      nGain.gain.exponentialRampToValueAtTime(0.001, startOffset + dur);
+
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(startOffset);
+      noise.stop(startOffset + dur + 0.015);
+    }
+
+    // 3. Juicy mouth-watering wet squelch / lip smack
+    const wetTime = now + 0.042;
+    const wetOsc = ctx.createOscillator();
+    const wetFilter = ctx.createBiquadFilter();
+    const wetGain = ctx.createGain();
+    wetOsc.type = 'sawtooth';
+    wetOsc.frequency.setValueAtTime(290 * pitchBoost, wetTime);
+    wetOsc.frequency.exponentialRampToValueAtTime(145, wetTime + 0.06);
+    wetOsc.frequency.exponentialRampToValueAtTime(430, wetTime + 0.11);
+    wetFilter.type = 'bandpass';
+    wetFilter.frequency.setValueAtTime(920, wetTime);
+    wetFilter.frequency.exponentialRampToValueAtTime(1650, wetTime + 0.1);
+    wetFilter.Q.value = 3.6;
+    wetGain.gain.setValueAtTime(0.14, wetTime);
+    wetGain.gain.exponentialRampToValueAtTime(0.001, wetTime + 0.12);
+    wetOsc.connect(wetFilter);
+    wetFilter.connect(wetGain);
+    wetGain.connect(ctx.destination);
+    wetOsc.start(wetTime);
+    wetOsc.stop(wetTime + 0.13);
+
+    // 4. Final devour swallow + satisfied "MMMPH!" hum + sparkle chime
+    if (biteIndex >= 3) {
+      const gulpTime = now + 0.095;
+      const gulpOsc = ctx.createOscillator();
+      const gulpGain = ctx.createGain();
+      gulpOsc.type = 'sine';
+      gulpOsc.frequency.setValueAtTime(520, gulpTime);
+      gulpOsc.frequency.exponentialRampToValueAtTime(96, gulpTime + 0.14);
+      gulpGain.gain.setValueAtTime(0.32, gulpTime);
+      gulpGain.gain.exponentialRampToValueAtTime(0.001, gulpTime + 0.16);
+      gulpOsc.connect(gulpGain);
+      gulpGain.connect(ctx.destination);
+      gulpOsc.start(gulpTime);
+      gulpOsc.stop(gulpTime + 0.17);
+
+      const mmmOsc = ctx.createOscillator();
+      const mmmGain = ctx.createGain();
+      mmmOsc.type = 'triangle';
+      mmmOsc.frequency.setValueAtTime(175, gulpTime + 0.06);
+      mmmOsc.frequency.linearRampToValueAtTime(215, gulpTime + 0.2);
+      mmmGain.gain.setValueAtTime(0.14, gulpTime + 0.06);
+      mmmGain.gain.exponentialRampToValueAtTime(0.001, gulpTime + 0.25);
+      mmmOsc.connect(mmmGain);
+      mmmGain.connect(ctx.destination);
+      mmmOsc.start(gulpTime + 0.06);
+      mmmOsc.stop(gulpTime + 0.27);
+
+      const chimeOsc = ctx.createOscillator();
+      const chimeGain = ctx.createGain();
+      chimeOsc.type = 'sine';
+      chimeOsc.frequency.setValueAtTime(880, gulpTime + 0.06);
+      chimeOsc.frequency.exponentialRampToValueAtTime(1318.5, gulpTime + 0.18);
+      chimeGain.gain.setValueAtTime(0.16, gulpTime + 0.06);
+      chimeGain.gain.exponentialRampToValueAtTime(0.001, gulpTime + 0.3);
+      chimeOsc.connect(chimeGain);
+      chimeGain.connect(ctx.destination);
+      chimeOsc.start(gulpTime + 0.06);
+      chimeOsc.stop(gulpTime + 0.32);
+    }
+  }
+
+  // Heavy vacuum slurp, icy fizz crackle & refreshing gulp SFX for Drinks
+  playSlurpSip(sipIndex: number = 0, fizzy: boolean = true) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const pitchBoost = 1 + sipIndex * 0.12;
+
+    // 1. Deep straw suction pull
+    const sipOsc = ctx.createOscillator();
+    const sipGain = ctx.createGain();
+    sipOsc.type = 'sine';
+    sipOsc.frequency.setValueAtTime(230 * pitchBoost, now);
+    sipOsc.frequency.exponentialRampToValueAtTime(780 * pitchBoost, now + 0.12);
+    sipOsc.frequency.exponentialRampToValueAtTime(420 * pitchBoost, now + 0.17);
+    sipGain.gain.setValueAtTime(0.24, now);
+    sipGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    sipOsc.connect(sipGain);
+    sipGain.connect(ctx.destination);
+    sipOsc.start(now);
+    sipOsc.stop(now + 0.2);
+
+    // 2. Bandpass straw slurp air / loud fizzy bubble crackle
+    const dur = 0.17;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      const env = Math.sin((i / bufSize) * Math.PI);
+      const pop = fizzy && Math.random() < 0.12 ? 2.2 : 0.85;
+      data[i] = (Math.random() * 2 - 1) * env * pop;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(680 * pitchBoost, now);
+    filter.frequency.exponentialRampToValueAtTime(fizzy ? 3100 : 1750, now + dur);
+    filter.Q.value = 2.8;
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.3, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur + 0.015);
+
+    // 3. Final cup drain bottom-straw vacuum gulp & crisp ice clink
+    if (sipIndex >= 3) {
+      const doneTime = now + 0.085;
+      const gulp = ctx.createOscillator();
+      const gulpGain = ctx.createGain();
+      gulp.type = 'sine';
+      gulp.frequency.setValueAtTime(580, doneTime);
+      gulp.frequency.exponentialRampToValueAtTime(110, doneTime + 0.14);
+      gulpGain.gain.setValueAtTime(0.28, doneTime);
+      gulpGain.gain.exponentialRampToValueAtTime(0.001, doneTime + 0.16);
+      gulp.connect(gulpGain);
+      gulpGain.connect(ctx.destination);
+      gulp.start(doneTime);
+      gulp.stop(doneTime + 0.17);
+
+      const clink = ctx.createOscillator();
+      const clinkGain = ctx.createGain();
+      clink.type = 'triangle';
+      clink.frequency.setValueAtTime(1174, doneTime + 0.03);
+      clink.frequency.exponentialRampToValueAtTime(1760, doneTime + 0.14);
+      clinkGain.gain.setValueAtTime(0.18, doneTime + 0.03);
+      clinkGain.gain.exponentialRampToValueAtTime(0.001, doneTime + 0.27);
+      clink.connect(clinkGain);
+      clinkGain.connect(ctx.destination);
+      clink.start(doneTime + 0.03);
+      clink.stop(doneTime + 0.29);
+    }
+  }
+
+  // Crisp ceramic-wood tap when switching course tabs
+  playMenuTab() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(360, now);
+    osc.frequency.exponentialRampToValueAtTime(540, now + 0.048);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  // Uplifting two-note tray stamp chime when unlocking next course or confirming contender
+  playStepUnlock() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [587.33, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = now + idx * 0.065;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + 0.14);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.13, t + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.21);
+    });
+  }
+
+  // Course-specific appetizing selection SFX (plate tap + sizzle / crunch / frosted glass clink)
+  playMealSelect(category: 'side' | 'main' | 'drink', itemId: string) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Tactile porcelain tray plop
+    const thud = ctx.createOscillator();
+    const thudGain = ctx.createGain();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(category === 'main' ? 195 : category === 'drink' ? 320 : 260, now);
+    thud.frequency.exponentialRampToValueAtTime(92, now + 0.065);
+    thudGain.gain.setValueAtTime(0.16, now);
+    thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    thud.connect(thudGain);
+    thudGain.connect(ctx.destination);
+    thud.start(now);
+    thud.stop(now + 0.08);
+
+    if (category === 'drink') {
+      // Bright glass clink + subtle cold fizz shimmer
+      const clinkF = itemId === 'triple_espresso' || itemId === 'garlic_ramen' ? 1180 : 1620;
+      [clinkF, clinkF * 1.48].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + 0.015);
+        gain.gain.setValueAtTime(idx === 0 ? 0.09 : 0.06, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + 0.015);
+        osc.stop(now + 0.24);
+      });
+
+      const dur = 0.1;
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.45));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(2600, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.08, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      noise.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now + 0.01);
+      noise.stop(now + dur + 0.02);
+    } else if (category === 'main') {
+      // Warm savory platter sizzle + satisfying chime
+      const dur = 0.12;
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.5));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3200, now);
+      bp.frequency.exponentialRampToValueAtTime(1400, now + dur);
+      bp.Q.value = 1.6;
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.11, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now + 0.01);
+      noise.stop(now + dur + 0.02);
+
+      const chime = ctx.createOscillator();
+      const cGain = ctx.createGain();
+      chime.type = 'sine';
+      chime.frequency.setValueAtTime(523.25, now + 0.02);
+      chime.frequency.exponentialRampToValueAtTime(659.25, now + 0.12);
+      cGain.gain.setValueAtTime(0.09, now + 0.02);
+      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      chime.connect(cGain);
+      cGain.connect(ctx.destination);
+      chime.start(now + 0.02);
+      chime.stop(now + 0.2);
+    } else {
+      // Crisp starter tray crackle + bright snack pop
+      const pop = ctx.createOscillator();
+      const popGain = ctx.createGain();
+      pop.type = 'sine';
+      pop.frequency.setValueAtTime(540, now + 0.015);
+      pop.frequency.exponentialRampToValueAtTime(784, now + 0.09);
+      popGain.gain.setValueAtTime(0.11, now + 0.015);
+      popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      pop.connect(popGain);
+      popGain.connect(ctx.destination);
+      pop.start(now + 0.015);
+      pop.stop(now + 0.16);
+    }
   }
 
   // Zero-allocation live Web Audio telemetry for straining & farting effects

@@ -2042,6 +2042,21 @@ function drawCompositeMealPoopLayers(
       ctx.beginPath();
       ctx.arc(curr.x - spreadX * 0.6, curr.y + (r2 - 0.5) * 6, 1.9, 0, Math.PI * 2);
       ctx.fill();
+    } else if (mealMainId === 'double_burger') {
+      ctx.fillStyle = r3 > 0.45 ? 'rgba(250, 204, 21, 0.72)' : '#5c2d0c';
+      ctx.beginPath();
+      ctx.ellipse(curr.x - spreadX * 0.5, curr.y + (r1 - 0.5) * 6, 3.2, 1.8, angle, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (mealMainId === 'truffle_melt') {
+      ctx.fillStyle = r2 > 0.4 ? '#f5ebe0' : '#292524';
+      ctx.beginPath();
+      ctx.ellipse(curr.x - spreadX * 0.55, curr.y + (r3 - 0.5) * 6, 2.6, 1.4, r1 * 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (mealMainId === 'squid_dog') {
+      ctx.fillStyle = r3 > 0.35 ? '#a3e635' : '#e9d5ff';
+      ctx.beginPath();
+      ctx.arc(curr.x - spreadX * 0.6, curr.y + (r2 - 0.5) * 6, 1.9, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 2. DRINK SURFACE FINISH LAYER
@@ -2083,6 +2098,26 @@ function drawCompositeMealPoopLayers(
       ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
       ctx.beginPath();
       ctx.ellipse(curr.x + (r3 - 0.5) * curr.radius * 1.0, curr.y + (r1 - 0.5) * 7, 1.6, 1.1, r2 * 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (mealDrinkId === 'blue_slushie') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(curr.x - curr.radius * 0.55, curr.y - 2);
+      ctx.quadraticCurveTo(curr.x, curr.y + 3, curr.x + curr.radius * 0.55, curr.y - 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (mealDrinkId === 'boba_milk_tea') {
+      ctx.fillStyle = '#291711';
+      ctx.beginPath();
+      ctx.arc(curr.x + (r3 - 0.5) * curr.radius * 1.0, curr.y + (r1 - 0.5) * 7, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (mealDrinkId === 'garlic_ramen') {
+      ctx.fillStyle = r2 > 0.35 ? 'rgba(253, 224, 71, 0.65)' : '#65a30d';
+      ctx.beginPath();
+      ctx.arc(curr.x + (r3 - 0.5) * curr.radius * 1.05, curr.y + (r1 - 0.5) * 7, 1.9, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -2188,6 +2223,48 @@ function drawCompositeMealPoopLayers(
         ctx.beginPath();
         ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.restore();
+    } else if (mealSideId === 'popcorn_bucket') {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.fillStyle = '#fef9c3';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.arc(-1.4, 0, 2.1, 0, Math.PI * 2);
+      ctx.arc(1.4, -0.4, 2.2, 0, Math.PI * 2);
+      ctx.arc(0, 1.4, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (mealSideId === 'sesame_fries') {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle + (r3 - 0.5) * 1.2);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(-4.4, -1.3, 8.8, 2.6);
+      ctx.strokeRect(-4.4, -1.3, 8.8, 2.6);
+      ctx.restore();
+    } else if (mealSideId === 'pickle_rings') {
+      ctx.save();
+      ctx.translate(px, py);
+      if (r2 > 0.45) {
+        ctx.fillStyle = '#84cc16';
+        ctx.strokeStyle = '#365314';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.9, 0, Math.PI * 2);
+        ctx.stroke();
       }
       ctx.restore();
     }

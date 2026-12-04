@@ -1,15 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCw, Target, UtensilsCrossed, X } from 'lucide-react';
+import { Maximize2, RotateCw, Target, UtensilsCrossed, X } from 'lucide-react';
 import { ComposedMealProfile, PlayerSkinId, SnipRecord } from '../types/game';
 import { CrownGoldIcon, MealComponentIcon } from './GameIcons';
-import {
-  CharacterRearSprite,
-  EMERGENCE_FRAME_META,
-  EmergenceFrame,
-  getRearVariantLabel
-} from './CharacterRearSprite';
 
-export type InspectIngredientKind = 'corn' | 'chili' | 'mac' | 'oat' | 'flax';
+export type InspectIngredientKind =
+  | 'corn'
+  | 'chili'
+  | 'mac'
+  | 'oat'
+  | 'flax'
+  | 'tots'
+  | 'popcorn'
+  | 'fries'
+  | 'pickle';
 
 interface IngredientCalloutMeta {
   kind: InspectIngredientKind;
@@ -26,7 +29,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Corn',
     mealItemId: 'corn_cup',
     dishTitle: 'Buttered Sweet Corn Cup',
-    statSummary: '+6% Tensile Grip +12% Grade Gain',
+    statSummary: '+6% Grip · +12% Grade · -4% Risk',
     accentDot: '#facc15'
   },
   chili: {
@@ -34,7 +37,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Chili',
     mealItemId: 'chili_crisps',
     dishTitle: 'Blistered Chili Crisps',
-    statSummary: '+6% Rate +20% Slap +8% Score',
+    statSummary: '+6% Rate · +20% Slap · +8% Score',
     accentDot: '#dc2626'
   },
   mac: {
@@ -42,7 +45,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Macaroni',
     mealItemId: 'mac_cup',
     dishTitle: 'Elbow Mac & Crunch Cup',
-    statSummary: '+15% Mass +15% Slap +5% Girth',
+    statSummary: '+15% Mass · +15% Slap · +5% Girth',
     accentDot: '#fbbf24'
   },
   oat: {
@@ -50,7 +53,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Oats & Flax',
     mealItemId: 'oat_seeds',
     dishTitle: 'Toasted Oat & Flax Cluster',
-    statSummary: '+14% Tensile Grip -8% Strain',
+    statSummary: '+14% Grip · -8% Strain · -6% Risk',
     accentDot: '#a3e635'
   },
   flax: {
@@ -58,10 +61,64 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Oats & Flax',
     mealItemId: 'oat_seeds',
     dishTitle: 'Toasted Oat & Flax Cluster',
-    statSummary: '+14% Tensile Grip -8% Strain',
+    statSummary: '+14% Grip · -8% Strain · -6% Risk',
     accentDot: '#44403c'
+  },
+  tots: {
+    kind: 'tots',
+    chipLabel: 'Bacon Tots',
+    mealItemId: 'crumble_tots',
+    dishTitle: 'Bacon & Jalapeno Tots',
+    statSummary: '+24% Slap · +10% Mass · +6% Score',
+    accentDot: '#b91c1c'
+  },
+  popcorn: {
+    kind: 'popcorn',
+    chipLabel: 'Popcorn',
+    mealItemId: 'popcorn_bucket',
+    dishTitle: 'Loaded Popcorn Bucket',
+    statSummary: '+16% Grade · +18% Gas Relief · +5% Girth',
+    accentDot: '#fef08a'
+  },
+  fries: {
+    kind: 'fries',
+    chipLabel: 'Fries',
+    mealItemId: 'sesame_fries',
+    dishTitle: 'Sesame Scallion Fries',
+    statSummary: '+14% Rate · +8% Grip · +5% Score',
+    accentDot: '#f59e0b'
+  },
+  pickle: {
+    kind: 'pickle',
+    chipLabel: 'Pickles',
+    mealItemId: 'pickle_rings',
+    dishTitle: 'Dill Pickle & Onion Rings',
+    statSummary: '+10% Girth · +10% Mass · +16% Slap',
+    accentDot: '#84cc16'
   }
 };
+
+function getStarterKind(sideId: string): InspectIngredientKind {
+  switch (sideId) {
+    case 'chili_crisps':
+      return 'chili';
+    case 'mac_cup':
+      return 'mac';
+    case 'oat_seeds':
+      return 'oat';
+    case 'crumble_tots':
+      return 'tots';
+    case 'popcorn_bucket':
+      return 'popcorn';
+    case 'sesame_fries':
+      return 'fries';
+    case 'pickle_rings':
+      return 'pickle';
+    case 'corn_cup':
+    default:
+      return 'corn';
+  }
+}
 
 interface SurfaceChunk {
   id: number;
@@ -85,44 +142,23 @@ const seeded = (n: number) => {
   return x - Math.floor(x);
 };
 
-const SURFACE_CHUNKS: SurfaceChunk[] = (() => {
-  const kinds: InspectIngredientKind[] = [
-    'corn',
-    'chili',
-    'mac',
-    'oat',
-    'flax',
-    'corn',
-    'mac',
-    'chili',
-    'corn',
-    'oat',
-    'flax',
-    'corn',
-    'chili',
-    'mac',
-    'corn',
-    'oat',
-    'chili',
-    'flax',
-    'mac',
-    'corn',
-    'oat',
-    'chili',
-    'corn',
-    'flax',
-    'mac',
-    'corn'
-  ];
-  return kinds.map((kind, i) => ({
-    id: i,
-    kind,
-    u: 0.1 + (i / (kinds.length - 1)) * 0.8 + (seeded(i * 19 + 3) - 0.5) * 0.04,
-    theta: (i * 2.39996 + seeded(i * 31 + 7) * 0.45) % (Math.PI * 2),
-    scale: 0.92 + seeded(i * 43 + 11) * 0.34,
-    tilt: (seeded(i * 59 + 13) - 0.5) * 2.2
-  }));
-})();
+function buildSurfaceChunks(sideId: string): SurfaceChunk[] {
+  const primary = getStarterKind(sideId);
+  const secondaryPool: InspectIngredientKind[] = ['corn', 'chili', 'mac', 'oat', 'flax'];
+  const count = 26;
+  return Array.from({ length: count }, (_, i) => {
+    const kind: InspectIngredientKind =
+      i % 3 !== 2 ? primary : secondaryPool[i % secondaryPool.length];
+    return {
+      id: i,
+      kind,
+      u: 0.1 + (i / (count - 1)) * 0.8 + (seeded(i * 19 + 3) - 0.5) * 0.04,
+      theta: (i * 2.39996 + seeded(i * 31 + 7) * 0.45) % (Math.PI * 2),
+      scale: 0.92 + seeded(i * 43 + 11) * 0.34,
+      tilt: (seeded(i * 59 + 13) - 0.5) * 2.2
+    };
+  });
+}
 
 interface RotatableSpecimenStageProps {
   mealProfile: ComposedMealProfile;
@@ -131,6 +167,7 @@ interface RotatableSpecimenStageProps {
   active?: boolean;
   latestRecord?: SnipRecord | null;
   onClose?: () => void;
+  onOpenFullscreen?: () => void;
   onEditLoadout?: () => void;
   onStartPrecisionTrial?: () => void;
   showMultipliers?: boolean;
@@ -139,11 +176,11 @@ interface RotatableSpecimenStageProps {
 
 export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   mealProfile,
-  playerSkinId = 'ol_nancy',
   variant = 'embedded',
   active = true,
   latestRecord,
   onClose,
+  onOpenFullscreen,
   onEditLoadout,
   onStartPrecisionTrial,
   showMultipliers = false,
@@ -165,22 +202,11 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   }>({ active: false, startX: 0, lastX: 0, startY: 0, movedPx: 0 });
   const hitTargetsRef = useRef<HitTarget[]>([]);
 
-  const starterKind: InspectIngredientKind =
-    mealProfile.side.id === 'chili_crisps'
-      ? 'chili'
-      : mealProfile.side.id === 'mac_cup'
-      ? 'mac'
-      : mealProfile.side.id === 'oat_seeds'
-      ? 'oat'
-      : 'corn';
+  const starterKind: InspectIngredientKind = getStarterKind(mealProfile.side.id);
 
   const [selectedKind, setSelectedKind] = useState<InspectIngredientKind>(starterKind);
   const [selectedChunkId, setSelectedChunkId] = useState<number | null>(null);
   const [angleDeg, setAngleDeg] = useState<number>(24);
-  const [stageMode, setStageMode] = useState<'3d' | 'emergence'>('3d');
-  const [emergenceView, setEmergenceView] = useState<'rear' | 'closeup' | 'strip'>('rear');
-  const [emergenceFrame, setEmergenceFrame] = useState<EmergenceFrame>('full');
-  const [isLoopingEmergence, setIsLoopingEmergence] = useState<boolean>(false);
 
   const selectedKindRef = useRef<InspectIngredientKind>(selectedKind);
   selectedKindRef.current = selectedKind;
@@ -193,18 +219,6 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   }, [starterKind]);
 
   useEffect(() => {
-    if (!isLoopingEmergence || stageMode !== 'emergence') return;
-    const frames: Array<Exclude<EmergenceFrame, 'none'>> = ['tip', 'mid', 'full', 'afterglow'];
-    const id = window.setInterval(() => {
-      setEmergenceFrame((prev) => {
-        const idx = frames.indexOf(prev === 'none' ? 'afterglow' : prev);
-        return frames[(idx + 1) % frames.length];
-      });
-    }, 900);
-    return () => window.clearInterval(id);
-  }, [isLoopingEmergence, stageMode]);
-
-  useEffect(() => {
     if (active && variant === 'fullscreen') {
       rotationRef.current = 0.42;
       velocityRef.current = 0;
@@ -213,7 +227,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   }, [active, variant]);
 
   useEffect(() => {
-    if (!active || stageMode !== '3d') return;
+    if (!active) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -322,14 +336,14 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       ctx.fillRect(0, 0, width, height);
 
       // 2. Massive Centered Turd Geometry
-      const isCompactH = height < 620;
-      const topY = isCompactH ? 58 : 70;
-      const botReserve = variant === 'fullscreen' ? (isCompactH ? 185 : 210) : isCompactH ? 155 : 175;
+      const isCompactH = height < 520;
+      const topY = isCompactH ? 48 : 68;
+      const botReserve = variant === 'fullscreen' ? (isCompactH ? 168 : 206) : isCompactH ? 132 : 172;
       const botY = height - botReserve;
-      const cx = width * (showMultipliers ? 0.49 : 0.52);
-      const turdHeight = Math.max(210, botY - topY);
+      const cx = width * (showMultipliers ? 0.49 : 0.53);
+      const turdHeight = Math.max(125, botY - topY);
       const baseR =
-        Math.min(width * 0.22, turdHeight * 0.18) *
+        Math.min(width * 0.21, turdHeight * 0.2) *
         Math.min(1.28, Math.max(0.9, p.girthScale));
       const floatY = Math.sin(elapsed * 1.55) * 3;
 
@@ -372,10 +386,14 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         let taper = 0.85 + Math.sin(u * Math.PI) * 0.26;
         if (u > 0.78) taper *= 1 - (u - 0.78) * 0.82;
         if (u < 0.14) taper *= 0.84 + (u / 0.14) * 0.16;
-        if (mainId === 'chili_mac' || drinkId === 'cheddar_malt') {
+        if (mainId === 'chili_mac' || mainId === 'double_burger' || drinkId === 'cheddar_malt') {
           taper *= u > 0.45 ? 1.1 : 0.96;
         } else if (mainId === 'rye_braid') {
           taper *= 1.03 + Math.sin(i * 1.7 + rot) * 0.08;
+        } else if (mainId === 'truffle_melt') {
+          taper *= 1.01;
+        } else if (mainId === 'squid_dog') {
+          taper *= 0.94;
         }
 
         nodes.push({
@@ -519,7 +537,70 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         ctx.stroke();
       }
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+      // 3D Main & Drink Signature Interior Streaks / Pearls / Glaze
+      for (let i = 1; i < nodes.length - 1; i++) {
+        const pt = nodes[i];
+        const r1 = seeded(i * 23 + 5);
+        const r2 = seeded(i * 47 + 11);
+        const r3 = seeded(i * 71 + 19);
+
+        if (mainId === 'double_burger') {
+          ctx.fillStyle = r3 > 0.4 ? 'rgba(250, 204, 21, 0.56)' : 'rgba(92, 45, 12, 0.48)';
+          ctx.beginPath();
+          ctx.ellipse(pt.x + (r1 - 0.5) * pt.radius * 0.7, pt.y, pt.radius * 0.42, 3.6, (r2 - 0.5) * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mainId === 'truffle_melt') {
+          ctx.fillStyle = r2 > 0.45 ? 'rgba(245, 235, 224, 0.62)' : 'rgba(41, 37, 36, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(pt.x + (r1 - 0.5) * pt.radius * 0.85, pt.y, 4.2, 2.2, r3 * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mainId === 'squid_dog') {
+          ctx.fillStyle = r3 > 0.4 ? 'rgba(163, 230, 53, 0.78)' : 'rgba(233, 213, 255, 0.52)';
+          ctx.beginPath();
+          ctx.arc(pt.x + (r1 - 0.5) * pt.radius * 0.9, pt.y + (r2 - 0.5) * 8, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (drinkId === 'blue_slushie') {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.68)';
+          ctx.lineWidth = 3.0;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pt.x - pt.radius * 0.65, pt.y - 3);
+          ctx.quadraticCurveTo(pt.x, pt.y + 4, pt.x + pt.radius * 0.65, pt.y - 2);
+          ctx.stroke();
+        } else if (drinkId === 'boba_milk_tea') {
+          ctx.fillStyle = '#26140e';
+          ctx.beginPath();
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.0, pt.y + (r1 - 0.5) * 7, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 244, 224, 0.6)';
+          ctx.beginPath();
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.0 - 1, pt.y + (r1 - 0.5) * 7 - 1, 1.0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (drinkId === 'garlic_ramen') {
+          ctx.fillStyle = r2 > 0.35 ? 'rgba(253, 224, 71, 0.62)' : '#65a30d';
+          ctx.beginPath();
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.05, pt.y + (r1 - 0.5) * 7, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (drinkId === 'prune_fizz') {
+          const floatOffset = ((elapsed * 16 + i * 7) % 14) - 7;
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.38)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(pt.x + (r3 - 0.5) * pt.radius * 1.05, pt.y - floatOffset * 0.45, 2.6 + r2 * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      ctx.strokeStyle =
+        drinkId === 'blue_slushie'
+          ? 'rgba(186, 230, 253, 0.58)'
+          : drinkId === 'triple_espresso' || drinkId === 'boba_milk_tea'
+          ? 'rgba(253, 230, 138, 0.6)'
+          : 'rgba(255, 255, 255, 0.48)';
       ctx.lineWidth = Math.max(6, baseR * 0.22);
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -569,7 +650,8 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         };
       };
 
-      const projected = SURFACE_CHUNKS.map((chunk) => {
+      const surfaceChunks = buildSurfaceChunks(p.side.id);
+      const projected = surfaceChunks.map((chunk) => {
         const rel = chunk.theta + rot;
         const cosZ = Math.cos(rel);
         const sinX = Math.sin(rel);
@@ -686,6 +768,63 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
           ctx.moveTo(-4.5 * sc, 0);
           ctx.lineTo(4.5 * sc, 0);
           ctx.stroke();
+          ctx.restore();
+        } else if (chunk.kind === 'tots') {
+          ctx.save();
+          ctx.translate(cxPos, cyPos);
+          ctx.rotate(chunk.tilt);
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 1.35;
+          ctx.fillRect(-4.6 * sc, -3.8 * sc, 9.2 * sc, 7.6 * sc);
+          ctx.strokeRect(-4.6 * sc, -3.8 * sc, 9.2 * sc, 7.6 * sc);
+          ctx.fillStyle = '#7f1d1d';
+          ctx.beginPath();
+          ctx.arc(1.8 * sc, -1.2 * sc, 1.8 * sc, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (chunk.kind === 'popcorn') {
+          ctx.save();
+          ctx.translate(cxPos, cyPos);
+          ctx.fillStyle = '#fef9c3';
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(-2.6 * sc, 0.5 * sc, 3.8 * sc, 0, Math.PI * 2);
+          ctx.arc(2.6 * sc, -0.5 * sc, 4.1 * sc, 0, Math.PI * 2);
+          ctx.arc(0, 2.8 * sc, 3.4 * sc, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        } else if (chunk.kind === 'fries') {
+          ctx.save();
+          ctx.translate(cxPos, cyPos);
+          ctx.rotate(chunk.tilt);
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 1.25;
+          ctx.fillRect(-7.5 * sc, -2.2 * sc, 15.0 * sc, 4.4 * sc);
+          ctx.strokeRect(-7.5 * sc, -2.2 * sc, 15.0 * sc, 4.4 * sc);
+          ctx.fillStyle = '#1c1917';
+          ctx.beginPath();
+          ctx.arc(-2.5 * sc, 0, 1.0 * sc, 0, Math.PI * 2);
+          ctx.arc(3.0 * sc, -0.5 * sc, 1.0 * sc, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (chunk.kind === 'pickle') {
+          ctx.save();
+          ctx.translate(cxPos, cyPos);
+          ctx.fillStyle = '#84cc16';
+          ctx.strokeStyle = '#365314';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.4 * sc, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#d9f99d';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.1 * sc, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         } else {
           ctx.save();
@@ -808,7 +947,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       running = false;
       cancelAnimationFrame(rafId);
     };
-  }, [active, variant, showMultipliers, stageMode]);
+  }, [active, variant, showMultipliers]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -865,15 +1004,16 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
 
   const activeCallout = CALLOUT_BY_KIND[selectedKind];
   const caliberCm = (mealProfile.girthScale * 3.8).toFixed(1);
-  const calloutChips: IngredientCalloutMeta[] = [
-    CALLOUT_BY_KIND.corn,
-    CALLOUT_BY_KIND.chili,
-    CALLOUT_BY_KIND.mac,
-    CALLOUT_BY_KIND.oat
-  ];
-
-  const activeEmergenceMeta =
-    EMERGENCE_FRAME_META.find((m) => m.id === emergenceFrame) || EMERGENCE_FRAME_META[2];
+  const calloutChips: IngredientCalloutMeta[] = (() => {
+    const basePool: InspectIngredientKind[] = ['corn', 'chili', 'mac', 'oat'];
+    const ordered: InspectIngredientKind[] = [starterKind];
+    for (const k of basePool) {
+      if (ordered.length < 4 && !ordered.includes(k)) {
+        ordered.push(k);
+      }
+    }
+    return ordered.map((k) => CALLOUT_BY_KIND[k]);
+  })();
 
   return (
     <div
@@ -883,139 +1023,53 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
           : ''
       } ${className}`}
     >
-      {/* Mode A: Interactive Rotatable 3D Turd Canvas */}
-      {stageMode === '3d' ? (
-        <canvas
-          ref={canvasRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={() => {
-            dragStateRef.current.active = false;
-          }}
-          className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
-        />
-      ) : (
-        /* Mode B: Large Dusty Mint Tile + Light Grime Behind-Character Emergence Illustration / Close-Up / 4-Panel Strip */
-        <div className="tile-grime-surface absolute inset-0 flex items-center justify-center overflow-hidden pb-36 pt-14 px-8 sm:px-14">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse at 50% 42%, rgba(255,250,242,0.22) 0%, transparent 56%, rgba(86, 70, 52, 0.16) 100%), radial-gradient(circle at 18% 24%, rgba(154, 122, 86, 0.14) 0%, transparent 24%), radial-gradient(circle at 82% 72%, rgba(154, 122, 86, 0.12) 0%, transparent 26%)'
-            }}
-          />
-
-          {emergenceView === 'strip' ? (
-            <div className="relative z-10 grid grid-cols-2 gap-2.5 w-full max-w-md my-auto">
-              {EMERGENCE_FRAME_META.map((meta) => {
-                const isSel = emergenceFrame === meta.id;
-                return (
-                  <button
-                    key={meta.id}
-                    type="button"
-                    onClick={() => {
-                      setIsLoopingEmergence(false);
-                      setEmergenceFrame(meta.id);
-                    }}
-                    className={`venue-cream-card rounded-2xl border-2 p-2 text-center transition-all cursor-pointer ${
-                      isSel
-                        ? 'border-[#d96152] ring-3 ring-[#e97767]/35 shadow-md'
-                        : 'border-[#7a6456]/80 hover:border-[#d96152]'
-                    }`}
-                  >
-                    <div className="tile-grime-surface rounded-xl border border-[#8ba397] py-1 flex items-center justify-center overflow-hidden">
-                      <CharacterRearSprite
-                        skinId={playerSkinId}
-                        pose="spread"
-                        viewMode="rear"
-                        emergenceFrame={meta.id}
-                        mealProfile={mealProfile}
-                        className="w-32 h-24"
-                      />
-                    </div>
-                    <div className="mt-1 text-xs font-display font-bold text-[#2b211c]">
-                      {meta.shortLabel} · {meta.title}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="relative z-10 flex items-center justify-center w-full h-full">
-              <CharacterRearSprite
-                skinId={playerSkinId}
-                pose="spread"
-                viewMode={emergenceView}
-                emergenceFrame={emergenceFrame}
-                mealProfile={mealProfile}
-                className={
-                  variant === 'fullscreen'
-                    ? 'w-full max-w-[420px] h-full max-h-[340px]'
-                    : 'w-full max-w-[360px] h-full max-h-[290px]'
-                }
-              />
-            </div>
-          )}
-        </div>
-      )}
+      {/* Interactive Rotatable 3D Poop Canvas */}
+      <canvas
+        ref={canvasRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          dragStateRef.current.active = false;
+        }}
+        className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
+      />
 
       {/* Top Floating Inspection Bar */}
       <div className="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-4 pt-2.5 sm:pt-3 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-1.5 bg-[#faf3e6]/94 border-2 border-[#5a463a] rounded-2xl px-2.5 py-1 shadow-md">
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#efe4d0] border border-[#bfa98e]">
-            <button
-              type="button"
-              onClick={() => setStageMode('3d')}
-              className={`min-h-[28px] px-2.5 rounded-lg text-[11px] font-display font-bold transition-colors cursor-pointer ${
-                stageMode === '3d'
-                  ? 'bg-[#e97767] text-[#231714] border border-[#5a322a]'
-                  : 'text-[#5c4a40] hover:text-[#2b211c]'
-              }`}
-            >
-              3D Turd
-            </button>
-            <button
-              type="button"
-              onClick={() => setStageMode('emergence')}
-              className={`min-h-[28px] px-2.5 rounded-lg text-[11px] font-display font-bold transition-colors cursor-pointer ${
-                stageMode === 'emergence'
-                  ? 'bg-[#e97767] text-[#231714] border border-[#5a322a]'
-                  : 'text-[#5c4a40] hover:text-[#2b211c]'
-              }`}
-            >
-              Emergence
-            </button>
-          </div>
-          <span className="hidden sm:inline text-[11px] font-mono font-bold text-[#a84234] tabular-nums pl-1">
-            {stageMode === '3d' ? `${angleDeg}° · Drag` : getRearVariantLabel(playerSkinId)}
+        <div className="pointer-events-auto flex items-center gap-2 bg-[#faf3e6]/94 border-2 border-[#5a463a] rounded-2xl px-3 py-1.5 shadow-md">
+          <span className="text-[11px] font-display font-bold text-[#2b211c]">
+            3D Specimen
+          </span>
+          <span className="text-[11px] font-mono font-bold text-[#a84234] tabular-nums">
+            {angleDeg}° · Drag to Spin
           </span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
-          {stageMode === '3d' ? (
+          <button
+            type="button"
+            onClick={() => {
+              velocityRef.current = 0.09;
+            }}
+            aria-label="Rotate specimen 360"
+            title="Spin Specimen"
+            className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
+          >
+            <RotateCw className="w-4 h-4" />
+            <span className="hidden sm:inline">Spin</span>
+          </button>
+
+          {variant === 'embedded' && onOpenFullscreen && (
             <button
               type="button"
-              onClick={() => {
-                velocityRef.current = 0.09;
-              }}
-              aria-label="Rotate specimen 360"
-              title="Spin Specimen"
+              onClick={onOpenFullscreen}
+              aria-label="Open fullscreen specimen inspector"
+              title="Fullscreen Inspect"
               className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
             >
-              <RotateCw className="w-4 h-4" />
-              <span className="hidden sm:inline">Spin</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsLoopingEmergence((prev) => !prev)}
-              aria-label={isLoopingEmergence ? 'Pause sequence' : 'Play sequence'}
-              className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
-            >
-              {isLoopingEmergence ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              <span className="hidden sm:inline">{isLoopingEmergence ? 'Pause' : 'Play'}</span>
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Expand</span>
             </button>
           )}
 
@@ -1087,131 +1141,70 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         </div>
       )}
 
-      {/* Bottom Floating Soft Cream Callout / Emergence Frame Sheet */}
+      {/* Bottom Floating Soft Cream Ingredient Callout Sheet */}
       <div
         className={`relative z-10 px-3 sm:px-4 pb-3 w-full mx-auto space-y-2 pointer-events-auto ${
           variant === 'fullscreen' ? 'max-w-lg' : 'max-w-full'
         }`}
       >
-        {stageMode === '3d' ? (
-          <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#fde8dd] border-2 border-[#d96152] flex items-center justify-center shrink-0">
-                  <MealComponentIcon itemId={activeCallout.mealItemId} className="w-6 h-6" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[10.5px] font-mono font-bold text-[#a84234] leading-tight">
-                    Tap an ingredient on the turd
-                  </div>
-                  <div className="text-xs sm:text-sm font-display font-bold text-[#2b211c] leading-snug">
-                    {activeCallout.dishTitle}{' '}
-                    <span aria-hidden="true" className="text-[#d96152]">
-                      •
-                    </span>{' '}
-                    <span className="text-[#2c6b3f] font-mono text-xs">{activeCallout.statSummary}</span>
-                  </div>
-                </div>
+        <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-2.5 sm:p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#fde8dd] border-2 border-[#d96152] flex items-center justify-center shrink-0">
+                <MealComponentIcon itemId={activeCallout.mealItemId} className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-
-              {latestRecord && (
-                <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono font-bold text-[#2b211c] bg-[#fcf4ce] border border-[#b5973b] px-2 py-1 rounded-xl shrink-0">
-                  {latestRecord.goldenAscended && <CrownGoldIcon className="w-3.5 h-3.5" />}
-                  <span>{latestRecord.lengthCm.toFixed(1)} cm</span>
-                </div>
-              )}
-            </div>
-
-            {/* Interactive Ingredient Callout Chips */}
-            <div className="grid grid-cols-4 gap-1.5">
-              {calloutChips.map((chip) => {
-                const isSel =
-                  selectedKind === chip.kind || (chip.kind === 'oat' && selectedKind === 'flax');
-                return (
-                  <button
-                    key={chip.kind}
-                    type="button"
-                    onClick={() => {
-                      setSelectedKind(chip.kind);
-                      setSelectedChunkId(null);
-                      pokeRef.current = 0.55;
-                    }}
-                    className={`min-h-[36px] px-1.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1 truncate ${
-                      isSel
-                        ? 'bg-[#f6c5af]/85 border-[#c95647] text-[#2b211c] shadow-xs'
-                        : 'bg-[#fffaf0]/85 border-[#cbb8a0] text-[#5c4a40] hover:border-[#d96152]'
-                    }`}
-                  >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full border border-[#2b211c]/40 shrink-0"
-                      style={{ backgroundColor: chip.accentDot }}
-                    />
-                    <span className="truncate">{chip.chipLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="min-w-0">
                 <div className="text-[10.5px] font-mono font-bold text-[#a84234] leading-tight">
-                  {activeEmergenceMeta.title} · {mealProfile.side.name}
+                  Tap an ingredient on the turd
                 </div>
-                <div className="text-xs font-display font-bold text-[#2b211c] truncate">
-                  {activeEmergenceMeta.caption}
+                <div className="text-xs sm:text-sm font-display font-bold text-[#2b211c] leading-snug truncate">
+                  {activeCallout.dishTitle}{' '}
+                  <span aria-hidden="true" className="text-[#d96152]">
+                    •
+                  </span>{' '}
+                  <span className="text-[#2c6b3f] font-mono text-xs">{activeCallout.statSummary}</span>
                 </div>
-              </div>
-
-              <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#efe4d0] border border-[#bfa98e]">
-                {(
-                  [
-                    { id: 'rear', label: 'Behind' },
-                    { id: 'closeup', label: 'Close-Up' },
-                    { id: 'strip', label: '4-Panel' }
-                  ] as const
-                ).map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setEmergenceView(v.id)}
-                    className={`min-h-[28px] px-2 rounded-lg text-[10.5px] font-display font-bold cursor-pointer ${
-                      emergenceView === v.id
-                        ? 'bg-[#e97767] text-[#231714] border border-[#5a322a]'
-                        : 'text-[#5c4a40] hover:text-[#2b211c]'
-                    }`}
-                  >
-                    {v.label}
-                  </button>
-                ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-1.5">
-              {EMERGENCE_FRAME_META.map((meta) => {
-                const isSel = emergenceFrame === meta.id;
-                return (
-                  <button
-                    key={meta.id}
-                    type="button"
-                    onClick={() => {
-                      setIsLoopingEmergence(false);
-                      setEmergenceFrame(meta.id);
-                    }}
-                    className={`min-h-[34px] px-1.5 py-1 rounded-xl border text-[11px] font-mono font-bold transition-all cursor-pointer truncate ${
-                      isSel
-                        ? 'bg-[#f6c5af]/85 border-[#c95647] text-[#2b211c] shadow-xs'
-                        : 'bg-[#fffaf0]/85 border-[#cbb8a0] text-[#5c4a40] hover:border-[#d96152]'
-                    }`}
-                  >
-                    {meta.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
+            {latestRecord && (
+              <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono font-bold text-[#2b211c] bg-[#fcf4ce] border border-[#b5973b] px-2 py-1 rounded-xl shrink-0">
+                {latestRecord.goldenAscended && <CrownGoldIcon className="w-3.5 h-3.5" />}
+                <span>{latestRecord.lengthCm.toFixed(1)} cm</span>
+              </div>
+            )}
           </div>
-        )}
+
+          {/* Interactive Ingredient Callout Chips */}
+          <div className="grid grid-cols-4 gap-1.5">
+            {calloutChips.map((chip) => {
+              const isSel =
+                selectedKind === chip.kind || (chip.kind === 'oat' && selectedKind === 'flax');
+              return (
+                <button
+                  key={chip.kind}
+                  type="button"
+                  onClick={() => {
+                    setSelectedKind(chip.kind);
+                    setSelectedChunkId(null);
+                    pokeRef.current = 0.55;
+                  }}
+                  className={`min-h-[34px] px-1.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1 truncate ${
+                    isSel
+                      ? 'bg-[#f6c5af]/85 border-[#c95647] text-[#2b211c] shadow-xs'
+                      : 'bg-[#fffaf0]/85 border-[#cbb8a0] text-[#5c4a40] hover:border-[#d96152]'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-[#2b211c]/40 shrink-0"
+                    style={{ backgroundColor: chip.accentDot }}
+                  />
+                  <span className="truncate">{chip.chipLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Fullscreen Modal Action Buttons */}
         {variant === 'fullscreen' && onEditLoadout && onStartPrecisionTrial && (
