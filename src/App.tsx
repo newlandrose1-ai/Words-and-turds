@@ -52,7 +52,7 @@ import {
   MealComponentIcon,
   PlayerSkinAvatar,
   RivalAvatar,
-  BumSkinPreviewIcon
+  CharacterPortraitCircle
 } from './components/GameIcons';
 import { MallRestroomBackdrop } from './components/MallRestroomBackdrop';
 import { RotatableSpecimenStage } from './components/RotatableSpecimenStage';
@@ -129,8 +129,6 @@ export default function App() {
   const [isPushing, setIsPushing] = useState<boolean>(false);
   const [isFarting, setIsFarting] = useState<boolean>(false);
   const [isSnipping, setIsSnipping] = useState<boolean>(false);
-  const [isQuickSnipping, setIsQuickSnipping] = useState<boolean>(false);
-  const [isCheekSpread, setIsCheekSpread] = useState<boolean>(false);
   const [isSnapped, setIsSnapped] = useState<boolean>(false);
   const [cleanCut, setCleanCut] = useState<boolean>(false);
   const [expression, setExpression] = useState<PoopExpression>('curious');
@@ -317,8 +315,6 @@ export default function App() {
       setIsPushing(false);
       setIsFarting(false);
       setIsSnipping(false);
-      setIsQuickSnipping(false);
-      setIsCheekSpread(false);
       setIsSnapped(false);
       setCleanCut(false);
       setExpression('curious');
@@ -367,8 +363,6 @@ export default function App() {
     setIsPushing(false);
     setIsFarting(false);
     setIsSnipping(false);
-    setIsQuickSnipping(false);
-    setIsCheekSpread(false);
     setIsSnapped(false);
     setCleanCut(false);
     setExpression('curious');
@@ -538,7 +532,6 @@ export default function App() {
         setIsFarting(false);
         setDroppedEarly(true);
         setIsSnipping(true);
-        setIsQuickSnipping(false);
         setExpression(passedPrecision ? 'triumphant' : 'panicked');
         setLastSmackBonus(passedPrecision ? rewardPts : 0);
 
@@ -638,129 +631,12 @@ export default function App() {
     ]
   );
 
-  // SPREAD ASSCHEEKS & QUICK SNIP (Triggered via Shift key or dedicated button)
-  const handleQuickSnipSpread = useCallback(() => {
-    if (gameState !== 'PLAYING' || lengthCm < 2 || isSnapped || isSnipping) return;
-
-    const isClutchRelief = tension >= 65;
-    const finalQualityScore = isClutchRelief
-      ? Math.min(100, Number((qualityScore + 10).toFixed(2)))
-      : qualityScore;
-    if (isClutchRelief) setQualityScore(finalQualityScore);
-
-    setIsPushing(false);
-    setIsCheekSpread(true);
-    setIsQuickSnipping(true);
-    setIsSnipping(true);
-
-    sounds.playCheekSpread();
-    sounds.playQuickSnip();
-
-    // Instantly relieve sphincter tension
-    setTension(0);
-
-    setTimeout(() => {
-      setCleanCut(true);
-      setExpression('triumphant');
-
-      const isPrecision = gameMode === 'PRECISION_SNIP';
-      const errCm = Math.abs(lengthCm - precisionTargetCm);
-      const passedPrecision = isPrecision && errCm <= 3.5;
-
-      const finalTier = getQualityTier(finalQualityScore);
-      const currentTierMeta = QUALITY_TIERS[finalTier];
-      const qualityMultiplier = currentTierMeta.multiplier;
-
-      const cleanBonus = 150;
-      const spreadBonus = 50 + (isClutchRelief ? 100 : 0);
-      const lengthBonus = isPrecision ? lengthCm * 10 : lengthCm * 20;
-      const weightBonus = isPrecision ? weightGrams * 0.35 : weightGrams * 1.1;
-      const precisionBonus = isPrecision ? getPrecisionAccuracyBonus(errCm) : 0;
-
-      const rawBase = lengthBonus + weightBonus + cleanBonus + spreadBonus + precisionBonus + smackBonusTotal;
-      const qualityBonus = Math.round(rawBase * (qualityMultiplier - 1));
-      const totalPoints = Math.round(rawBase * qualityMultiplier * selectedDiet.scoreMult);
-      const goldenAscended = totalPoints >= goldenScoreThreshold;
-
-      const newlyUnlocked: string[] = [];
-      if (finalQualityScore >= 55) newlyUnlocked.push('artisanal_touch');
-      if (finalQualityScore >= 75) newlyUnlocked.push('sentient_soul');
-      if (goldenAscended) newlyUnlocked.push('golden_idol');
-      if (fartVentAccumRef.current >= 2.0) newlyUnlocked.push('fart_alchemist');
-      if (emotionsHistory.length >= 4) newlyUnlocked.push('drama_queen');
-      if (finalQualityScore >= 75) newlyUnlocked.push('grand_cru_pinch');
-      if (smackCount >= 1 && lengthCm >= 20) newlyUnlocked.push('cheeky_gambler');
-
-      if (newlyUnlocked.length > 0) {
-        saveAchievements(newlyUnlocked);
-      }
-
-      const record: SnipRecord = {
-        gameMode,
-        lengthCm,
-        weightGrams,
-        cleanCut: true,
-        waterHit: false,
-        snapped: false,
-        droppedEarly: false,
-        peakTension: tension,
-        expression: 'triumphant',
-        cleanBonus: cleanBonus + spreadBonus,
-        weightBonus: Math.round(weightBonus),
-        totalPoints,
-        goldenAscended,
-        timestamp: Date.now(),
-        qualityScore: finalQualityScore,
-        qualityTier: finalTier,
-        qualityMultiplier,
-        qualityBonus,
-        emotionsExperiencedCount: emotionsHistory.length,
-        unlockedAchievementIds: newlyUnlocked,
-        smackCount,
-        smackBonus: smackBonusTotal,
-        dietId: selectedDiet.id,
-        dietName: selectedDiet.name,
-        mealMainId: selectedDiet.main.id,
-        mealDrinkId: selectedDiet.drink.id,
-        mealSideId: selectedDiet.side.id,
-        precisionTargetCm: isPrecision ? precisionTargetCm : undefined,
-        precisionErrorCm: isPrecision ? Number(errCm.toFixed(2)) : undefined,
-        precisionPassed: isPrecision ? passedPrecision : undefined
-      };
-
-      setLastSnipRecord(record);
-      lastSnipRecordRef.current = record;
-      saveRecord(record);
-
-      setTimeout(() => {
-        setAwaitingFlush(true);
-      }, 750);
-    }, 280);
-  }, [
-    gameState,
-    gameMode,
-    precisionTargetCm,
-    lengthCm,
-    isSnapped,
-    isSnipping,
-    weightGrams,
-    tension,
-    qualityScore,
-    emotionsHistory,
-    saveAchievements,
-    selectedDiet,
-    smackCount,
-    smackBonusTotal,
-    goldenScoreThreshold
-  ]);
-
   // The Decisive Regular Snip Action
   const handleSnip = useCallback(() => {
     if (gameState !== 'PLAYING' || lengthCm < 2 || isSnapped || isSnipping) return;
 
     setIsPushing(false);
     setIsSnipping(true);
-    setIsQuickSnipping(false);
     sounds.playSnip();
 
     setTimeout(() => {
@@ -957,9 +833,6 @@ export default function App() {
       } else if (e.code === 'KeyS') {
         e.preventDefault();
         handleSmackBum();
-      } else if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        e.preventDefault();
-        handleQuickSnipSpread();
       } else if (e.code === 'Enter') {
         e.preventDefault();
         handleSnip();
@@ -978,10 +851,6 @@ export default function App() {
       } else if (e.code === 'KeyF') {
         e.preventDefault();
         handleFartEnd();
-      } else if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        if (!isSnipping) {
-          setIsCheekSpread(false);
-        }
       }
     };
 
@@ -1002,14 +871,12 @@ export default function App() {
     handleFartEnd,
     handleSmackBum,
     handleSnip,
-    handleQuickSnipSpread,
     handleTriggerFlush,
     handleConfirmDiet,
     handleToggleSound,
     awaitingFlush,
     isPushing,
-    isFarting,
-    isSnipping
+    isFarting
   ]);
 
   // Safety release for tap-and-hold controls if window loses focus or tab hides
@@ -1437,13 +1304,11 @@ export default function App() {
             <div className="space-y-1.5">
               <div className="venue-cream-card w-full rounded-2xl border border-[#8c7665] px-3 py-2.5 shadow-[0_4px_14px_rgba(59,44,34,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="tile-grime-surface rounded-xl border border-[#8ba498] px-1.5 py-1 shrink-0">
-                    <BumSkinPreviewIcon skinId={activePlayerSkin.id} className="w-10 h-6.5" />
-                  </div>
+                  <CharacterPortraitCircle skinId={activePlayerSkin.id} className="w-10 h-10 shrink-0" />
 
                   <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-0.5 md:gap-3 md:items-center">
                     <div className="text-xs sm:text-[13px] font-display font-bold text-[#2b211c] truncate">
-                      {activePlayerSkin.name} · {activePlayerSkin.skinDifference}
+                      {activePlayerSkin.name} · {activePlayerSkin.demographic}
                     </div>
                     <div className="text-[11px] sm:text-xs font-mono font-semibold text-[#5c4a40] truncate">
                       {selectedDiet.rpgArchetype} · {selectedDiet.main.shortName}
@@ -1796,8 +1661,6 @@ export default function App() {
                     isPushing={isPushing}
                     isFarting={isFarting}
                     isSnipping={isSnipping}
-                    isQuickSnipping={isQuickSnipping}
-                    isCheekSpread={isCheekSpread}
                     isSnapped={isSnapped}
                     isFlushing={isFlushing}
                     isInspecting={isInspecting}
@@ -1871,8 +1734,6 @@ export default function App() {
                             ? gameMode === 'PRECISION_SNIP' && livePrecisionErr <= 3.5
                               ? 'Daredevil Slap-Drop!'
                               : 'Dropped Early!'
-                            : isQuickSnipping
-                            ? 'Spread & Quick Snip!'
                             : 'Clean Snip!'}
                         </div>
                         <div className="text-xs font-mono font-bold tabular-nums text-[#2b211c]">
@@ -1898,7 +1759,6 @@ export default function App() {
                   isPushing={isPushing}
                   isFarting={isFarting}
                   isPlaying={gameState === 'PLAYING' && !isSnipping && !isSnapped}
-                  isCheekSpread={isCheekSpread}
                   awaitingFlush={awaitingFlush}
                   isFlushing={isFlushing}
                   isInspecting={isInspecting}
@@ -1923,9 +1783,7 @@ export default function App() {
                   onFartEnd={handleFartEnd}
                   onSmackBum={() => handleSmackBum()}
                   onSnip={handleSnip}
-                  onQuickSnipSpread={handleQuickSnipSpread}
                   onFlush={handleTriggerFlush}
-                  onToggleCheekSpread={() => setIsCheekSpread(!isCheekSpread)}
                 />
               </div>
 

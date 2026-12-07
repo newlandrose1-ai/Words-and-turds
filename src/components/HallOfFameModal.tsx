@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Trophy, Trash2 } from 'lucide-react';
 import { PlayerSkin, SnipRecord } from '../types/game';
 import { QUALITY_ACHIEVEMENTS } from '../utils/gameData';
-import { QualityTierIcon, AchievementIcon, CrownGoldIcon, MealIcon, PlayerSkinAvatar } from './GameIcons';
+import { QualityTierIcon, AchievementIcon, CrownGoldIcon, MealIcon, CharacterPortraitCircle } from './GameIcons';
 
 interface HallOfFameModalProps {
   isOpen: boolean;
@@ -58,13 +58,13 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
         {activeSkin && (
           <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#fde8dd]/80 border-2 border-[#c99681]">
             <div className="flex items-center gap-2.5 min-w-0">
-              <PlayerSkinAvatar skinId={activeSkin.id} className="w-11 h-11 shrink-0" />
+              <CharacterPortraitCircle skinId={activeSkin.id} className="w-11 h-11 shrink-0" />
               <div className="min-w-0">
                 <div className="text-sm font-display font-bold text-[#2b211c] truncate">
                   {activeSkin.name}
                 </div>
                 <div className="text-[11px] font-mono text-[#5c4a40] truncate">
-                  {activeSkin.demographic} · {activeSkin.skinDifference}
+                  {activeSkin.demographic}
                 </div>
               </div>
             </div>

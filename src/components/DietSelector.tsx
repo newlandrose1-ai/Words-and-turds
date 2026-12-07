@@ -24,7 +24,6 @@ import {
 import { MEAL_DRINKS, MEAL_MAINS, MEAL_SIDES, getPlayerSkin } from '../utils/gameData';
 import { sounds, triggerHaptic } from '../utils/audio';
 import {
-  BumSkinPreviewIcon,
   CharacterPortraitCircle,
   RivalAvatar
 } from './GameIcons';
@@ -72,7 +71,7 @@ const STEP_META: Record<
     stationName: 'CRUNCH & FRY BAR',
     codePrefix: 'A',
     courseTag: 'SIDE ORDER',
-    subtitle: 'Swipe combos · eat to unlock grill'
+    subtitle: 'Pick 1 of 4 starters -> next course'
   },
   main: {
     stepNum: 2,
@@ -80,7 +79,7 @@ const STEP_META: Record<
     stationName: 'HOT GRILL & BUNS',
     codePrefix: 'B',
     courseTag: 'MAIN ENTREE',
-    subtitle: 'Swipe mains · eat to unlock drinks'
+    subtitle: 'Pick 1 of 4 mains -> next course'
   },
   drink: {
     stepNum: 3,
@@ -88,15 +87,15 @@ const STEP_META: Record<
     stationName: 'FIZZ & SLUSH FOUNTAIN',
     codePrefix: 'C',
     courseTag: 'BEVERAGE',
-    subtitle: 'Swipe drinks · gulp to pick fighter'
+    subtitle: 'Pick 1 of 4 drinks -> devour all 3'
   },
   skin: {
     stepNum: 4,
-    label: 'Contender',
-    stationName: 'STALL LINEUP',
+    label: 'Feast & Fighter',
+    stationName: 'TRAY FEAST & LINEUP',
     codePrefix: 'D',
     courseTag: 'CONTENDER',
-    subtitle: 'Pick your challenger for the bowl'
+    subtitle: 'Devour your 3-item tray together & fight'
   }
 };
 
@@ -242,11 +241,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   initialStep
 }) => {
   const [activeStep, setActiveStep] = useState<MenuStep>(initialStep || 'side');
-  const [eatenCourses, setEatenCourses] = useState<Record<MealCategory, boolean>>(() => ({
-    side: isMidRound,
-    main: isMidRound,
-    drink: isMidRound
+  const [pickedCourses, setPickedCourses] = useState<Record<MealCategory, boolean>>(() => ({
+    side: isMidRound || initialStep === 'skin',
+    main: isMidRound || initialStep === 'skin',
+    drink: isMidRound || initialStep === 'skin'
   }));
+  const [comboDevoured, setComboDevoured] = useState<boolean>(isMidRound);
   const [contenderPicked, setContenderPicked] = useState<boolean>(isMidRound);
   const [selectBurstTick, setSelectBurstTick] = useState<number>(0);
   const [swipeOffsetX, setSwipeOffsetX] = useState<number>(0);
@@ -255,12 +255,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   const [isWideViewport, setIsWideViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 640 : true
   );
-  const [eatingState, setEatingState] = useState<{
-    course: MealCategory;
-    itemId: string;
+  const [feastState, setFeastState] = useState<{
     biteStage: number;
     burstTick: number;
-    label: string;
+    foodStamp: string;
+    drinkStamp: string;
+    launchAfter: boolean;
   } | null>(null);
 
   const eatTimersRef = useRef<number[]>([]);
@@ -275,21 +275,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
   const activeSkin = getPlayerSkin(playerSkinId);
 
-  const allMealsEaten = eatenCourses.side && eatenCourses.main && eatenCourses.drink;
-  const highestUnlockedIndex = eatenCourses.drink
-    ? 3
-    : eatenCourses.main
-    ? 2
-    : eatenCourses.side
-    ? 1
-    : 0;
-
-  const isStepUnlocked = (stepKey: MenuStep): boolean => {
-    if (isMidRound) return true;
-    if (stepKey === 'skin' && initialStep === 'skin') return true;
-    const idx = STEP_ORDER.indexOf(stepKey);
-    return idx <= highestUnlockedIndex;
-  };
+  const isStepUnlocked = (_stepKey: MenuStep): boolean => true;
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -327,8 +313,9 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
   const handleSelectItem = (item: MealComponent) => {
     clearEatTimers();
-    setEatingState(null);
-    setEatenCourses((prev) => ({ ...prev, [item.category]: isMidRound }));
+    setFeastState(null);
+    setComboDevoured(isMidRound);
+    setPickedCourses((prev) => ({ ...prev, [item.category]: true }));
     sounds.playMealSelect(item.category, item.id);
     triggerHaptic([14]);
     setSelectBurstTick((t) => t + 1);
@@ -342,7 +329,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   };
 
   const navigateMenuBy = (courseKey: MealCategory, delta: -1 | 1) => {
-    if (eatingState) return;
+    if (feastState) return;
     const cat = mealCategories.find((c) => c.key === courseKey);
     if (!cat || cat.items.length === 0) return;
     const curIndex = Math.max(
@@ -356,7 +343,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   };
 
   const jumpToMenuIndex = (courseKey: MealCategory, targetIndex: number) => {
-    if (eatingState) return;
+    if (feastState) return;
     const cat = mealCategories.find((c) => c.key === courseKey);
     if (!cat || !cat.items[targetIndex]) return;
     const curIndex = Math.max(
@@ -369,73 +356,70 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     handleSelectItem(cat.items[targetIndex]);
   };
 
-  const triggerEatCourse = (courseKey: MealCategory) => {
-    const selectedItem =
-      courseKey === 'main'
-        ? mealProfile.main
-        : courseKey === 'drink'
-        ? mealProfile.drink
-        : mealProfile.side;
+  // Advance cleanly from Starter -> Main -> Drink -> Feast & Fighter without per-item eating delays
+  const handleConfirmCourseStep = (courseKey: MealCategory) => {
+    if (feastState) return;
+    setPickedCourses((prev) => ({ ...prev, [courseKey]: true }));
+    sounds.playStepUnlock();
+    triggerHaptic([18]);
+    setSelectBurstTick((t) => t + 1);
+    setSwipeDirection(null);
+    if (courseKey === 'side') {
+      setActiveStep('main');
+    } else if (courseKey === 'main') {
+      setActiveStep('drink');
+    } else if (courseKey === 'drink') {
+      setActiveStep('skin');
+    }
+  };
 
+  // Simultaneous 3-Item Feast Chomp & Gulp VFX across Starter + Main + Drink at the end
+  const triggerComboFeast = (launchAfter: boolean) => {
+    if (feastState) return;
     clearEatTimers();
+    setPickedCourses({ side: true, main: true, drink: true });
+    setActiveStep('skin');
 
-    const isDrink = courseKey === 'drink';
-    const crunchy = new Set([
-      'corn_cup',
-      'chili_crisps',
-      'oat_seeds',
-      'crumble_tots',
-      'popcorn_bucket',
-      'sesame_fries',
-      'pickle_rings',
-      'rye_braid',
-      'espresso_bun'
-    ]).has(selectedItem.id);
-    const fizzy = new Set(['prune_fizz', 'chili_cooler', 'blue_slushie']).has(selectedItem.id);
+    const crunchy = new Set(['corn_cup', 'chili_crisps', 'oat_seeds', 'rye_braid']).has(
+      mealProfile.side.id
+    ) || mealProfile.main.id === 'rye_braid';
+    const fizzy = new Set(['prune_fizz', 'chili_cooler', 'blue_slushie']).has(mealProfile.drink.id);
 
     const foodStamps = crunchy
-      ? ['SAVAGE CHOMP!', 'CRISP SHRED!', 'DEVOUR!', 'OBLITERATED!']
-      : ['JUICY RIP!', 'SAVAGE BITE!', 'MMMPH!', 'DEVOURED CLEAN!'];
+      ? ['TRIPLE CHOMP!', 'CRISP SHRED!', 'DEVOUR ALL 3!', 'OBLITERATED!']
+      : ['TRIPLE BITE!', 'SAVAGE CHOMP!', 'DEVOUR ALL 3!', 'DEVOURED CLEAN!'];
     const drinkStamps = fizzy
       ? ['FIZZ SLURP!', 'MEGA GULP!', 'ICE CRUSH!', 'DRAINED DRY!']
-      : ['SLURP!', 'MEGA GULP!', 'BRAIN FREEZE!', 'DRAINED DRY!'];
-    const stamps = isDrink ? drinkStamps : foodStamps;
+      : ['SLURP!', 'MEGA GULP!', 'BOTTOMS UP!', 'DRAINED DRY!'];
 
     const runBite = (biteIdx: number) => {
-      if (isDrink) {
-        sounds.playSlurpSip(biteIdx, fizzy);
-      } else {
-        sounds.playChompBite(biteIdx, crunchy);
-      }
+      sounds.playChompBite(biteIdx, crunchy);
+      sounds.playSlurpSip(biteIdx, fizzy);
       triggerHaptic(biteIdx === 3 ? [48, 22, 68] : [40, 20, 48]);
 
-      setEatingState({
-        course: courseKey,
-        itemId: selectedItem.id,
+      setFeastState({
         biteStage: biteIdx + 1,
         burstTick: Date.now() + biteIdx,
-        label: stamps[biteIdx]
+        foodStamp: foodStamps[biteIdx],
+        drinkStamp: drinkStamps[biteIdx],
+        launchAfter
       });
     };
 
     runBite(0);
-    eatTimersRef.current.push(window.setTimeout(() => runBite(1), 360));
-    eatTimersRef.current.push(window.setTimeout(() => runBite(2), 720));
-    eatTimersRef.current.push(window.setTimeout(() => runBite(3), 1080));
+    eatTimersRef.current.push(window.setTimeout(() => runBite(1), 350));
+    eatTimersRef.current.push(window.setTimeout(() => runBite(2), 700));
+    eatTimersRef.current.push(window.setTimeout(() => runBite(3), 1050));
     eatTimersRef.current.push(
       window.setTimeout(() => {
-        setEatingState(null);
-        setEatenCourses((prev) => ({ ...prev, [courseKey]: true }));
+        setFeastState(null);
+        setComboDevoured(true);
         sounds.playStepUnlock();
         setSelectBurstTick((t) => t + 1);
-        if (courseKey === 'side') {
-          setActiveStep('main');
-        } else if (courseKey === 'main') {
-          setActiveStep('drink');
-        } else if (courseKey === 'drink') {
-          setActiveStep('skin');
+        if (launchAfter) {
+          onConfirm();
         }
-      }, 1520)
+      }, 1480)
     );
   };
 
@@ -449,10 +433,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         navigateMenuBy(activeStep, 1);
       } else if (e.code === 'Enter') {
         e.preventDefault();
-        if (eatingState) return;
+        if (feastState) return;
         if (activeStep !== 'skin' && !isMidRound) {
-          triggerEatCourse(activeStep);
-        } else if (allMealsEaten || isMidRound) {
+          handleConfirmCourseStep(activeStep);
+        } else if (!isMidRound && !comboDevoured) {
+          triggerComboFeast(true);
+        } else {
           onConfirm();
         }
       } else if (e.code === 'Escape') {
@@ -474,27 +460,35 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
   const primaryActionLabel = isMidRound
     ? 'Save & Return to Stall'
+    : feastState
+    ? `Devouring All 3 (${feastState.biteStage}/4)...`
     : activeStep !== 'skin'
     ? activeStep === 'drink'
-      ? 'Gulp Drink -> Pick Contender'
-      : `Eat ${STEP_META[activeStep].label} -> Next Course`
+      ? 'Finish Tray -> Feast & Contender'
+      : `Lock ${STEP_META[activeStep].label} -> Next Course`
+    : !comboDevoured
+    ? gameMode === 'TOURNAMENT'
+      ? 'Devour All 3 & Start Pooping'
+      : 'Devour All 3 & Start Trial'
     : gameMode === 'TOURNAMENT'
     ? 'Start Pooping'
     : 'Start Precision Trial';
 
   const handleBottomCta = () => {
-    if (eatingState) return;
+    if (feastState) return;
     if (isMidRound) {
       onConfirm();
       return;
     }
     if (activeStep !== 'skin') {
-      triggerEatCourse(activeStep);
+      handleConfirmCourseStep(activeStep);
       return;
     }
-    if (allMealsEaten) {
-      onConfirm();
+    if (!comboDevoured) {
+      triggerComboFeast(true);
+      return;
     }
+    onConfirm();
   };
 
   const resolvedBackLabel = backLabel || (isMidRound ? 'Back to Stall' : 'Menu');
@@ -600,22 +594,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     const meta = STEP_META[courseKey];
     const statDeltas = formatStatDeltas(selectedItem.effects);
 
-    const isEatingHere = eatingState?.course === courseKey && eatingState.itemId === selectedItem.id;
-    const isAlreadyEaten = eatenCourses[courseKey] && !isEatingHere;
-    const biteStage = isEatingHere ? eatingState.biteStage : 0;
-    const burstTick = isEatingHere ? eatingState.burstTick : 0;
-    const eatingLabel = isEatingHere ? eatingState.label : undefined;
-
-    const chompShakeClass = isEatingHere
-      ? biteStage % 2 === 1
-        ? 'animate-chomp-shake-a'
-        : 'animate-chomp-shake-b'
-      : '';
+    const isOnTray = pickedCourses[courseKey];
 
     const flipAnimClass =
-      !isEatingHere && swipeDirection === 'next'
+      swipeDirection === 'next'
         ? 'animate-menu-flip-next'
-        : !isEatingHere && swipeDirection === 'prev'
+        : swipeDirection === 'prev'
         ? 'animate-menu-flip-prev'
         : '';
 
@@ -623,7 +607,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     const modelSize = isWideViewport ? 186 : 138;
 
     const onMenuPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-      if (eatingState) return;
+      if (feastState) return;
       const target = e.target as HTMLElement | null;
       // Let interactive buttons or the 3D spinning food canvas handle their own drag
       if (target?.closest('button, [data-iso-spin="true"]')) return;
@@ -702,7 +686,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           onPointerMove={onMenuPointerMove}
           onPointerUp={finishSwipe}
           onPointerCancel={finishSwipe}
-          className={`relative pt-4 sm:pt-5 pb-1 select-none touch-pan-y cursor-grab active:cursor-grabbing ${chompShakeClass}`}
+          className="relative pt-4 sm:pt-5 pb-1 select-none touch-pan-y cursor-grab active:cursor-grabbing"
         >
           <div
             key={`${courseKey}-${selectedItem.id}-${menuFlipTick}`}
@@ -729,16 +713,13 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 itemId={selectedItem.id}
                 category={selectedItem.category}
                 size={modelSize}
-                interactive={!isEatingHere}
+                interactive={true}
                 showPedestal={true}
-                spinSpeed={isEatingHere ? 1.85 : 0.92}
-                biteStage={biteStage}
-                biteBurstTick={burstTick}
+                spinSpeed={0.92}
                 selectBurstTick={selectBurstTick}
-                eatingLabel={eatingLabel}
               />
               <span className="pointer-events-none -mt-3 sm:-mt-3.5 px-2 py-0.5 rounded-full bg-[#2b211c]/88 text-[#faf3e6] border border-[#7c6556] text-[9px] font-mono font-bold uppercase tracking-wider shadow-sm">
-                {isEatingHere ? `Bite ${biteStage}/4` : '3D · Spin Food'}
+                3D · Spin Food
               </span>
             </div>
 
@@ -778,10 +759,10 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                       </span>
                     </div>
 
-                    {isAlreadyEaten && (
+                    {isOnTray && (
                       <span className="px-2 py-0.5 rounded-md bg-[#d7efe1] border border-[#4d7560] text-[#1d5e37] text-[10px] font-mono font-bold inline-flex items-center gap-1">
                         <Check className="w-3 h-3 stroke-[3]" />
-                        ORDERED
+                        ON TRAY
                       </span>
                     )}
                   </div>
@@ -837,48 +818,30 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                   ))}
                 </div>
 
-                {/* Counter Order / Eat Button + 4-Bite Progress */}
+                {/* Counter Selection Button (Pick all 3 first, chomp at end!) */}
                 <div className="flex items-center justify-between gap-2.5 flex-wrap">
                   <button
                     type="button"
-                    disabled={Boolean(eatingState)}
-                    onClick={() => triggerEatCourse(courseKey)}
-                    className={`min-h-[44px] flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-display font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait ${
-                      isAlreadyEaten ? 'plaque-btn text-[#2b211c]' : 'plaque-btn-coral text-[#231714]'
+                    disabled={Boolean(feastState)}
+                    onClick={() => handleConfirmCourseStep(courseKey)}
+                    className={`min-h-[44px] flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-display font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] disabled:opacity-70 ${
+                      isOnTray ? 'plaque-btn text-[#2b211c]' : 'plaque-btn-coral text-[#231714]'
                     }`}
                   >
                     <Utensils className="w-4 h-4 shrink-0" />
                     <span>
-                      {isEatingHere
-                        ? courseKey === 'drink'
-                          ? `Slurping (${biteStage}/4)...`
-                          : `Chomping (${biteStage}/4)...`
-                        : isAlreadyEaten
-                        ? courseKey === 'drink'
-                          ? `Drink Again & Advance`
-                          : `Order & Eat Again`
-                        : courseKey === 'drink'
-                        ? `Order & Gulp ${selectedItem.shortName}`
-                        : `Order & Eat ${selectedItem.shortName}`}
+                      {courseKey === 'side'
+                        ? `Set ${selectedItem.shortName} -> Pick Main`
+                        : courseKey === 'main'
+                        ? `Set ${selectedItem.shortName} -> Pick Drink`
+                        : `Set ${selectedItem.shortName} -> Feast All 3`}
                     </span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
 
-                  {isEatingHere ? (
-                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#fffaf0] border border-[#bfa98f]" aria-label="Bite progress">
-                      {[1, 2, 3, 4].map((pip) => (
-                        <span
-                          key={pip}
-                          className={`w-2.5 h-2.5 rounded-full border border-[#452923] transition-all ${
-                            biteStage >= pip ? 'bg-[#e97767] scale-110' : 'bg-[#ede1ce]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-[10.5px] font-mono font-bold text-[#6e5849] ml-auto">
-                      Price: Mall Pass ✓
-                    </span>
-                  )}
+                  <span className="text-[10.5px] font-mono font-bold text-[#6e5849] ml-auto">
+                    {Object.values(pickedCourses).filter(Boolean).length}/3 On Tray
+                  </span>
                 </div>
               </div>
             </div>
@@ -889,7 +852,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
-            disabled={Boolean(eatingState)}
+            disabled={Boolean(feastState)}
             onClick={() => navigateMenuBy(courseKey, -1)}
             aria-label={`Previous ${meta.label} item`}
             className="plaque-btn min-w-[44px] min-h-[44px] px-2.5 rounded-xl inline-flex items-center justify-center gap-1 text-xs font-mono font-bold cursor-pointer disabled:opacity-50 shrink-0"
@@ -912,9 +875,9 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                   role="tab"
                   aria-selected={isSelected}
                   title={item.name}
-                  disabled={Boolean(eatingState)}
+                  disabled={Boolean(feastState)}
                   onClick={() => jumpToMenuIndex(courseKey, idx)}
-                  className={`min-w-[32px] sm:min-w-[36px] min-h-[36px] px-1.5 rounded-lg font-mono text-[11px] font-bold border transition-all cursor-pointer tabular-nums ${
+                  className={`min-w-[38px] sm:min-w-[44px] min-h-[38px] px-2 rounded-lg font-mono text-[11px] font-bold border transition-all cursor-pointer tabular-nums ${
                     isSelected
                       ? 'bg-[#2b211c] text-[#fcf4ce] border-[#2b211c] shadow-xs scale-105'
                       : 'bg-[#fffaf0]/90 text-[#5c4a40] border-[#bfa98f] hover:border-[#d96152] hover:text-[#2b211c]'
@@ -929,7 +892,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
           <button
             type="button"
-            disabled={Boolean(eatingState)}
+            disabled={Boolean(feastState)}
             onClick={() => navigateMenuBy(courseKey, 1)}
             aria-label={`Next ${meta.label} item`}
             className="plaque-btn min-w-[44px] min-h-[44px] px-2.5 rounded-xl inline-flex items-center justify-center gap-1 text-xs font-mono font-bold cursor-pointer disabled:opacity-50 shrink-0"
@@ -950,14 +913,14 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         const unlocked = isStepUnlocked(stepKey);
         const completed =
           stepKey === 'skin'
-            ? contenderPicked && allMealsEaten
-            : eatenCourses[stepKey];
+            ? comboDevoured && contenderPicked
+            : pickedCourses[stepKey];
 
         return (
           <button
             key={stepKey}
             type="button"
-            disabled={!unlocked || Boolean(eatingState)}
+            disabled={!unlocked || Boolean(feastState)}
             onClick={() => {
               if (!unlocked) return;
               sounds.playMenuTab();
@@ -989,70 +952,118 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     </div>
   );
 
-  const renderContenderStepPanel = () => (
-    <div className="space-y-3">
-      {/* Consumed Meal Tray Recap */}
-      <div className="tile-grime-surface rounded-2xl border-2 border-[#669c87] p-3 flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#1d5e37] inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            Food Court Tray Receipt
-          </span>
-          <span className="text-[10.5px] font-mono text-[#4f3d66] font-bold">
-            Build: {mealProfile.rpgArchetype}
-          </span>
-        </div>
+  const renderContenderStepPanel = () => {
+    const isFeasting = Boolean(feastState);
+    const feastShakeClass = isFeasting
+      ? feastState!.biteStage % 2 === 1
+        ? 'animate-chomp-shake-a'
+        : 'animate-chomp-shake-b'
+      : '';
+    const trayModelSize = isWideViewport ? 112 : 84;
 
-        <div className="grid grid-cols-3 gap-2">
-          {([
-            { label: '1. Starter', item: mealProfile.side },
-            { label: '2. Main', item: mealProfile.main },
-            { label: '3. Drink', item: mealProfile.drink }
-          ] as const).map(({ label, item }) => (
-            <button
-              key={item.category}
-              type="button"
-              onClick={() => {
-                sounds.playMenuTab();
-                setSelectBurstTick((t) => t + 1);
-                setSwipeDirection(null);
-                setActiveStep(item.category);
-              }}
-              className="venue-cream-card rounded-xl border border-[#7a6456]/80 hover:border-[#d96152] px-2 py-1.5 flex items-center gap-2 text-left cursor-pointer transition-all"
-            >
-              <div
-                className="w-9 h-9 rounded-lg border border-[#5a463a] flex items-center justify-center shrink-0 overflow-hidden"
-                style={getPastelCircleStyle(item)}
+    return (
+      <div className="space-y-3">
+        {/* Combined 3-Item Feast Tray — All 3 Chosen Dishes Devoured Simultaneously */}
+        <div
+          className={`tile-grime-surface rounded-2xl border-2 border-[#669c87] p-3 sm:p-3.5 flex flex-col gap-2.5 shadow-sm ${feastShakeClass}`}
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#1d5e37] inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              {isFeasting
+                ? `Triple Feast · Bite ${feastState!.biteStage}/4!`
+                : comboDevoured
+                ? 'All 3 Devoured · Ready For Bowl ✓'
+                : 'Combo Tray Ready — Devour All 3 At Once!'}
+            </span>
+
+            <div className="flex items-center gap-2">
+              {isFeasting ? (
+                <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[#fffaf0] border border-[#bfa98f]" aria-label="Triple feast bite progress">
+                  {[1, 2, 3, 4].map((pip) => (
+                    <span
+                      key={pip}
+                      className={`w-2.5 h-2.5 rounded-full border border-[#452923] transition-all ${
+                        feastState!.biteStage >= pip ? 'bg-[#e97767] scale-110' : 'bg-[#ede1ce]'
+                      }`}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => triggerComboFeast(false)}
+                  className="px-2.5 py-1 rounded-lg bg-[#f6e59d] hover:bg-[#f2da77] border border-[#5a463a] text-[10.5px] font-display font-bold text-[#2b211c] inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                >
+                  <Utensils className="w-3 h-3" />
+                  <span>{comboDevoured ? 'Feast Again!' : 'Devour All 3!'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              { label: '1. Starter', item: mealProfile.side, isDrink: false },
+              { label: '2. Main', item: mealProfile.main, isDrink: false },
+              { label: '3. Drink', item: mealProfile.drink, isDrink: true }
+            ] as const).map(({ label, item, isDrink }) => (
+              <button
+                key={item.category}
+                type="button"
+                disabled={isFeasting}
+                onClick={() => {
+                  sounds.playMenuTab();
+                  setSelectBurstTick((t) => t + 1);
+                  setSwipeDirection(null);
+                  setActiveStep(item.category);
+                }}
+                className="venue-cream-card rounded-2xl border-2 border-[#7a6456]/85 hover:border-[#d96152] p-2 flex flex-col items-center text-center gap-1 cursor-pointer transition-all disabled:cursor-wait"
               >
-                <IsometricMealSpriteCanvas
-                  itemId={item.id}
-                  category={item.category}
-                  size={36}
-                  interactive={false}
-                  showPedestal={true}
-                  spinSpeed={0.85}
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[9px] font-mono font-bold text-[#6e5849] uppercase">
-                  {label}
+                <div
+                  className="w-full flex items-center justify-center rounded-xl border border-[#cbb9a3] py-1 overflow-visible"
+                  style={getPastelCircleStyle(item)}
+                >
+                  <IsometricMealSpriteCanvas
+                    itemId={item.id}
+                    category={item.category}
+                    size={trayModelSize}
+                    interactive={false}
+                    showPedestal={true}
+                    spinSpeed={isFeasting ? 1.95 : 0.88}
+                    biteStage={isFeasting ? feastState!.biteStage : 0}
+                    biteBurstTick={isFeasting ? feastState!.burstTick : 0}
+                    selectBurstTick={selectBurstTick}
+                    eatingLabel={
+                      isFeasting
+                        ? isDrink
+                          ? feastState!.drinkStamp
+                          : feastState!.foodStamp
+                        : undefined
+                    }
+                  />
                 </div>
-                <div className="text-[11px] font-display font-bold text-[#2b211c] truncate">
-                  {item.shortName}
+                <div className="w-full min-w-0 pt-0.5">
+                  <div className="text-[9px] font-mono font-bold text-[#6e5849] uppercase">
+                    {label}
+                  </div>
+                  <div className="text-[11px] sm:text-xs font-display font-bold text-[#2b211c] truncate">
+                    {item.shortName}
+                  </div>
                 </div>
-              </div>
-            </button>
-          ))}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <CharacterSelectList
-        playerSkinId={playerSkinId}
-        onSelectPlayerSkin={handlePickContender}
-        mealProfile={mealProfile}
-      />
-    </div>
-  );
+        <CharacterSelectList
+          playerSkinId={playerSkinId}
+          onSelectPlayerSkin={handlePickContender}
+          mealProfile={mealProfile}
+        />
+      </div>
+    );
+  };
 
   return (
     <div className="max-w-5xl lg:max-w-7xl mx-auto w-full space-y-3 sm:space-y-4">
@@ -1106,16 +1117,18 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="min-w-0">
                 <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#8f3828]">
-                  Mall Order Board · Starter → Main → Drink → Contender
+                  Mall Order Board · Pick All 3 → Devour Together
                 </div>
                 <h3 className="text-lg font-display font-bold text-[#2b211c] leading-tight mt-0.5">
                   {activeStep === 'skin'
-                    ? 'Choose Playable Contender'
-                    : `Browse ${STEP_META[activeStep].stationName}`}
+                    ? '3-Item Feast Tray & Contender'
+                    : `Choose ${STEP_META[activeStep].label} · ${STEP_META[activeStep].stationName}`}
                 </h3>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-[#faf3e6] border border-[#bfa98f] text-[10.5px] font-mono font-bold text-[#5c4a40]">
-                {Object.values(eatenCourses).filter(Boolean).length}/3 Courses Ordered
+                {comboDevoured
+                  ? 'All 3 Devoured ✓'
+                  : `${Object.values(pickedCourses).filter(Boolean).length}/3 Courses Selected`}
               </span>
             </div>
 
@@ -1130,7 +1143,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             {activeStep === 'skin' && !isMidRound && onOpenFoodCourtMap && (
               <button
                 type="button"
-                disabled={Boolean(eatingState)}
+                disabled={Boolean(feastState)}
                 onClick={onOpenFoodCourtMap}
                 className="plaque-btn min-h-[54px] px-4 rounded-2xl text-[#1f3b2c] bg-[#deefe9] hover:bg-[#d1e7df] border-2 border-[#4d7560] font-display font-bold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               >
@@ -1140,7 +1153,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             )}
             <button
               type="button"
-              disabled={Boolean(eatingState)}
+              disabled={Boolean(feastState)}
               onClick={handleBottomCta}
               className="plaque-btn-coral flex-1 min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-all"
             >
@@ -1187,9 +1200,8 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
           <button
             type="button"
-            disabled={!isStepUnlocked('skin') || Boolean(eatingState)}
+            disabled={Boolean(feastState)}
             onClick={() => {
-              if (!isStepUnlocked('skin')) return;
               setActiveStep((prev) => {
                 const next = prev === 'skin' ? 'side' : 'skin';
                 if (next === 'skin') {
@@ -1203,33 +1215,24 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             className={`venue-cream-card w-full rounded-2xl border-2 px-3 py-2 text-left transition-all flex items-center justify-between gap-2 min-h-[52px] ${
               activeStep === 'skin'
                 ? 'border-[#d96152] ring-4 ring-[#e97767]/35 shadow-[0_10px_24px_rgba(233,119,103,0.32)] cursor-pointer'
-                : isStepUnlocked('skin')
-                ? 'border-[#5a463a] hover:border-[#d96152] cursor-pointer'
-                : 'border-[#bfa98f] opacity-85 cursor-not-allowed'
+                : 'border-[#5a463a] hover:border-[#d96152] cursor-pointer'
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <CharacterPortraitCircle skinId={activeSkin.id} className="w-9 h-9 shrink-0" />
               <div className="min-w-0">
                 <div className="text-sm font-display font-bold text-[#2b211c] truncate">
-                  {activeSkin.name} <span aria-hidden="true">•</span> {activeSkin.skinDifference}
+                  {activeSkin.name} <span aria-hidden="true">•</span> {activeSkin.demographic}
                 </div>
                 <div className="text-[10.5px] font-mono text-[#5c4a40] truncate">
-                  {isStepUnlocked('skin')
-                    ? activeSkin.demographic
-                    : 'Eat Starter, Main & Drink to unlock Contender'}
+                  {activeStep === 'skin' ? 'Tap to browse food courses' : 'Tap to jump to Feast & Fighter'}
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <BumSkinPreviewIcon skinId={activeSkin.id} className="w-9 h-5.5" />
               <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[#a84234]">
-                {isStepUnlocked('skin') ? (
-                  <RefreshCw className="w-3.5 h-3.5" />
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-[#8b7a68]" />
-                )}
+                <RefreshCw className="w-3.5 h-3.5" />
               </span>
             </div>
           </button>
@@ -1255,7 +1258,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           <div className="space-y-2">
             <button
               type="button"
-              disabled={Boolean(eatingState)}
+              disabled={Boolean(feastState)}
               onClick={handleBottomCta}
               className="plaque-btn-coral w-full min-h-[54px] px-6 rounded-2xl text-[#231714] font-display font-bold tracking-wide text-xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait transition-all"
             >
@@ -1266,7 +1269,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             {activeStep === 'skin' && !isMidRound && onOpenFoodCourtMap && (
               <button
                 type="button"
-                disabled={Boolean(eatingState)}
+                disabled={Boolean(feastState)}
                 onClick={onOpenFoodCourtMap}
                 className="w-full min-h-[46px] px-4 rounded-2xl text-[#1f3b2c] bg-[#deefe9] hover:bg-[#d1e7df] border-2 border-[#4d7560] font-display font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
               >

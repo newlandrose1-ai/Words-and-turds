@@ -23,7 +23,6 @@ interface PoopLogCanvasProps {
   isFarting?: boolean;
   isSnipping: boolean;
   isQuickSnipping?: boolean;
-  isCheekSpread: boolean;
   isSnapped: boolean;
   isInspecting?: boolean;
   inspectZoom?: number;
@@ -101,7 +100,6 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     isFarting = false,
     isSnipping,
     isQuickSnipping = false,
-    isCheekSpread,
     isSnapped,
     isInspecting = false,
     inspectZoom = 1.35,
@@ -140,7 +138,6 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
 
   // Animation states & Inspection camera
   const screenShakeRef = useRef<number>(0);
-  const cheekSpreadAnimRef = useRef<number>(0);
   const fartPulseRef = useRef<number>(0);
   const audioVizStateRef = useRef<{
     strainSmooth: number;
@@ -349,10 +346,6 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         ctx.translate(-centerX, -focusY);
       }
 
-      // Smooth cheek spread interpolation
-      const targetSpread = p.isCheekSpread ? 34 : 0;
-      cheekSpreadAnimRef.current += (targetSpread - cheekSpreadAnimRef.current) * Math.min(1, 0.22 * dtScale);
-
       // Decay handprint slap mark slowly
       if (slapHandprintAlphaRef.current > 0.005) {
         slapHandprintAlphaRef.current *= Math.pow(0.988, dtScale);
@@ -540,7 +533,6 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         p.isPushing,
         Boolean(p.isFarting),
         p.tension,
-        cheekSpreadAnimRef.current,
         isSeveredRef.current,
         Boolean(p.isFlushing),
         flushAnimRef,
@@ -2534,7 +2526,6 @@ function drawAsscheeksAndPorcelainSeat(
   isPushing: boolean,
   isFarting: boolean,
   tension: number,
-  spreadOffset: number,
   isSevered: boolean,
   isFlushing: boolean,
   flushAnimRef: React.MutableRefObject<number>,
@@ -2550,10 +2541,10 @@ function drawAsscheeksAndPorcelainSeat(
   const now = Date.now();
   const perfNow = performance.now();
 
-  // Viscoelastic slap jiggle wave (Tina-Mae's extra cheek flab has slightly heavier jiggle!)
+  // Viscoelastic slap jiggle wave (Fat Jackson and Tina-Mae have extra cheek flab bounce!)
   const slapElapsedSec = slapTriggeredAt > 0 ? Math.max(0, (perfNow - slapTriggeredAt) / 1000) : 10;
   const isRecentlySlapped = slapElapsedSec < 0.85;
-  const flabJiggleBoost = playerSkinId === 'tina_mae' ? 1.22 : 1.0;
+  const flabJiggleBoost = playerSkinId === 'fat_jackson' ? 1.45 : playerSkinId === 'tina_mae' ? 1.28 : 1.0;
   const slapWave = isRecentlySlapped
     ? Math.sin(slapElapsedSec * 34) * Math.exp(-slapElapsedSec * 4.8) * 11 * flabJiggleBoost
     : 0;
@@ -2569,7 +2560,7 @@ function drawAsscheeksAndPorcelainSeat(
   const trembleY = trembleIntensity > 0 ? Math.cos(now * (trembleSpeed * 1.25)) * (trembleIntensity * 0.72) : 0;
   const fartFlutter = isFarting ? Math.sin(now * 0.095) * 4.5 : 0;
 
-  const totalSpread = Math.max(0, spreadOffset - clenchIn * 0.5) + Math.abs(fartFlutter) * 0.45;
+  const totalSpread = Math.max(0, -clenchIn * 0.35) + Math.abs(fartFlutter) * 0.45;
   const buttCX = centerX + trembleX;
   const buttCY = startY + trembleY;
 
@@ -2759,8 +2750,15 @@ function drawAsscheeksAndPorcelainSeat(
   const hasCheekFlab = playerSkinId === 'tina_mae';
   const hasRainbowUndies = playerSkinId === 'pride_percy';
   const hasWartsAndStain = playerSkinId === 'norman_nomad';
+  const hasConjoinedTwin = playerSkinId === 'jen_and_jan';
+  const isMassiveMuffin = playerSkinId === 'fat_jackson';
+  const isGreenAlien = playerSkinId === 'guy_manson';
 
-  const skinTop = isBrownSkin
+  const skinTop = isGreenAlien
+    ? normT < 0.5
+      ? mixHex('#d6f0a8', '#dff49e', normT * 2)
+      : mixHex('#dff49e', '#eaf78e', (normT - 0.5) * 2)
+    : isBrownSkin
     ? normT < 0.5
       ? mixHex('#d69d7b', '#d99375', normT * 2)
       : mixHex('#d99375', '#da8879', (normT - 0.5) * 2)
@@ -2772,11 +2770,21 @@ function drawAsscheeksAndPorcelainSeat(
     ? normT < 0.5
       ? mixHex('#f5e0ce', '#f2cfba', normT * 2)
       : mixHex('#f2cfba', '#efc0c2', (normT - 0.5) * 2)
+    : isMassiveMuffin
+    ? normT < 0.5
+      ? mixHex('#f7dec9', '#f5ccb8', normT * 2)
+      : mixHex('#f5ccb8', '#f3babc', (normT - 0.5) * 2)
     : normT < 0.5
     ? mixHex('#fff1e5', '#fce3d4', normT * 2)
     : mixHex('#fce3d4', '#fad0d4', (normT - 0.5) * 2);
 
-  const skinMid = isBrownSkin
+  const skinMid = isGreenAlien
+    ? normT < 0.45
+      ? mixHex('#8bc462', '#82be58', normT / 0.45)
+      : normT < 0.78
+      ? mixHex('#82be58', '#78b44c', (normT - 0.45) / 0.33)
+      : mixHex('#78b44c', '#69a240', (normT - 0.78) / 0.22)
+    : isBrownSkin
     ? normT < 0.45
       ? mixHex('#b07452', '#b36b50', normT / 0.45)
       : normT < 0.78
@@ -2788,6 +2796,12 @@ function drawAsscheeksAndPorcelainSeat(
       : normT < 0.78
       ? mixHex('#dfab8e', '#e19c9d', (normT - 0.45) / 0.33)
       : mixHex('#e19c9d', '#d97e89', (normT - 0.78) / 0.22)
+    : isMassiveMuffin
+    ? normT < 0.45
+      ? mixHex('#e6b696', '#e3a688', normT / 0.45)
+      : normT < 0.78
+      ? mixHex('#e3a688', '#e29698', (normT - 0.45) / 0.33)
+      : mixHex('#e29698', '#d77884', (normT - 0.78) / 0.22)
     : isSeniorWhite
     ? normT < 0.45
       ? mixHex('#f1d4be', '#ecc4b0', normT / 0.45)
@@ -2800,7 +2814,11 @@ function drawAsscheeksAndPorcelainSeat(
     ? mixHex('#f4b89c', '#f5a8b0', (normT - 0.45) / 0.33)
     : mixHex('#f5a8b0', '#ee8a98', (normT - 0.78) / 0.22);
 
-  const skinShadow = isBrownSkin
+  const skinShadow = isGreenAlien
+    ? normT < 0.45
+      ? mixHex('#568d39', '#4d8232', normT / 0.45)
+      : mixHex('#4d8232', '#3d6b26', (normT - 0.45) / 0.55)
+    : isBrownSkin
     ? normT < 0.45
       ? mixHex('#854e32', '#8a4434', normT / 0.45)
       : mixHex('#8a4434', '#7b3135', (normT - 0.45) / 0.55)
@@ -2808,12 +2826,20 @@ function drawAsscheeksAndPorcelainSeat(
     ? normT < 0.45
       ? mixHex('#d8ab90', '#da9688', normT / 0.45)
       : mixHex('#da9688', '#cd6878', (normT - 0.45) / 0.55)
+    : isMassiveMuffin
+    ? normT < 0.45
+      ? mixHex('#cc8f70', '#ce7d76', normT / 0.45)
+      : mixHex('#ce7d76', '#bd5868', (normT - 0.45) / 0.55)
     : normT < 0.45
     ? mixHex('#e2a384', '#e48d84', normT / 0.45)
     : mixHex('#e48d84', '#d16578', (normT - 0.45) / 0.55);
 
   // Soft, muted contour lines (no harsh dark strokes)
-  const skinOutline = isBrownSkin
+  const skinOutline = isGreenAlien
+    ? normT > 0.72
+      ? 'rgba(34, 72, 22, 0.76)'
+      : 'rgba(42, 82, 28, 0.68)'
+    : isBrownSkin
     ? normT > 0.72
       ? 'rgba(78, 28, 30, 0.72)'
       : 'rgba(66, 34, 20, 0.64)'
@@ -2824,8 +2850,8 @@ function drawAsscheeksAndPorcelainSeat(
   const cleftGap = 3.5 + totalSpread * 0.58;
   const cheekSpreadShift = totalSpread * 0.65;
 
-  // Seamless upper waist / lower back torso taper
-  const waistSpread = hasCheekFlab ? 6 : 0;
+  // Seamless upper waist / lower back torso taper (Fat Jackson and extra-wide Tina-Mae flare wider)
+  const waistSpread = isMassiveMuffin ? 36 : hasCheekFlab ? 18 : 0;
   const waistGrad = ctx.createLinearGradient(buttCX, buttCY - 88, buttCX, buttCY - 32);
   waistGrad.addColorStop(0, skinMid);
   waistGrad.addColorStop(0.5, skinTop);
@@ -2842,22 +2868,84 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.closePath();
   ctx.fill();
 
+  // Fat Jackson: Deep engulfing ambient muffin-shadow & under-seat wrap onto the toilet seat below before cheeks render
+  if (isMassiveMuffin) {
+    ctx.fillStyle = 'rgba(72, 42, 28, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(buttCX, buttCY + 22, 152 + cheekSpreadShift * 0.8, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Heavy lower muffin lobes spilling underneath the left and right outer porcelain seat rim
+    ([-1, 1] as const).forEach((mSide) => {
+      const mBounce = mSide === -1 ? leftSlapBounce : rightSlapBounce;
+      const lobeCX = buttCX + mSide * (126 + cheekSpreadShift * 0.6 + mBounce * 0.55);
+      const lobeGrad = ctx.createRadialGradient(
+        lobeCX - mSide * 8,
+        buttCY + 6,
+        6,
+        lobeCX,
+        buttCY + 14,
+        46
+      );
+      lobeGrad.addColorStop(0, skinMid);
+      lobeGrad.addColorStop(0.65, skinShadow);
+      lobeGrad.addColorStop(1, 'rgba(138, 80, 62, 0.92)');
+      ctx.fillStyle = lobeGrad;
+      ctx.strokeStyle = skinOutline;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(buttCX + mSide * 84, buttCY - 8);
+      ctx.bezierCurveTo(
+        buttCX + mSide * 158,
+        buttCY - 10,
+        buttCX + mSide * 164,
+        buttCY + 24,
+        buttCX + mSide * 136,
+        buttCY + 34
+      );
+      ctx.bezierCurveTo(
+        buttCX + mSide * 116,
+        buttCY + 40,
+        buttCX + mSide * 92,
+        buttCY + 30,
+        buttCX + mSide * 78,
+        buttCY + 14
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
   const drawSculptedCheek = (side: -1 | 1) => {
     const bounce = side === -1 ? leftSlapBounce : rightSlapBounce;
     const isSlappedCheek = (side === -1 && slapSide === 'left') || (side === 1 && slapSide === 'right');
 
-    const flabWidthExtra = hasCheekFlab ? 9 : 0;
-    const flabDropExtra = hasCheekFlab ? 8 : hasWrinkles ? 2.5 : 0;
+    // Tina-Mae has MUCH wider lateral hips; Ol' Nancy droops lower with age sag; Fat Jackson is massive & engulfs the seat
+    const flabWidthExtra = isMassiveMuffin ? 64 : hasCheekFlab ? 42 : 0;
+    const flabDropExtra = isMassiveMuffin ? 34 : isSeniorWhite ? 15 : hasCheekFlab ? 10 : 0;
 
-    const cx = buttCX + side * (32 + (hasCheekFlab ? 4 : 0) + cheekSpreadShift + bounce * 0.85);
-    const hipTopX = buttCX + side * (58 + (hasCheekFlab ? 6 : 0) + cheekSpreadShift * 0.45);
-    const outerMidX = buttCX + side * (89 + flabWidthExtra + cheekSpreadShift * 0.9 + bounce + (isFarting ? fartFlutter * 0.6 : 0));
-    const lowerApexX = cx + side * (hasCheekFlab ? 9 : 6);
+    const cx =
+      buttCX +
+      side *
+        (32 +
+          (isMassiveMuffin ? 24 : hasCheekFlab ? 18 : 0) +
+          cheekSpreadShift +
+          bounce * 0.85);
+    const hipTopX =
+      buttCX +
+      side * (58 + (isMassiveMuffin ? 38 : hasCheekFlab ? 26 : 0) + cheekSpreadShift * 0.45);
+    const outerMidX =
+      buttCX +
+      side *
+        (89 + flabWidthExtra + cheekSpreadShift * 0.9 + bounce + (isFarting ? fartFlutter * 0.6 : 0));
+    const lowerApexX = cx + side * (isMassiveMuffin ? 26 : hasCheekFlab ? 22 : isSeniorWhite ? 2 : 6);
     const innerCleftX = buttCX + side * (cleftGap + bounce * 0.15);
 
     const topY = buttCY - 70;
-    const hipY = buttCY - 55;
-    const midY = buttCY - 16 + (hasCheekFlab ? 3 : 0) + Math.abs(bounce) * 0.35;
+    const hipY = buttCY - (isMassiveMuffin ? 58 : hasCheekFlab ? 54 : 55);
+    const midY =
+      buttCY - 16 + (isMassiveMuffin ? 8 : isSeniorWhite ? 7 : hasCheekFlab ? 4 : 0) + Math.abs(bounce) * 0.35;
     const bottomY = buttCY + 16 + flabDropExtra + bounce * 0.45;
     const cleftMidY = buttCY - 16;
 
@@ -2867,16 +2955,28 @@ function drawAsscheeksAndPorcelainSeat(
       9,
       cx,
       buttCY - 12,
-      hasCheekFlab ? 72 : 64
+      isMassiveMuffin || hasCheekFlab ? 96 : 64
     );
     grad.addColorStop(0, skinTop);
     grad.addColorStop(
       0.58,
-      isSlappedCheek && isFlushedBySlap ? (isBrownSkin ? '#be6b64' : '#f7b9c2') : skinMid
+      isSlappedCheek && isFlushedBySlap
+        ? isGreenAlien
+          ? '#a6dc68'
+          : isBrownSkin
+          ? '#be6b64'
+          : '#f7b9c2'
+        : skinMid
     );
     grad.addColorStop(
       1,
-      isSlappedCheek && isFlushedBySlap ? (isBrownSkin ? '#923d42' : '#e58697') : skinShadow
+      isSlappedCheek && isFlushedBySlap
+        ? isGreenAlien
+          ? '#659e3c'
+          : isBrownSkin
+          ? '#923d42'
+          : '#e58697'
+        : skinShadow
     );
 
     ctx.fillStyle = grad;
@@ -2952,33 +3052,18 @@ function drawAsscheeksAndPorcelainSeat(
     );
     ctx.stroke();
 
-    // Gentle Stretch Lines Near Inner Crease When Spread or Straining
-    if (totalSpread > 6) {
-      const stretchAlpha = Math.min(0.38, (totalSpread / 34) * 0.38);
-      ctx.strokeStyle = isBrownSkin
-        ? `rgba(74, 38, 22, ${stretchAlpha})`
-        : `rgba(174, 112, 90, ${stretchAlpha})`;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(innerCleftX + side * 6, cleftMidY - 2);
-      ctx.quadraticCurveTo(innerCleftX + side * 16, cleftMidY + 1, innerCleftX + side * 25, cleftMidY - 1);
-      ctx.moveTo(innerCleftX + side * 8, cleftMidY + 8);
-      ctx.quadraticCurveTo(innerCleftX + side * 18, cleftMidY + 10, innerCleftX + side * 27, cleftMidY + 8);
-      ctx.stroke();
-    }
-
     // Wet Sheen Specular Crescent on Cheek Crest
     ctx.fillStyle = isBrownSkin
       ? 'rgba(255, 228, 204, 0.24)'
       : isSeniorWhite
-      ? 'rgba(255, 252, 248, 0.38)'
+      ? 'rgba(255, 252, 248, 0.32)'
       : 'rgba(255, 250, 244, 0.48)';
     ctx.beginPath();
     ctx.ellipse(
       cx - side * 2,
       buttCY - 28 + bounce * 0.2,
-      hasCheekFlab ? 22 : 20,
-      hasCheekFlab ? 13 : 11.5,
+      hasCheekFlab ? 28 : isMassiveMuffin ? 25 : 20,
+      hasCheekFlab ? 14 : 11.5,
       side * 0.25,
       0,
       Math.PI * 2
@@ -2992,50 +3077,97 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.arc(cx + side * 12, buttCY - 8, 22, side === -1 ? Math.PI * 0.55 : Math.PI * 0.1, side === -1 ? Math.PI * 0.9 : Math.PI * 0.45);
     ctx.stroke();
 
-    // SKIN VARIANT 1: Big Pete — Smooth / Firm + Subtle Hair on Ass Cheeks
+    // SKIN VARIANT 1: Big Pete — Dense, Curly, Coarse Hair Across Entire Ass Cheek & Cleft Edge
     if (hasCheekHair) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(78, 44, 24, 0.48)';
-      ctx.lineWidth = 1.45;
       ctx.lineCap = 'round';
-      const hairSpecs: Array<[number, number, number, number]> = [
-        [0.45, -36, 7, -6],
-        [0.65, -42, 6, -5],
-        [0.85, -34, 8, -4],
-        [0.32, -22, 6, 4],
-        [0.58, -18, 7, -5],
-        [0.82, -20, 8, 4],
-        [0.95, -10, 7, 5],
-        [0.42, -6, 6, 5],
-        [0.68, -2, 7, 4],
-        [0.86, 4, 6, 5],
-        [0.24, -30, 5, -5]
+      const hairSpecs: Array<[number, number, number, number, number]> = [
+        // Upper cheek tuftings
+        [0.14, -50, 7, -6, 1.5],
+        [0.28, -54, 8, -7, 1.6],
+        [0.44, -52, 9, -6, 1.65],
+        [0.62, -48, 8, -7, 1.55],
+        [0.78, -44, 9, -5, 1.5],
+        [0.9, -36, 10, -4, 1.55],
+        // Mid cheek thick forest
+        [0.08, -36, 7, -5, 1.65],
+        [0.2, -32, 9, 4, 1.75],
+        [0.34, -36, 10, -6, 1.85],
+        [0.48, -28, 9, -7, 1.7],
+        [0.6, -34, 10, -5, 1.75],
+        [0.74, -26, 11, 5, 1.7],
+        [0.88, -22, 10, 4, 1.65],
+        [0.98, -14, 9, 6, 1.6],
+        // Core & inner cleft bristly curls
+        [0.04, -24, 6, 5, 1.7],
+        [0.14, -18, 8, -5, 1.8],
+        [0.26, -14, 10, 6, 1.85],
+        [0.4, -16, 11, -5, 1.85],
+        [0.54, -12, 10, 6, 1.8],
+        [0.68, -14, 11, -5, 1.75],
+        [0.82, -8, 10, 6, 1.7],
+        [0.95, -2, 9, 6, 1.6],
+        // Lower cheek curls
+        [0.1, -6, 8, 5, 1.7],
+        [0.22, -2, 9, 6, 1.8],
+        [0.36, -4, 10, 5, 1.75],
+        [0.5, 1, 9, 6, 1.75],
+        [0.64, -1, 10, 5, 1.7],
+        [0.78, 3, 9, 6, 1.65],
+        [0.89, 7, 8, 6, 1.6],
+        // Bottom belly curlies
+        [0.18, 8, 7, 6, 1.6],
+        [0.34, 10, 8, 6, 1.65],
+        [0.5, 11, 8, 5, 1.6],
+        [0.68, 10, 7, 6, 1.55],
+        [0.44, -44, 7, 4, 1.5]
       ];
       for (let h = 0; h < hairSpecs.length; h++) {
-        const [xFrac, yOff, dx, dy] = hairSpecs[h];
-        const hx = buttCX + side * (16 + xFrac * 62 + cheekSpreadShift * (0.35 + xFrac * 0.45) + bounce * (0.4 + xFrac * 0.4));
+        const [xFrac, yOff, dx, dy, thick] = hairSpecs[h];
+        const hx = buttCX + side * (11 + xFrac * 68 + bounce * (0.4 + xFrac * 0.4));
         const hy = buttCY + yOff + bounce * 0.25;
+        ctx.strokeStyle = h % 3 === 0 ? 'rgba(58, 30, 14, 0.62)' : 'rgba(78, 42, 22, 0.52)';
+        ctx.lineWidth = thick;
         ctx.beginPath();
         ctx.moveTo(hx, hy);
-        ctx.quadraticCurveTo(hx + side * (dx * 0.55), hy + dy * 0.4 - 3, hx + side * dx, hy + dy);
+        ctx.bezierCurveTo(
+          hx + side * (dx * 0.35),
+          hy + dy * 0.15 - 4.5,
+          hx + side * (dx * 0.72),
+          hy + dy * 0.85 + 2.5,
+          hx + side * dx,
+          hy + dy
+        );
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // SKIN VARIANT 2 & 3: Ol' Nancy & Bubba Joe — Soft Folds & Fine Wrinkles
+    // SKIN VARIANT 2 & 3: Ol' Nancy (Deep Sagging Folds & Crepey Wrinkles) & Bubba Joe (Wrinkles)
     if (hasWrinkles) {
       ctx.save();
       ctx.lineCap = 'round';
-      const wrinkleShadow = isBrownSkin ? 'rgba(58, 28, 16, 0.44)' : 'rgba(138, 92, 72, 0.36)';
-      const wrinkleSheen = isBrownSkin ? 'rgba(232, 180, 140, 0.2)' : 'rgba(255, 252, 246, 0.42)';
-      const arcs = [
-        { rx: 0, ry: -24, w: 24, curve: 6 },
-        { rx: 6, ry: -12, w: 30, curve: 8 },
-        { rx: 10, ry: 2, w: 28, curve: 9 },
-        { rx: -4, ry: -38, w: 18, curve: 4 },
-        { rx: 20, ry: -28, w: 16, curve: 5 }
-      ];
+      const wrinkleShadow = isBrownSkin ? 'rgba(58, 28, 16, 0.46)' : 'rgba(130, 82, 62, 0.5)';
+      const wrinkleSheen = isBrownSkin ? 'rgba(232, 180, 140, 0.22)' : 'rgba(255, 252, 246, 0.56)';
+      const arcs = isSeniorWhite
+        ? [
+            { rx: -6, ry: -46, w: 22, curve: 5 },
+            { rx: 14, ry: -38, w: 26, curve: 7 },
+            { rx: -4, ry: -28, w: 32, curve: 8 },
+            { rx: 4, ry: -16, w: 38, curve: 11 },
+            { rx: -2, ry: -4, w: 40, curve: 13 },
+            { rx: 6, ry: 8, w: 36, curve: 14 },
+            { rx: 10, ry: 18, w: 30, curve: 12 },
+            { rx: 24, ry: -22, w: 20, curve: 7 },
+            { rx: -10, ry: 2, w: 18, curve: 8 }
+          ]
+        : [
+            { rx: 0, ry: -24, w: 24, curve: 6 },
+            { rx: 6, ry: -12, w: 30, curve: 8 },
+            { rx: 10, ry: 2, w: 28, curve: 9 },
+            { rx: -4, ry: -38, w: 18, curve: 4 },
+            { rx: 20, ry: -28, w: 16, curve: 5 }
+          ];
       for (let w = 0; w < arcs.length; w++) {
         const a = arcs[w];
         const x1 = cx + side * (a.rx - 14);
@@ -3045,53 +3177,82 @@ function drawAsscheeksAndPorcelainSeat(
         const cpy = y0 + a.curve;
 
         ctx.strokeStyle = wrinkleShadow;
-        ctx.lineWidth = 1.45;
+        ctx.lineWidth = isSeniorWhite ? 1.75 : 1.45;
         ctx.beginPath();
         ctx.moveTo(x1, y0);
-        ctx.quadraticCurveTo(cpx, cpy, x2, y0 + 2);
+        ctx.quadraticCurveTo(cpx, cpy, x2, y0 + (isSeniorWhite ? 3.5 : 2));
         ctx.stroke();
 
         ctx.strokeStyle = wrinkleSheen;
-        ctx.lineWidth = 0.95;
+        ctx.lineWidth = isSeniorWhite ? 1.15 : 0.95;
         ctx.beginPath();
-        ctx.moveTo(x1, y0 + 1.4);
-        ctx.quadraticCurveTo(cpx, cpy + 1.4, x2, y0 + 3.4);
+        ctx.moveTo(x1, y0 + 1.6);
+        ctx.quadraticCurveTo(cpx, cpy + 1.6, x2, y0 + (isSeniorWhite ? 5.0 : 3.4));
+        ctx.stroke();
+      }
+
+      // Extra vertical papery sag drapes + drooping bottom skin shelf on Ol' Nancy
+      if (isSeniorWhite) {
+        ctx.strokeStyle = 'rgba(130, 82, 62, 0.38)';
+        ctx.lineWidth = 1.4;
+        [
+          [cx - side * 8, buttCY - 30, cx - side * 12, buttCY - 6],
+          [cx + side * 6, buttCY - 22, cx + side * 2, buttCY + 4],
+          [cx + side * 20, buttCY - 18, cx + side * 18, buttCY + 8],
+          [outerMidX - side * 20, midY - 6, outerMidX - side * 26, bottomY - 12]
+        ].forEach(([vx1, vy1, vx2, vy2]) => {
+          ctx.beginPath();
+          ctx.moveTo(vx1, vy1 + bounce * 0.25);
+          ctx.quadraticCurveTo((vx1 + vx2) / 2 + side * 4, (vy1 + vy2) / 2, vx2, vy2 + bounce * 0.3);
+          ctx.stroke();
+        });
+
+        // Pendulous sagging lower skin pouch line near bottom rim
+        ctx.strokeStyle = 'rgba(122, 74, 54, 0.5)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(innerCleftX + side * 8, bottomY - 9);
+        ctx.quadraticCurveTo(cx + side * 4, bottomY + 5, outerMidX - side * 12, bottomY - 7);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // SKIN VARIANT 4: Tina-Mae — Fuller Soft Volume with Gentle Overhang & Dimples
+    // SKIN VARIANT 4: Tina-Mae — Extra-Wide Saddlebag Flab & Deep Horizontal Hip Rolls
     if (hasCheekFlab) {
       ctx.save();
       ctx.lineCap = 'round';
-      const flabStartX = cx - side * 8;
-      const flabEndX = outerMidX - side * 12;
-      const flabY = bottomY - 9;
-      ctx.strokeStyle = 'rgba(142, 84, 66, 0.42)';
-      ctx.lineWidth = 2.0;
+      const flabStartX = cx - side * 14;
+      const flabEndX = outerMidX - side * 10;
+      const flabY = bottomY - 8;
+      ctx.strokeStyle = 'rgba(142, 84, 66, 0.46)';
+      ctx.lineWidth = 2.3;
       ctx.beginPath();
       ctx.moveTo(flabStartX, flabY - 2);
-      ctx.quadraticCurveTo((flabStartX + flabEndX) / 2, flabY + 8, flabEndX, flabY - 4);
+      ctx.quadraticCurveTo((flabStartX + flabEndX) / 2, flabY + 9, flabEndX, flabY - 4);
       ctx.stroke();
 
-      const hipRollStartX = outerMidX - side * 20;
-      const hipRollEndX = outerMidX - side * 3;
+      const hipRollStartX = outerMidX - side * 34;
+      const hipRollEndX = outerMidX - side * 4;
       const hipRollY = midY + 4;
-      ctx.strokeStyle = 'rgba(142, 84, 66, 0.32)';
-      ctx.lineWidth = 1.65;
+      ctx.strokeStyle = 'rgba(142, 84, 66, 0.38)';
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.moveTo(hipRollStartX, hipRollY - 6);
-      ctx.quadraticCurveTo(outerMidX - side * 9, hipRollY + 3, hipRollEndX, hipRollY - 2);
+      ctx.moveTo(hipRollStartX, hipRollY - 7);
+      ctx.quadraticCurveTo(outerMidX - side * 16, hipRollY + 5, hipRollEndX, hipRollY - 2);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(148, 86, 66, 0.32)';
-      ctx.lineWidth = 1.4;
+      // Upper outer saddlebag dimple & soft stretch dimples
+      ctx.strokeStyle = 'rgba(148, 86, 66, 0.36)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(cx + side * 18, buttCY - 12 + bounce * 0.25, 4, 0.25 * Math.PI, 0.85 * Math.PI);
+      ctx.arc(cx + side * 32, buttCY - 12 + bounce * 0.25, 4.8, 0.25 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cx + side * 6, buttCY + 2 + bounce * 0.3, 3.2, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.arc(cx + side * 12, buttCY + 4 + bounce * 0.3, 3.8, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + side * 48, buttCY - 22 + bounce * 0.25, 3.8, 0.2 * Math.PI, 0.82 * Math.PI);
       ctx.stroke();
       ctx.restore();
     }
@@ -3216,6 +3377,104 @@ function drawAsscheeksAndPorcelainSeat(
       ctx.restore();
     }
 
+    // SKIN VARIANT 6: Fat Jackson — Massive Sagging Muffin Shelves & Under-Seat Engulfing Folds
+    if (isMassiveMuffin) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      // Upper hip love-handle shelf bulging past the toilet rim
+      ctx.strokeStyle = 'rgba(138, 78, 58, 0.46)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(outerMidX - side * 26, midY - 22);
+      ctx.quadraticCurveTo(outerMidX - side * 8, midY - 4, outerMidX - side * 2, midY - 11);
+      ctx.stroke();
+
+      // Heavy bottom muffin fold spilling underneath and enveloping the seat
+      ctx.strokeStyle = 'rgba(124, 68, 50, 0.48)';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - side * 12, bottomY - 12);
+      ctx.quadraticCurveTo(lowerApexX + side * 8, bottomY + 5, outerMidX - side * 12, bottomY - 8);
+      ctx.stroke();
+
+      // Secondary lower dimple & squishy crease
+      ctx.strokeStyle = 'rgba(138, 80, 62, 0.34)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx + side * 22, buttCY - 14 + bounce * 0.25, 5.2, 0.2 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx - side * 2, buttCY + 6 + bounce * 0.3, 4.2, 0.2 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // SKIN VARIANT 7: Guy Manson — Green Non-Human Bum with Shaded 3D Crater-Like Dimples
+    if (isGreenAlien) {
+      ctx.save();
+      const craters: Array<[number, number, number]> =
+        side === -1
+          ? [
+              [-22, -32, 7.8],
+              [-5, -20, 5.4],
+              [-34, -8, 8.4],
+              [-14, 4, 6.4],
+              [10, -34, 4.8],
+              [-24, 12, 5.1],
+              [-44, -22, 4.4]
+            ]
+          : [
+              [22, -30, 8.0],
+              [6, -18, 5.2],
+              [35, -6, 8.2],
+              [14, 5, 6.5],
+              [-9, -35, 4.7],
+              [24, 12, 5.0],
+              [44, -20, 4.5]
+            ];
+
+      craters.forEach(([ox, oy, cr]) => {
+        const craterX = cx + ox + bounce * 0.35;
+        const craterY = buttCY + oy + bounce * 0.25;
+
+        // Outer concave chartreuse highlight around lower rim
+        ctx.strokeStyle = 'rgba(222, 246, 178, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(craterX, craterY + 1.1, cr * 1.06, cr * 0.84, side * -0.15, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+
+        // Sunken alien crater basin
+        const cGrad = ctx.createRadialGradient(
+          craterX + side * 1.2,
+          craterY + 1.4,
+          cr * 0.15,
+          craterX,
+          craterY,
+          cr
+        );
+        cGrad.addColorStop(0, '#3a6622');
+        cGrad.addColorStop(0.65, '#4f8431');
+        cGrad.addColorStop(1, '#6aa646');
+        ctx.fillStyle = cGrad;
+        ctx.strokeStyle = 'rgba(42, 76, 24, 0.65)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.ellipse(craterX, craterY, cr, cr * 0.78, side * -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Deep upper inner lip overhang shadow
+        ctx.strokeStyle = 'rgba(28, 54, 15, 0.78)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(craterX, craterY - 0.6, cr * 0.82, cr * 0.58, side * -0.15, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
     // Lower-Back Dimple of Venus
     ctx.strokeStyle = isBrownSkin
       ? 'rgba(58, 28, 16, 0.36)'
@@ -3286,8 +3545,73 @@ function drawAsscheeksAndPorcelainSeat(
   drawSculptedCheek(-1);
   drawSculptedCheek(1);
 
+  // Jen & Jan: Separate smaller non-pooping twin arse jutting off cleanly on a weird right angle
+  if (hasConjoinedTwin) {
+    const twinX = buttCX + 114 + cheekSpreadShift * 0.4 + rightSlapBounce * 0.42;
+    const twinY = buttCY - 16 + rightSlapBounce * 0.16;
+
+    // Fleshy conjoined hip saddle linking Jen's right flank into Jan's tilted arse
+    const bridgeGrad = ctx.createLinearGradient(buttCX + 62, twinY - 24, twinX, twinY + 12);
+    bridgeGrad.addColorStop(0, skinMid);
+    bridgeGrad.addColorStop(0.55, skinTop);
+    bridgeGrad.addColorStop(1, skinMid);
+    ctx.fillStyle = bridgeGrad;
+    ctx.strokeStyle = skinOutline;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(buttCX + 62, twinY - 36);
+    ctx.quadraticCurveTo(buttCX + 92, twinY - 38, twinX + 10, twinY - 32);
+    ctx.lineTo(twinX + 6, twinY + 10);
+    ctx.quadraticCurveTo(buttCX + 92, twinY + 14, buttCX + 68, twinY + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Tilted smaller twin arse (Jan — strictly NO pooping sphincter)
+    ctx.save();
+    ctx.translate(twinX, twinY);
+    ctx.rotate(0.52);
+    ctx.scale(0.57, 0.57);
+
+    ([-1, 1] as const).forEach((tSide) => {
+      const tGrad = ctx.createRadialGradient(tSide * 28, -22, 8, tSide * 30, -10, 58);
+      tGrad.addColorStop(0, skinTop);
+      tGrad.addColorStop(0.6, skinMid);
+      tGrad.addColorStop(1, skinShadow);
+      ctx.fillStyle = tGrad;
+      ctx.strokeStyle = skinOutline;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -56);
+      ctx.quadraticCurveTo(tSide * 26, -68, tSide * 56, -52);
+      ctx.bezierCurveTo(tSide * 86, -40, tSide * 94, -22, tSide * 88, -10);
+      ctx.bezierCurveTo(tSide * 86, 16, tSide * 62, 24, tSide * 10, 12);
+      ctx.bezierCurveTo(tSide * 4, 4, tSide * 3, -8, tSide * 3, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 250, 244, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(tSide * 28, -24, 17, 10, tSide * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Jan's sealed twin cleft line (strictly non-pooping)
+    ctx.strokeStyle = 'rgba(138, 82, 62, 0.65)';
+    ctx.lineWidth = 3.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -52);
+    ctx.quadraticCurveTo(1, -24, 0, 12);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Subtle Lower-Back Vertical Spine Groove
-  ctx.strokeStyle = isBrownSkin
+  ctx.strokeStyle = isGreenAlien
+    ? 'rgba(42, 78, 26, 0.34)'
+    : isBrownSkin
     ? 'rgba(58, 28, 16, 0.25)'
     : tension > 78
     ? 'rgba(156, 56, 72, 0.24)'
@@ -3297,6 +3621,187 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.moveTo(buttCX, buttCY - 74);
   ctx.lineTo(buttCX, buttCY - 46);
   ctx.stroke();
+
+  // Bubba Joe: Plush Striped Athletic Sweatband Wrapped Tightly Around His Ass
+  if (isBrownSkin) {
+    const sbLeftHip = buttCX - 78 - leftSlapBounce * 0.65;
+    const sbRightHip = buttCX + 78 + rightSlapBounce * 0.65;
+    const sbTopY = buttCY - 49;
+    const sbBotY = buttCY - 25;
+
+    ctx.save();
+
+    // Soft elastic squeeze shadow directly above & below the sweatband edges
+    ctx.strokeStyle = 'rgba(46, 20, 10, 0.42)';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sbLeftHip - 4, sbTopY + 1);
+    ctx.quadraticCurveTo(buttCX, sbTopY - 8, sbRightHip + 4, sbTopY + 1);
+    ctx.moveTo(sbLeftHip - 6, sbBotY + 3);
+    ctx.quadraticCurveTo(buttCX, sbBotY - 6, sbRightHip + 6, sbBotY + 3);
+    ctx.stroke();
+
+    const traceSweatband = () => {
+      ctx.beginPath();
+      ctx.moveTo(sbLeftHip - 2, sbTopY);
+      ctx.quadraticCurveTo(buttCX, sbTopY - 9, sbRightHip + 2, sbTopY);
+      ctx.bezierCurveTo(sbRightHip + 9, sbTopY + 7, sbRightHip + 11, sbBotY - 5, sbRightHip + 6, sbBotY);
+      ctx.quadraticCurveTo(buttCX, sbBotY - 8, sbLeftHip - 6, sbBotY);
+      ctx.bezierCurveTo(sbLeftHip - 11, sbBotY - 5, sbLeftHip - 9, sbTopY + 7, sbLeftHip - 2, sbTopY);
+      ctx.closePath();
+    };
+
+    ctx.save();
+    traceSweatband();
+    ctx.clip();
+
+    // Plush cream terrycloth base with 3D cylindrical cheek shading
+    const terryGrad = ctx.createLinearGradient(sbLeftHip - 10, sbTopY, sbRightHip + 10, sbTopY);
+    terryGrad.addColorStop(0, '#cfc2aa');
+    terryGrad.addColorStop(0.22, '#fbf7ee');
+    terryGrad.addColorStop(0.5, '#e8dcc7');
+    terryGrad.addColorStop(0.78, '#fbf7ee');
+    terryGrad.addColorStop(1, '#cfc2aa');
+    ctx.fillStyle = terryGrad;
+    ctx.fillRect(sbLeftHip - 16, sbTopY - 14, sbRightHip - sbLeftHip + 32, sbBotY - sbTopY + 26);
+
+    // Classic crimson + butter-gold + crimson athletic band stripes following cheek curvature
+    const drawBandStripe = (yOffset: number, height: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(sbLeftHip - 14, sbTopY + yOffset);
+      ctx.quadraticCurveTo(buttCX, sbTopY + yOffset - 9, sbRightHip + 14, sbTopY + yOffset);
+      ctx.lineTo(sbRightHip + 14, sbTopY + yOffset + height);
+      ctx.quadraticCurveTo(buttCX, sbTopY + yOffset + height - 9, sbLeftHip - 14, sbTopY + yOffset + height);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawBandStripe(5.5, 4.2, '#d9483b');
+    drawBandStripe(10.5, 3.8, '#f5c242');
+    drawBandStripe(15.0, 4.2, '#d9483b');
+
+    // Subtle vertical knitted terrycloth rib texture
+    ctx.strokeStyle = 'rgba(84, 62, 46, 0.16)';
+    ctx.lineWidth = 1.1;
+    for (let rx = sbLeftHip - 6; rx <= sbRightHip + 6; rx += 5.5) {
+      ctx.beginPath();
+      ctx.moveTo(rx, sbTopY - 8);
+      ctx.lineTo(rx, sbBotY + 4);
+      ctx.stroke();
+    }
+
+    // Center cleft contour shadow across the stretched fabric
+    ctx.strokeStyle = 'rgba(58, 34, 20, 0.34)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(buttCX, sbTopY - 8);
+    ctx.lineTo(buttCX, sbBotY - 2);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Crisp outer sweatband border
+    ctx.strokeStyle = '#3b2419';
+    ctx.lineWidth = 2.1;
+    ctx.lineJoin = 'round';
+    traceSweatband();
+    ctx.stroke();
+
+    // Sweat droplets glistening just below the band
+    [
+      [buttCX - 54, sbBotY + 7],
+      [buttCX + 48, sbBotY + 9]
+    ].forEach(([dx, dy]) => {
+      ctx.fillStyle = '#bae6fd';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 4);
+      ctx.quadraticCurveTo(dx + 3.2, dy + 1, dx, dy + 4);
+      ctx.quadraticCurveTo(dx - 3.2, dy + 1, dx, dy - 4);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    ctx.restore();
+  }
+
+  // Guy Manson: Short-sleeved white T-shirt ("only wears a t-shirt") with grey alien arms peeking out above his bare green cratered bum
+  if (isGreenAlien) {
+    const hemShift = cheekSpreadShift * 0.32;
+    const hemLeftX = buttCX - 57 - hemShift;
+    const hemRightX = buttCX + 57 + hemShift;
+    const hemTopY = buttCY - 90;
+    const hemBotY = buttCY - 54;
+
+    ctx.save();
+    // Grey alien shoulders/arms peeking out from short T-shirt sleeves
+    ([-1, 1] as const).forEach((aSide) => {
+      const armX = buttCX + aSide * 80;
+      ctx.fillStyle = '#9ca3af';
+      ctx.strokeStyle = '#332924';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.ellipse(armX, hemTopY + 14, 11, 7, aSide * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Cast cloth shadow onto upper green alien waist
+    ctx.fillStyle = 'rgba(34, 68, 20, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo(hemLeftX - 2, hemBotY + 3);
+    ctx.quadraticCurveTo(buttCX, hemBotY + 12, hemRightX + 2, hemBotY + 3);
+    ctx.lineTo(hemRightX, hemBotY - 2);
+    ctx.quadraticCurveTo(buttCX, hemBotY + 7, hemLeftX, hemBotY - 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // T-shirt cotton torso + flared short sleeves
+    const teeGrad = ctx.createLinearGradient(hemLeftX - 24, hemTopY, hemRightX + 24, hemTopY);
+    teeGrad.addColorStop(0, '#d8d5ca');
+    teeGrad.addColorStop(0.22, '#faf7ee');
+    teeGrad.addColorStop(0.78, '#f6f2e6');
+    teeGrad.addColorStop(1, '#d3cfc3');
+    ctx.fillStyle = teeGrad;
+    ctx.strokeStyle = '#332924';
+    ctx.lineWidth = 2.1;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hemLeftX - 4, hemTopY);
+    ctx.quadraticCurveTo(buttCX, hemTopY + 5, hemRightX + 4, hemTopY);
+    // Right short sleeve flare
+    ctx.lineTo(hemRightX + 22, hemTopY + 14);
+    ctx.lineTo(hemRightX + 12, hemTopY + 26);
+    ctx.lineTo(hemRightX + 2, hemTopY + 20);
+    ctx.quadraticCurveTo(hemRightX + 3, (hemTopY + hemBotY) / 2 + 4, hemRightX, hemBotY);
+    ctx.quadraticCurveTo(buttCX, hemBotY + 9, hemLeftX, hemBotY);
+    ctx.quadraticCurveTo(hemLeftX - 3, (hemTopY + hemBotY) / 2 + 4, hemLeftX - 2, hemTopY + 20);
+    // Left short sleeve flare
+    ctx.lineTo(hemLeftX - 12, hemTopY + 26);
+    ctx.lineTo(hemLeftX - 22, hemTopY + 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Rolled hem stitch line + sleeve cuffs
+    ctx.strokeStyle = 'rgba(90, 82, 72, 0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(hemLeftX + 3, hemBotY - 5);
+    ctx.quadraticCurveTo(buttCX, hemBotY + 4, hemRightX - 3, hemBotY - 5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Crude Sharpie text on back of his t-shirt
+    ctx.fillStyle = '#3c342e';
+    ctx.font = '800 8px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('TOTALLY HUMAN', buttCX, hemTopY + 19);
+    ctx.restore();
+  }
 
   // Pride Month Percy: Cheek-Wrapping Rainbow Briefs (Parted at Center for Clear Gameplay) + Swaying Detailed Condom
   if (hasRainbowUndies) {
@@ -3588,10 +4093,17 @@ function drawAsscheeksAndPorcelainSeat(
       ? 8.5 + afterglowRecovery * 5.5
       : (isPushing ? 15.5 : 11.5) + emergeRatio * 3.2) + (playerSkinId === 'big_pete' ? 1.5 : 0);
 
-  // Warm subsurface scattering outer peach-rose halo
+  // Warm subsurface scattering outer peach-rose (or chartreuse-olive for Guy Manson) halo
   const haloGrad = ctx.createRadialGradient(buttCX, buttCY, ringWidth * 0.4, buttCX, buttCY, ringWidth * 1.45);
-  haloGrad.addColorStop(0, isBrownSkin ? 'rgba(189, 124, 109, 0.36)' : 'rgba(241, 179, 166, 0.44)');
-  haloGrad.addColorStop(1, 'rgba(241, 179, 166, 0)');
+  haloGrad.addColorStop(
+    0,
+    isGreenAlien
+      ? 'rgba(138, 188, 92, 0.36)'
+      : isBrownSkin
+      ? 'rgba(189, 124, 109, 0.36)'
+      : 'rgba(241, 179, 166, 0.44)'
+  );
+  haloGrad.addColorStop(1, isGreenAlien ? 'rgba(138, 188, 92, 0)' : 'rgba(241, 179, 166, 0)');
   ctx.fillStyle = haloGrad;
   ctx.beginPath();
   ctx.ellipse(buttCX, buttCY, ringWidth * 1.45, ringHeight * 1.45, 0, 0, Math.PI * 2);
@@ -3599,13 +4111,13 @@ function drawAsscheeksAndPorcelainSeat(
 
   const rimGrad = ctx.createRadialGradient(buttCX, buttCY, 3, buttCX, buttCY, ringWidth);
   if (tension > 75) {
-    rimGrad.addColorStop(0, '#e39e98');
-    rimGrad.addColorStop(0.55, '#c4716d');
-    rimGrad.addColorStop(1, '#8c4443');
+    rimGrad.addColorStop(0, isGreenAlien ? '#c2de78' : '#e39e98');
+    rimGrad.addColorStop(0.55, isGreenAlien ? '#8ab04e' : '#c4716d');
+    rimGrad.addColorStop(1, isGreenAlien ? '#55752a' : '#8c4443');
   } else {
-    rimGrad.addColorStop(0, isBrownSkin ? '#b37a69' : '#eab6ab');
-    rimGrad.addColorStop(0.55, isBrownSkin ? '#8c554a' : '#c07a74');
-    rimGrad.addColorStop(1, isBrownSkin ? '#5e342d' : '#854e48');
+    rimGrad.addColorStop(0, isGreenAlien ? '#9fd16b' : isBrownSkin ? '#b37a69' : '#eab6ab');
+    rimGrad.addColorStop(0.55, isGreenAlien ? '#6ea145' : isBrownSkin ? '#8c554a' : '#c07a74');
+    rimGrad.addColorStop(1, isGreenAlien ? '#456b26' : isBrownSkin ? '#5e342d' : '#854e48');
   }
 
   ctx.fillStyle = rimGrad;
@@ -3613,7 +4125,11 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.ellipse(buttCX, buttCY, ringWidth, ringHeight, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = isBrownSkin ? 'rgba(64, 30, 24, 0.42)' : 'rgba(116, 66, 58, 0.36)';
+  ctx.strokeStyle = isGreenAlien
+    ? 'rgba(32, 58, 16, 0.48)'
+    : isBrownSkin
+    ? 'rgba(64, 30, 24, 0.42)'
+    : 'rgba(116, 66, 58, 0.36)';
   ctx.lineWidth = 1.25;
   const foldCount = 10;
   for (let f = 0; f < foldCount; f++) {
@@ -3626,7 +4142,7 @@ function drawAsscheeksAndPorcelainSeat(
 
   const innerRx = ringWidth * (isEmerging ? 0.66 : isSevered ? 0.36 + afterglowRecovery * 0.24 : 0.56);
   const innerRy = ringHeight * (isEmerging ? 0.62 : isSevered ? 0.34 + afterglowRecovery * 0.24 : 0.5);
-  ctx.fillStyle = isBrownSkin ? '#42211b' : '#5e312c';
+  ctx.fillStyle = isGreenAlien ? '#243d14' : isBrownSkin ? '#42211b' : '#5e312c';
   ctx.beginPath();
   ctx.ellipse(buttCX, buttCY, innerRx, innerRy, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -3675,77 +4191,7 @@ function drawAsscheeksAndPorcelainSeat(
     ctx.restore();
   }
 
-  // 7. Soft Pastel Cartoon Hands Gently Spreading Cheeks Apart
-  if (spreadOffset > 3) {
-    const handAlpha = Math.min(1, spreadOffset / 12);
-    ctx.save();
-    ctx.globalAlpha = handAlpha;
-
-    const drawSpreadingHand = (side: -1 | 1) => {
-      const gripX = buttCX + side * (80 + cheekSpreadShift * 0.9);
-      const gripY = buttCY - 22;
-
-      ctx.save();
-      ctx.translate(gripX, gripY);
-      ctx.scale(side, 1);
-
-      const handGrad = ctx.createLinearGradient(0, -14, 34, 18);
-      if (isBrownSkin) {
-        handGrad.addColorStop(0, '#d69d7b');
-        handGrad.addColorStop(0.6, '#b07452');
-        handGrad.addColorStop(1, '#854e32');
-      } else if (isSeniorWhite) {
-        handGrad.addColorStop(0, '#fdf5ec');
-        handGrad.addColorStop(0.6, '#f1d4be');
-        handGrad.addColorStop(1, '#d8ab90');
-      } else {
-        handGrad.addColorStop(0, '#fff1e5');
-        handGrad.addColorStop(0.6, '#f7c8ad');
-        handGrad.addColorStop(1, '#e2a384');
-      }
-
-      ctx.fillStyle = handGrad;
-      ctx.strokeStyle = isBrownSkin ? 'rgba(66, 34, 20, 0.62)' : 'rgba(138, 88, 66, 0.56)';
-      ctx.lineWidth = 1.9;
-      ctx.lineJoin = 'round';
-
-      ctx.beginPath();
-      ctx.moveTo(34, -10);
-      ctx.quadraticCurveTo(18, -18, 6, -14);
-      ctx.quadraticCurveTo(-2, -6, 2, 10);
-      ctx.quadraticCurveTo(14, 18, 34, 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(6, -16, 10, 5.5, -0.35, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      const fingerOffsets = [-7, -1, 5, 11];
-      for (let fi = 0; fi < fingerOffsets.length; fi++) {
-        const fy = fingerOffsets[fi];
-        ctx.beginPath();
-        ctx.roundRect(-8, fy - 3, 14, 6.2, 3);
-        ctx.fill();
-        ctx.stroke();
-        // Fingernail catchlight
-        ctx.fillStyle = '#fff5f0';
-        ctx.beginPath();
-        ctx.ellipse(-4.5, fy, 2.2, 1.4, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = handGrad;
-      }
-      ctx.restore();
-    };
-
-    drawSpreadingHand(-1);
-    drawSpreadingHand(1);
-    ctx.restore();
-  }
-
-  // 8. Fart Shockwave Crescents when Farting
+  // 7. Fart Shockwave Crescents when Farting
   if (isFarting) {
     const waveOffset = ((now % 240) / 240) * 20;
     ctx.strokeStyle = `rgba(132, 204, 22, ${1 - waveOffset / 22})`;

@@ -77,6 +77,36 @@ export const PLAYER_SKINS: PlayerSkin[] = [
     skinDifference: 'Warts & Shit Stain on Cheeks',
     accentHex: '#84735e',
     skinTonePreview: ['#f5e0ce', '#e2b89a', '#6b4226']
+  },
+  {
+    id: 'jen_and_jan',
+    name: 'Jen & Jan',
+    age: 28,
+    demographic: 'Conjoined Twins, 28',
+    bio: 'Joined at the hip with two separate arses. Jen handles every ounce of heavy pushing at center stage while Jan’s smaller tilted twin backside just hangs along at a weird angle.',
+    skinDifference: 'Two Arses · Smaller Twin Angled Right',
+    accentHex: '#ec4899',
+    skinTonePreview: ['#fff2e8', '#f7c5ab', '#ec4899']
+  },
+  {
+    id: 'fat_jackson',
+    name: 'Fat Jackson',
+    age: 49,
+    demographic: 'Heavyweight Regular, 49',
+    bio: 'Orders double platters from every mall stall at once. His colossal cheeks sag down in a heavy muffin fold that wraps beneath and nearly engulfs the entire toilet seat.',
+    skinDifference: 'Massive Muffin Ass Engulfing Seat',
+    accentHex: '#d97706',
+    skinTonePreview: ['#fff1e4', '#f4c0a0', '#d18868']
+  },
+  {
+    id: 'guy_manson',
+    name: 'Guy Manson',
+    age: 37,
+    demographic: '“Totally Normal Human”, 37',
+    bio: 'A grey alien wearing a crooked cardboard human face mask and only a t-shirt—leaving his distinctly green, crater-dimpled non-human bum out in the open.',
+    skinDifference: 'Green Alien Bum · Crater Dimples',
+    accentHex: '#65a30d',
+    skinTonePreview: ['#d6f0a8', '#8bc462', '#4d7c0f']
   }
 ];
 
@@ -113,19 +143,19 @@ export const MEAL_MAINS: MealComponent[] = [
     shortName: 'Oat Brioche',
     category: 'main',
     visualDescription: 'Warm bakery brioche glazed with toasted oats and jammy berries.',
-    poopTraitLabel: 'Mahogany Loaf · Oat & Berry',
-    poopContribution: 'Warm mahogany base studded with rolled oat crumbs and berry pockets.',
-    specialTrait: 'Steady Cadence: +25% Quality rate & -10% tension rise.',
+    poopTraitLabel: 'Mahogany Loaf · Precision',
+    poopContribution: 'Warm mahogany log studded with rolled oat crumbs and berry pockets.',
+    specialTrait: 'Surgical Poise: +35% grade gain, +16% tensile grip & -14% strain rise.',
     accentHex: '#b45309',
     specimenColors: ['#9a5b25', '#7c4316', '#431e07'],
     effects: {
       pushSpeedMult: 0.96,
-      tensileStrengthMult: 1.12,
-      tensionRiseMult: 0.9,
+      tensileStrengthMult: 1.16,
+      tensionRiseMult: 0.86,
       bonusWeightMult: 1.0,
       girthScale: 1.0,
-      qualityGainMult: 1.25,
-      scoreMult: 1.0
+      qualityGainMult: 1.35,
+      scoreMult: 1.04
     }
   },
   {
@@ -134,21 +164,21 @@ export const MEAL_MAINS: MealComponent[] = [
     shortName: 'Ghost Wrap',
     category: 'main',
     visualDescription: 'Charred foil wrap stuffed with blistering chili pulp and spiced beans.',
-    poopTraitLabel: 'Scorched Crimson · Charred Chili',
-    poopContribution: 'Deep crimson-brick body laced with seared pepper pulp & seeds.',
-    specialTrait: 'Capsaicin Overdrive: +36% push speed & +14% score, +10% slap drop risk.',
+    poopTraitLabel: 'Scorched Crimson · Turbo',
+    poopContribution: 'Deep crimson-brick log laced with seared pepper pulp & seeds.',
+    specialTrait: 'Capsaicin Overdrive: +44% push rate & +22% score; -16% grip & +10% drop risk.',
     accentHex: '#dc2626',
     specimenColors: ['#dc2626', '#991b1b', '#450a0a'],
     effects: {
-      pushSpeedMult: 1.36,
-      tensileStrengthMult: 0.86,
-      tensionRiseMult: 1.26,
-      bonusWeightMult: 1.1,
-      girthScale: 0.96,
-      qualityGainMult: 1.08,
+      pushSpeedMult: 1.44,
+      tensileStrengthMult: 0.84,
+      tensionRiseMult: 1.28,
+      bonusWeightMult: 1.14,
+      girthScale: 0.95,
+      qualityGainMult: 1.06,
       slapRiskMod: 10,
-      slapBonusMult: 1.12,
-      scoreMult: 1.14
+      slapBonusMult: 1.15,
+      scoreMult: 1.22
     }
   },
   {
@@ -157,19 +187,19 @@ export const MEAL_MAINS: MealComponent[] = [
     shortName: 'Rye Braid',
     category: 'main',
     visualDescription: 'Thick braided dark sourdough pressed with greens and flax fiber.',
-    poopTraitLabel: 'Olive-Bronze · Braided Coil',
-    poopContribution: 'Thick olive-earth reinforced coil woven with dark herb fibers.',
-    specialTrait: 'Braided Core: +45% snap grip, +18% girth & -8% slap drop risk.',
+    poopTraitLabel: 'Olive-Bronze · Iron Braid',
+    poopContribution: 'Thick olive-earth reinforced cable woven with dark herb fibers.',
+    specialTrait: 'Unbreakable Braid: +55% snap grip, +22% girth & -24% strain rise; -14% speed.',
     accentHex: '#4d7c0f',
     specimenColors: ['#65a30d', '#5c4d23', '#362d12'],
     effects: {
-      pushSpeedMult: 0.9,
-      tensileStrengthMult: 1.45,
-      tensionRiseMult: 0.78,
+      pushSpeedMult: 0.86,
+      tensileStrengthMult: 1.55,
+      tensionRiseMult: 0.76,
       bonusWeightMult: 1.24,
-      girthScale: 1.18,
-      slapRiskMod: -8,
-      scoreMult: 1.04
+      girthScale: 1.22,
+      slapRiskMod: -10,
+      scoreMult: 1.06
     }
   },
   {
@@ -178,108 +208,20 @@ export const MEAL_MAINS: MealComponent[] = [
     shortName: 'Chili Mac Bun',
     category: 'main',
     visualDescription: 'Hollowed crusty loaf packed with sharp cheddar and beef chili.',
-    poopTraitLabel: 'Molten Ochre · Dense Anchor',
-    poopContribution: 'Heavy cheddar-ochre log packed with dark chili beef chunks.',
-    specialTrait: 'Anchor Mass: +42% gram density & +24% slap payouts, -8% speed.',
+    poopTraitLabel: 'Molten Ochre · Heavy Anchor',
+    poopContribution: 'Heavy cheddar-ochre boulder log packed with dark chili beef chunks.',
+    specialTrait: 'Anchor Colossus: +52% density mass, +18% girth & +35% slap jackpot; -12% speed.',
     accentHex: '#d97706',
     specimenColors: ['#eab308', '#b45309', '#65350c'],
     effects: {
-      pushSpeedMult: 0.92,
-      tensileStrengthMult: 1.15,
+      pushSpeedMult: 0.88,
+      tensileStrengthMult: 1.14,
       tensionRiseMult: 1.1,
-      bonusWeightMult: 1.42,
-      girthScale: 1.15,
-      slapRiskMod: 4,
-      slapBonusMult: 1.24,
-      scoreMult: 1.08
-    }
-  },
-  {
-    id: 'espresso_bun',
-    name: 'Dark Roast Brisket Sub',
-    shortName: 'Roast Sub',
-    category: 'main',
-    visualDescription: 'Coffee-rubbed smoked brisket tucked inside toasted black rye.',
-    poopTraitLabel: 'Pitch Obsidian · Bark Shreds',
-    poopContribution: 'Dark pitch-roast log speckled with smoky brisket bark.',
-    specialTrait: 'Brisket Snap: +18% push speed & +25% faster tension cooldown.',
-    accentHex: '#78350f',
-    specimenColors: ['#4a2511', '#29150b', '#090402'],
-    effects: {
-      pushSpeedMult: 1.18,
-      tensileStrengthMult: 1.02,
-      tensionRiseMult: 1.08,
-      cooldownMult: 1.25,
-      bonusWeightMult: 0.96,
-      girthScale: 0.95,
-      qualityGainMult: 1.12,
-      scoreMult: 1.06
-    }
-  },
-  {
-    id: 'double_burger',
-    name: 'Double Cheese Burger Stack',
-    shortName: 'Double Burger',
-    category: 'main',
-    visualDescription: 'Sizzling twin beef patties glazed in double cheddar on a toasted sesame bun.',
-    poopTraitLabel: 'Caramel Amber · Cheddar Bands',
-    poopContribution: 'Builds a dense caramel-amber log marbled with thick melted cheddar bands.',
-    specialTrait: 'Colossus Stack: +32% density mass, +16% girth & +18% slap payout, -6% speed.',
-    accentHex: '#d97706',
-    specimenColors: ['#c87a32', '#924819', '#4a2109'],
-    effects: {
-      pushSpeedMult: 0.94,
-      tensileStrengthMult: 1.12,
-      tensionRiseMult: 1.08,
-      bonusWeightMult: 1.32,
-      girthScale: 1.16,
-      slapBonusMult: 1.18,
-      scoreMult: 1.06
-    }
-  },
-  {
-    id: 'truffle_melt',
-    name: 'Truffle Mushroom Melt',
-    shortName: 'Truffle Melt',
-    category: 'main',
-    visualDescription: 'Creamy roasted mushrooms and black truffle butter pressed in warm brioche.',
-    poopTraitLabel: 'Velvet Umber · Truffle Slices',
-    poopContribution: 'Polishes a smooth umber-taupe velvet body dotted with pale mushroom flecks.',
-    specialTrait: 'Silky Finish: +32% grade gain, +22% grip, -18% strain rise & -4% drop risk.',
-    accentHex: '#78716c',
-    specimenColors: ['#947b6a', '#695244', '#382920'],
-    effects: {
-      pushSpeedMult: 0.98,
-      tensileStrengthMult: 1.22,
-      tensionRiseMult: 0.82,
-      cooldownMult: 1.12,
-      bonusWeightMult: 1.04,
-      girthScale: 1.02,
-      qualityGainMult: 1.32,
-      slapRiskMod: -4,
-      scoreMult: 1.08
-    }
-  },
-  {
-    id: 'squid_dog',
-    name: 'Midnight Squid-Ink Dog',
-    shortName: 'Squid-Ink Dog',
-    category: 'main',
-    visualDescription: 'Charcoal squid-ink frankfurter topped with tangy neon-lime relish.',
-    poopTraitLabel: 'Charcoal Violet · Relish Pop',
-    poopContribution: 'Forms a sleek charcoal-violet tube popping with neon relish confetti.',
-    specialTrait: 'Jetstream Express: +30% push rate & +20% score multiplier; -12% snap grip.',
-    accentHex: '#6d28d9',
-    specimenColors: ['#68528a', '#3e2d5c', '#1c122e'],
-    effects: {
-      pushSpeedMult: 1.3,
-      tensileStrengthMult: 0.88,
-      tensionRiseMult: 1.18,
-      bonusWeightMult: 0.95,
-      girthScale: 0.93,
-      qualityGainMult: 1.06,
+      bonusWeightMult: 1.52,
+      girthScale: 1.18,
       slapRiskMod: 6,
-      scoreMult: 1.2
+      slapBonusMult: 1.35,
+      scoreMult: 1.1
     }
   }
 ];
@@ -292,16 +234,16 @@ export const MEAL_DRINKS: MealComponent[] = [
     category: 'drink',
     visualDescription: 'Cold diner bottle fizzing with plum soda and citrus peel.',
     poopTraitLabel: 'Fizz Bubbles · Gas Thrust',
-    poopContribution: 'Sprinkles rising carbonation bubbles across the log sheen.',
-    specialTrait: 'Gaseous Relief: +35% Fart vent relief & +14% quality gain.',
+    poopContribution: 'Sprinkles rising carbonation bubbles across a glossy plum sheen.',
+    specialTrait: 'Gaseous Polish: +50% Fart relief, +24% cool vent & +22% grade gain.',
     accentHex: '#0284c7',
     specimenColors: ['#7c2d12', '#581c87', '#3b0764'],
     effects: {
-      pushSpeedMult: 1.04,
-      cooldownMult: 1.18,
-      fartVentMult: 1.35,
-      qualityGainMult: 1.14,
-      tensileStrengthMult: 0.96
+      pushSpeedMult: 1.06,
+      cooldownMult: 1.24,
+      fartVentMult: 1.5,
+      qualityGainMult: 1.22,
+      tensileStrengthMult: 0.98
     }
   },
   {
@@ -310,18 +252,18 @@ export const MEAL_DRINKS: MealComponent[] = [
     shortName: 'Espresso Shot',
     category: 'drink',
     visualDescription: 'Cracked porcelain cup of black roast topped with thick amber crema.',
-    poopTraitLabel: 'Crema Swirls · High Gloss',
-    poopContribution: 'Paints caramel crema marbling swirls and glossy lacquer shine.',
-    specialTrait: 'Hyper Venting: +55% cheek cooldown & +35% Fart relief, +6% strain rise.',
+    poopTraitLabel: 'Crema Swirls · Hyper Vent',
+    poopContribution: 'Paints caramel crema marbling swirls and glossy espresso lacquer.',
+    specialTrait: 'Hyper Venting: +65% cheek cooldown, +40% Fart relief & +18% speed; +10% strain.',
     accentHex: '#92400e',
     specimenColors: ['#78350f', '#451a03', '#1c1917'],
     effects: {
-      pushSpeedMult: 1.12,
-      tensionRiseMult: 1.06,
-      cooldownMult: 1.55,
-      fartVentMult: 1.35,
-      qualityGainMult: 1.06,
-      scoreMult: 1.04
+      pushSpeedMult: 1.18,
+      tensionRiseMult: 1.1,
+      cooldownMult: 1.65,
+      fartVentMult: 1.4,
+      qualityGainMult: 1.08,
+      scoreMult: 1.08
     }
   },
   {
@@ -330,57 +272,18 @@ export const MEAL_DRINKS: MealComponent[] = [
     shortName: 'Fire Tonic',
     category: 'drink',
     visualDescription: 'Glass bottle of crimson pepper-lime tonic with suspended chili seeds.',
-    poopTraitLabel: 'Heat Wisps · Spice Glow',
-    poopContribution: 'Adds a crimson glow and rising spicy steam wisps under strain.',
-    specialTrait: 'Spice Surge: +12% speed, +15% slap reward & +8% score; +6% slap risk.',
+    poopTraitLabel: 'Heat Wisps · Spice Surge',
+    poopContribution: 'Adds a crimson sheen and rising spicy steam wisps under strain.',
+    specialTrait: 'Spice Jackpot: +18% push rate, +25% slap payout & +14% score; +8% drop risk.',
     accentHex: '#ef4444',
     specimenColors: ['#ef4444', '#b91c1c', '#7f1d1d'],
     effects: {
-      pushSpeedMult: 1.12,
-      tensileStrengthMult: 0.95,
-      tensionRiseMult: 1.1,
-      slapRiskMod: 6,
-      slapBonusMult: 1.15,
-      scoreMult: 1.08
-    }
-  },
-  {
-    id: 'chia_shake',
-    name: 'Green Chia Fiber Tonic',
-    shortName: 'Chia Tonic',
-    category: 'drink',
-    visualDescription: 'Mason jar of cold herbal greens thick with hydrated chia seeds.',
-    poopTraitLabel: 'Herbal Sheen · Chia Specks',
-    poopContribution: 'Coats the log with an herbal sheen and dark/white chia specks.',
-    specialTrait: 'Elastic Seal: +14% snap grip, -12% tension rise & -5% slap drop risk.',
-    accentHex: '#65a30d',
-    specimenColors: ['#84cc16', '#4d7c0f', '#365314'],
-    effects: {
-      tensileStrengthMult: 1.14,
-      tensionRiseMult: 0.88,
-      cooldownMult: 1.15,
-      girthScale: 1.05,
-      slapRiskMod: -5,
-      qualityGainMult: 1.1
-    }
-  },
-  {
-    id: 'cheddar_malt',
-    name: 'Heavy Cream Malt Shake',
-    shortName: 'Cream Malt',
-    category: 'drink',
-    visualDescription: 'Tall steel-rimmed malt cup overflowing with thick toasted custard.',
-    poopTraitLabel: 'Velour Bands · Heavy Slump',
-    poopContribution: 'Ribbons creamy golden-tan bands across a thicker, heavier log.',
-    specialTrait: 'Cream Density: +20% gram mass, +8% girth & +18% slap jackpot; -6% speed.',
-    accentHex: '#f59e0b',
-    specimenColors: ['#fde047', '#d97706', '#92400e'],
-    effects: {
-      pushSpeedMult: 0.94,
-      bonusWeightMult: 1.2,
-      girthScale: 1.08,
-      slapBonusMult: 1.18,
-      scoreMult: 1.05
+      pushSpeedMult: 1.18,
+      tensileStrengthMult: 0.94,
+      tensionRiseMult: 1.14,
+      slapRiskMod: 8,
+      slapBonusMult: 1.25,
+      scoreMult: 1.14
     }
   },
   {
@@ -389,56 +292,19 @@ export const MEAL_DRINKS: MealComponent[] = [
     shortName: 'Blue Slushie',
     category: 'drink',
     visualDescription: 'Frosted convenience dome cup overflowing with icy blue raspberry slush.',
-    poopTraitLabel: 'Icy Cyan Glaze · Chill Sheen',
+    poopTraitLabel: 'Icy Cyan Glaze · Cryo Lock',
     poopContribution: 'Wraps the log in cool sky-cyan glaze streaks and crisp frost glints.',
-    specialTrait: 'Cryo Vent: +45% cheek cooldown, -16% strain rise & -4% drop risk.',
+    specialTrait: 'Cryo Lock: -22% strain rise, +50% cooldown, +18% snap grip & -8% drop risk.',
     accentHex: '#0284c7',
     specimenColors: ['#38bdf8', '#0284c7', '#0c4a6e'],
     effects: {
-      pushSpeedMult: 1.08,
-      tensionRiseMult: 0.84,
-      cooldownMult: 1.45,
-      fartVentMult: 1.18,
-      slapRiskMod: -4,
-      qualityGainMult: 1.08
-    }
-  },
-  {
-    id: 'boba_milk_tea',
-    name: 'Salted Caramel Milk Tea',
-    shortName: 'Caramel Boba',
-    category: 'drink',
-    visualDescription: 'Plastic shaker cup packed with glossy brown-sugar tapioca pearls and milk foam.',
-    poopTraitLabel: 'Boba Pearls · Caramel Gloss',
-    poopContribution: 'Dotted with shiny dark boba pearls inside a buttery caramel syrup coat.',
-    specialTrait: 'Chewy Binder: +18% snap grip, +16% mass, +12% slap bonus & +6% girth.',
-    accentHex: '#b45309',
-    specimenColors: ['#eab308', '#b45309', '#5c2d0c'],
-    effects: {
+      pushSpeedMult: 1.04,
+      tensionRiseMult: 0.78,
       tensileStrengthMult: 1.18,
-      bonusWeightMult: 1.16,
-      girthScale: 1.06,
-      slapBonusMult: 1.12,
-      qualityGainMult: 1.1
-    }
-  },
-  {
-    id: 'garlic_ramen',
-    name: 'Double Garlic Ramen Broth',
-    shortName: 'Garlic Broth',
-    category: 'drink',
-    visualDescription: 'Steaming paper cup of rich golden garlic-pork broth with green scallions.',
-    poopTraitLabel: 'Golden Oil Slick · Plumes',
-    poopContribution: 'Adds glistening golden broth droplets, green onion flecks, and heavy steam.',
-    specialTrait: 'Broth Surge: +22% push rate, +45% fart relief & +10% score; +7% slap risk.',
-    accentHex: '#ca8a04',
-    specimenColors: ['#fde047', '#ca8a04', '#713f12'],
-    effects: {
-      pushSpeedMult: 1.22,
-      cooldownMult: 1.12,
-      fartVentMult: 1.45,
-      slapRiskMod: 7,
-      scoreMult: 1.1
+      cooldownMult: 1.5,
+      fartVentMult: 1.2,
+      slapRiskMod: -8,
+      qualityGainMult: 1.12
     }
   }
 ];
@@ -452,14 +318,14 @@ export const MEAL_SIDES: MealComponent[] = [
     visualDescription: 'Street-cart paper cup heaped with glazed yellow sweet corn kernels.',
     poopTraitLabel: 'Whole Corn Kernels',
     poopContribution: 'Studs bright golden corn kernels visibly down the entire log.',
-    specialTrait: 'Clean Bite: +12% quality gain & -4% slap drop risk.',
+    specialTrait: 'Precision Polish: +22% grade gain, +8% snap grip & -8% drop risk.',
     accentHex: '#eab308',
     specimenColors: ['#facc15', '#eab308', '#a16207'],
     effects: {
-      tensileStrengthMult: 1.06,
-      qualityGainMult: 1.12,
-      bonusWeightMult: 1.04,
-      slapRiskMod: -4
+      tensileStrengthMult: 1.08,
+      qualityGainMult: 1.22,
+      bonusWeightMult: 1.06,
+      slapRiskMod: -8
     }
   },
   {
@@ -470,14 +336,14 @@ export const MEAL_SIDES: MealComponent[] = [
     visualDescription: 'Wax paper boat of fried red chili skins and toasted pepper seeds.',
     poopTraitLabel: 'Red Chili Skins',
     poopContribution: 'Embeds unmistakable crimson curled chili skins & pepper seeds.',
-    specialTrait: 'Daredevil Flakes: +20% slap jackpot & +8% score at +8% slap drop risk.',
+    specialTrait: 'Daredevil Flakes: +14% push rate, +28% slap payout & +12% score; +10% drop risk.',
     accentHex: '#dc2626',
     specimenColors: ['#ef4444', '#dc2626', '#7f1d1d'],
     effects: {
-      pushSpeedMult: 1.06,
-      slapRiskMod: 8,
-      slapBonusMult: 1.2,
-      scoreMult: 1.08
+      pushSpeedMult: 1.14,
+      slapRiskMod: 10,
+      slapBonusMult: 1.28,
+      scoreMult: 1.12
     }
   },
   {
@@ -488,14 +354,14 @@ export const MEAL_SIDES: MealComponent[] = [
     visualDescription: 'Paper tray of creamy elbow macaroni topped with crushed crackers.',
     poopTraitLabel: 'Curved Elbow Macaroni',
     poopContribution: 'Packs curved yellow elbow macaroni loops protruding along the surface.',
-    specialTrait: 'Chunky Bulk: +15% gram weight & +15% slap payout; -4% speed.',
+    specialTrait: 'Chunky Bulk: +28% gram weight, +12% girth & +22% slap payout; -8% speed.',
     accentHex: '#d97706',
     specimenColors: ['#fef08a', '#f59e0b', '#a16207'],
     effects: {
-      pushSpeedMult: 0.96,
-      bonusWeightMult: 1.15,
-      girthScale: 1.05,
-      slapBonusMult: 1.15
+      pushSpeedMult: 0.92,
+      bonusWeightMult: 1.28,
+      girthScale: 1.12,
+      slapBonusMult: 1.22
     }
   },
   {
@@ -506,85 +372,14 @@ export const MEAL_SIDES: MealComponent[] = [
     visualDescription: 'Bakery parchment twist of crunchy toasted wheat, oats, and flax.',
     poopTraitLabel: 'Wheat Strands & Flax',
     poopContribution: 'Laces golden straw-wheat strands, oat flakes & dark seeds inside.',
-    specialTrait: 'Reinforced Binder: +14% tensile grip, -8% tension rise & -6% slap risk.',
+    specialTrait: 'Reinforced Binder: +26% snap grip, -16% strain rise, +18% cool vent & -10% drop risk.',
     accentHex: '#84cc16',
     specimenColors: ['#fde68a', '#84cc16', '#4d7c0f'],
     effects: {
-      tensileStrengthMult: 1.14,
-      tensionRiseMult: 0.92,
-      cooldownMult: 1.1,
-      slapRiskMod: -6
-    }
-  },
-  {
-    id: 'crumble_tots',
-    name: 'Bacon & Jalapeno Tots',
-    shortName: 'Bacon Tots',
-    category: 'side',
-    visualDescription: 'Crispy fried potato tots dusted with smoky dark bacon bits.',
-    poopTraitLabel: 'Fried Tots & Bacon Bits',
-    poopContribution: 'Loads golden fried tot cubes and smoky dark crumble chunks.',
-    specialTrait: 'Jackpot Crunch: +24% smack jackpot, +10% mass & +6% score; +4% slap risk.',
-    accentHex: '#b91c1c',
-    specimenColors: ['#fbbf24', '#991b1b', '#451a03'],
-    effects: {
-      bonusWeightMult: 1.1,
-      slapRiskMod: 4,
-      slapBonusMult: 1.24,
-      scoreMult: 1.06
-    }
-  },
-  {
-    id: 'popcorn_bucket',
-    name: 'Loaded Popcorn Bucket',
-    shortName: 'Popcorn Bucket',
-    category: 'side',
-    visualDescription: 'Striped arcade bucket overflowing with salted buttered movie popcorn.',
-    poopTraitLabel: 'Golden Butter Hulls',
-    poopContribution: 'Embeds puffy pale-gold corn hulls and flaky butter flecks across every curve.',
-    specialTrait: 'Airy Loft: +16% grade gain, +18% fart relief & +5% girth.',
-    accentHex: '#eab308',
-    specimenColors: ['#fef9c3', '#facc15', '#a16207'],
-    effects: {
-      qualityGainMult: 1.16,
-      fartVentMult: 1.18,
-      girthScale: 1.05,
-      scoreMult: 1.04
-    }
-  },
-  {
-    id: 'sesame_fries',
-    name: 'Sesame Scallion Fries',
-    shortName: 'Sesame Fries',
-    category: 'side',
-    visualDescription: 'Crisp shoestring potato fries tossed with toasted sesame seeds and chives.',
-    poopTraitLabel: 'Shoestring Strips & Sesame',
-    poopContribution: 'Laces crispy golden potato slivers and speckled black/white sesame seeds.',
-    specialTrait: 'Crisp Tempo: +14% push speed, +8% tensile grip & +5% score.',
-    accentHex: '#d97706',
-    specimenColors: ['#fde047', '#d97706', '#78350f'],
-    effects: {
-      pushSpeedMult: 1.14,
-      tensileStrengthMult: 1.08,
-      scoreMult: 1.05
-    }
-  },
-  {
-    id: 'pickle_rings',
-    name: 'Dill Pickle & Onion Rings',
-    shortName: 'Pickle Rings',
-    category: 'side',
-    visualDescription: 'Crunchy beer-battered onion hoops stacked alongside tangy sliced dill pickles.',
-    poopTraitLabel: 'Pickle Coins & Onion Hoops',
-    poopContribution: 'Packs tangy neon-green pickle discs and crunchy golden onion hoops.',
-    specialTrait: 'Heavy Crunch: +10% girth, +10% mass & +16% slap payout; +4% drop risk.',
-    accentHex: '#65a30d',
-    specimenColors: ['#a3e635', '#65a30d', '#365314'],
-    effects: {
-      girthScale: 1.1,
-      bonusWeightMult: 1.1,
-      slapBonusMult: 1.16,
-      slapRiskMod: 4
+      tensileStrengthMult: 1.26,
+      tensionRiseMult: 0.84,
+      cooldownMult: 1.18,
+      slapRiskMod: -10
     }
   }
 ];
@@ -600,21 +395,46 @@ export function migrateLegacyDietToMeal(legacyDietId?: string): MealSelection {
     case 'ghost_pepper':
       return { mainId: 'ghost_burrito', drinkId: 'chili_cooler', sideId: 'chili_crisps' };
     case 'mega_fiber':
-      return { mainId: 'rye_braid', drinkId: 'chia_shake', sideId: 'oat_seeds' };
+      return { mainId: 'rye_braid', drinkId: 'blue_slushie', sideId: 'oat_seeds' };
     case 'triple_espresso':
-      return { mainId: 'espresso_bun', drinkId: 'triple_espresso', sideId: 'crumble_tots' };
+      return { mainId: 'ghost_burrito', drinkId: 'triple_espresso', sideId: 'chili_crisps' };
     case 'cheesy_curry':
-      return { mainId: 'chili_mac', drinkId: 'cheddar_malt', sideId: 'mac_cup' };
+      return { mainId: 'chili_mac', drinkId: 'prune_fizz', sideId: 'mac_cup' };
     case 'balanced':
     default:
       return { ...DEFAULT_MEAL_SELECTION };
   }
 }
 
+const LEGACY_MAIN_ALIAS: Record<string, string> = {
+  espresso_bun: 'ghost_burrito',
+  double_burger: 'chili_mac',
+  truffle_melt: 'oat_brioche',
+  squid_dog: 'ghost_burrito'
+};
+
+const LEGACY_DRINK_ALIAS: Record<string, string> = {
+  chia_shake: 'blue_slushie',
+  cheddar_malt: 'prune_fizz',
+  boba_milk_tea: 'prune_fizz',
+  garlic_ramen: 'triple_espresso'
+};
+
+const LEGACY_SIDE_ALIAS: Record<string, string> = {
+  crumble_tots: 'chili_crisps',
+  popcorn_bucket: 'corn_cup',
+  sesame_fries: 'chili_crisps',
+  pickle_rings: 'mac_cup'
+};
+
 export function normalizeMealSelection(raw?: Partial<MealSelection> | null): MealSelection {
-  const validMain = MEAL_MAINS.some((m) => m.id === raw?.mainId) ? raw!.mainId! : DEFAULT_MEAL_SELECTION.mainId;
-  const validDrink = MEAL_DRINKS.some((d) => d.id === raw?.drinkId) ? raw!.drinkId! : DEFAULT_MEAL_SELECTION.drinkId;
-  const validSide = MEAL_SIDES.some((s) => s.id === raw?.sideId) ? raw!.sideId! : DEFAULT_MEAL_SELECTION.sideId;
+  const mappedMain = raw?.mainId ? LEGACY_MAIN_ALIAS[raw.mainId] || raw.mainId : undefined;
+  const mappedDrink = raw?.drinkId ? LEGACY_DRINK_ALIAS[raw.drinkId] || raw.drinkId : undefined;
+  const mappedSide = raw?.sideId ? LEGACY_SIDE_ALIAS[raw.sideId] || raw.sideId : undefined;
+
+  const validMain = MEAL_MAINS.some((m) => m.id === mappedMain) ? mappedMain! : DEFAULT_MEAL_SELECTION.mainId;
+  const validDrink = MEAL_DRINKS.some((d) => d.id === mappedDrink) ? mappedDrink! : DEFAULT_MEAL_SELECTION.drinkId;
+  const validSide = MEAL_SIDES.some((s) => s.id === mappedSide) ? mappedSide! : DEFAULT_MEAL_SELECTION.sideId;
   return { mainId: validMain, drinkId: validDrink, sideId: validSide };
 }
 
@@ -656,29 +476,23 @@ function getBuildArchetype(main: MealComponent, drink: MealComponent, side: Meal
   const cool = (main.effects.cooldownMult ?? 1) * (drink.effects.cooldownMult ?? 1) * (side.effects.cooldownMult ?? 1);
   const qual = (main.effects.qualityGainMult ?? 1) * (drink.effects.qualityGainMult ?? 1) * (side.effects.qualityGainMult ?? 1);
 
-  if (main.id === 'squid_dog' && speed >= 1.4) {
-    return { archetype: 'MIDNIGHT JETSTREAM', bestFor: 'Supersonic Points & Speedrun' };
-  }
-  if (main.id === 'truffle_melt' && qual >= 1.35) {
-    return { archetype: 'VELVET GRAND CRU', bestFor: 'Top 10% Golden Quality Runs' };
-  }
-  if (speed >= 1.35) {
+  if (speed >= 1.45) {
     return { archetype: 'SCORCHED EXPRESS', bestFor: 'High-Risk Speedrun & Points' };
   }
-  if (grip >= 1.4) {
+  if (grip >= 1.55) {
     return { archetype: 'IRON BRAID BUILD', bestFor: 'Deep Tournament Length' };
   }
-  if (mass >= 1.45) {
+  if (mass >= 1.55) {
     return { archetype: 'HEAVYWEIGHT COMBO', bestFor: 'Mass & Slap Jackpots' };
   }
-  if (cool >= 1.5) {
+  if (cool >= 1.65) {
     return { archetype: 'CRYO ROAST RHYTHM', bestFor: 'Burst Pumping & Venting' };
   }
-  if (slap >= 1.32) {
+  if (slap >= 1.38) {
     return { archetype: 'DAREDEVIL TRAY', bestFor: 'Bum Smack Gambles' };
   }
-  if (qual >= 1.32) {
-    return { archetype: 'SURGICAL SNIPER', bestFor: 'Precision Target Hits' };
+  if (qual >= 1.42) {
+    return { archetype: 'SURGICAL SNIPER', bestFor: 'Top 10% Gold & Precision' };
   }
   return { archetype: 'HOUSE COUNTER COMBO', bestFor: 'Balanced All-Rounder' };
 }
@@ -786,9 +600,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'perfectionist',
     styleTag: 'Beefy Anchor Log',
-    mealSelection: { mainId: 'double_burger', drinkId: 'cheddar_malt', sideId: 'pickle_rings' },
+    mealSelection: { mainId: 'chili_mac', drinkId: 'prune_fizz', sideId: 'mac_cup' },
     poopBuildName: 'Beefy Anchor Log',
-    poopTraitBrief: 'Caramel cheddar bands & crispy pickle coins. Thick girth and heavy steady pace.',
+    poopTraitBrief: 'Molten ochre anchor & elbow macaroni loops. Thick girth and heavy steady pace.',
     targetLength: 27,
     pushSpeed: 2.65,
     tensileLimit: 37,
@@ -828,9 +642,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'steady',
     styleTag: 'Four-Cheese Mortar',
-    mealSelection: { mainId: 'chili_mac', drinkId: 'garlic_ramen', sideId: 'mac_cup' },
+    mealSelection: { mainId: 'chili_mac', drinkId: 'triple_espresso', sideId: 'mac_cup' },
     poopBuildName: 'Four-Cheese Mortar',
-    poopTraitBrief: 'Molten ochre log packed with curved elbow macaroni & rich broth weight.',
+    poopTraitBrief: 'Molten ochre log packed with curved elbow macaroni & crema swirls.',
     targetLength: 32,
     pushSpeed: 2.55,
     tensileLimit: 45,
@@ -849,9 +663,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'reckless',
     styleTag: 'Neon Voltage Tube',
-    mealSelection: { mainId: 'squid_dog', drinkId: 'blue_slushie', sideId: 'sesame_fries' },
+    mealSelection: { mainId: 'ghost_burrito', drinkId: 'blue_slushie', sideId: 'chili_crisps' },
     poopBuildName: 'Neon Voltage Tube',
-    poopTraitBrief: 'Charcoal-violet tube with icy cyan glaze & sesame fry flecks. Blistering speed!',
+    poopTraitBrief: 'Blistering crimson bolt cooled with icy cyan slushie glaze. Blistering speed!',
     targetLength: 35,
     pushSpeed: 3.8,
     tensileLimit: 40,
@@ -891,9 +705,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'perfectionist',
     styleTag: 'Caramel Boba Velvet',
-    mealSelection: { mainId: 'oat_brioche', drinkId: 'boba_milk_tea', sideId: 'popcorn_bucket' },
+    mealSelection: { mainId: 'oat_brioche', drinkId: 'prune_fizz', sideId: 'corn_cup' },
     poopBuildName: 'Caramel Boba Velvet',
-    poopTraitBrief: 'Mahogany glaze studded with dark tapioca pearls & butter popcorn hulls. Ultra-smooth.',
+    poopTraitBrief: 'Warm mahogany glaze studded with golden sweet corn jewels. Ultra-smooth.',
     targetLength: 37,
     pushSpeed: 2.9,
     tensileLimit: 48,
@@ -902,7 +716,7 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     tension: 0,
     status: 'ready',
     score: 0,
-    dialogue: "Glossy brown-sugar boba bind! Zero cracks from rim to water!"
+    dialogue: "Glossy honey oat bind! Zero cracks from rim to water!"
   },
   fiber_fiona: {
     id: 'fiber_fiona',
@@ -912,9 +726,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'steady',
     styleTag: 'Chia Fiber Anaconda',
-    mealSelection: { mainId: 'rye_braid', drinkId: 'chia_shake', sideId: 'corn_cup' },
+    mealSelection: { mainId: 'rye_braid', drinkId: 'blue_slushie', sideId: 'corn_cup' },
     poopBuildName: 'Chia Fiber Anaconda',
-    poopTraitBrief: 'Herbal-sheen coil laced with hydrated chia seeds & golden corn kernels. Marathon length.',
+    poopTraitBrief: 'Cryo-cooled braided fiber coil laced with golden corn kernels. Marathon length.',
     targetLength: 40,
     pushSpeed: 2.65,
     tensileLimit: 52,
@@ -923,7 +737,7 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     tension: 0,
     status: 'ready',
     score: 0,
-    dialogue: "Hydrated chia elasticity! Watch a continuous 40-centimeter masterwork!"
+    dialogue: "Cryo fiber elasticity! Watch a continuous 40-centimeter masterwork!"
   },
   roast_milo: {
     id: 'roast_milo',
@@ -933,9 +747,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'reckless',
     styleTag: 'Obsidian Crema Spike',
-    mealSelection: { mainId: 'espresso_bun', drinkId: 'triple_espresso', sideId: 'sesame_fries' },
+    mealSelection: { mainId: 'oat_brioche', drinkId: 'triple_espresso', sideId: 'oat_seeds' },
     poopBuildName: 'Obsidian Crema Spike',
-    poopTraitBrief: 'Pitch-black roast log streaked with amber crema & sesame crunch. Rapid cooldown surges.',
+    poopTraitBrief: 'High-gloss crema roast log laced with oat & flax binders. Rapid cooldown surges.',
     targetLength: 38,
     pushSpeed: 3.55,
     tensileLimit: 46,
@@ -944,7 +758,7 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     tension: 0,
     status: 'ready',
     score: 0,
-    dialogue: "Triple roast espresso + brisket bark—my cooldown vents faster than yours!"
+    dialogue: "Triple roast espresso + oat binders—my cooldown vents faster than yours!"
   },
   chili_diablo: {
     id: 'chili_diablo',
@@ -954,9 +768,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'greedy',
     styleTag: 'Reaper Lava Lance',
-    mealSelection: { mainId: 'ghost_burrito', drinkId: 'garlic_ramen', sideId: 'crumble_tots' },
+    mealSelection: { mainId: 'ghost_burrito', drinkId: 'chili_cooler', sideId: 'chili_crisps' },
     poopBuildName: 'Reaper Lava Lance',
-    poopTraitBrief: 'Blistering crimson spear loaded with bacon tots & steaming garlic oil slicks.',
+    poopTraitBrief: 'Blistering crimson spear loaded with red chili skins & steaming spice glow.',
     targetLength: 39,
     pushSpeed: 3.95,
     tensileLimit: 46,
@@ -965,7 +779,7 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     tension: 0,
     status: 'ready',
     score: 0,
-    dialogue: "Carolina Reaper + bacon tots! Blink and my lava lance claims the bowl!"
+    dialogue: "Carolina Reaper + blistered chili crisps! Blink and my lava lance claims the bowl!"
   },
   sir_flushelot: {
     id: 'sir_flushelot',
@@ -975,9 +789,9 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     stallNumber: 2,
     personality: 'perfectionist',
     styleTag: '24K Sovereign Grand Cru',
-    mealSelection: { mainId: 'truffle_melt', drinkId: 'boba_milk_tea', sideId: 'corn_cup' },
+    mealSelection: { mainId: 'rye_braid', drinkId: 'triple_espresso', sideId: 'corn_cup' },
     poopBuildName: '24K Sovereign Grand Cru',
-    poopTraitBrief: 'Velvet truffle umber marbled with boba gloss & golden corn jewels. Peak poise and stamina.',
+    poopTraitBrief: 'Sovereign braided fiber coil glazed in espresso crema & golden corn jewels.',
     targetLength: 44,
     pushSpeed: 3.15,
     tensileLimit: 55,
@@ -986,7 +800,7 @@ export const ALL_COMPETITORS: Record<string, Competitor> = {
     tension: 0,
     status: 'ready',
     score: 0,
-    dialogue: "Truffle Grand Cru perfection! Step up to the Crown Atrium and prove your caliber!"
+    dialogue: "Grand Cru perfection! Step up to the Crown Atrium and prove your caliber!"
   }
 };
 

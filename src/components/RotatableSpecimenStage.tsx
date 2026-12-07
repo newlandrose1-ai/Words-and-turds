@@ -29,7 +29,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Corn',
     mealItemId: 'corn_cup',
     dishTitle: 'Buttered Sweet Corn Cup',
-    statSummary: '+6% Grip · +12% Grade · -4% Risk',
+    statSummary: '+22% Grade · +8% Grip · -8% Risk',
     accentDot: '#facc15'
   },
   chili: {
@@ -37,7 +37,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Chili',
     mealItemId: 'chili_crisps',
     dishTitle: 'Blistered Chili Crisps',
-    statSummary: '+6% Rate · +20% Slap · +8% Score',
+    statSummary: '+14% Rate · +28% Slap · +12% Score',
     accentDot: '#dc2626'
   },
   mac: {
@@ -45,7 +45,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Macaroni',
     mealItemId: 'mac_cup',
     dishTitle: 'Elbow Mac & Crunch Cup',
-    statSummary: '+15% Mass · +15% Slap · +5% Girth',
+    statSummary: '+28% Mass · +22% Slap · +12% Girth',
     accentDot: '#fbbf24'
   },
   oat: {
@@ -53,7 +53,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Oats & Flax',
     mealItemId: 'oat_seeds',
     dishTitle: 'Toasted Oat & Flax Cluster',
-    statSummary: '+14% Grip · -8% Strain · -6% Risk',
+    statSummary: '+26% Grip · -16% Strain · -10% Risk',
     accentDot: '#a3e635'
   },
   flax: {
@@ -61,7 +61,7 @@ const CALLOUT_BY_KIND: Record<InspectIngredientKind, IngredientCalloutMeta> = {
     chipLabel: 'Oats & Flax',
     mealItemId: 'oat_seeds',
     dishTitle: 'Toasted Oat & Flax Cluster',
-    statSummary: '+14% Grip · -8% Strain · -6% Risk',
+    statSummary: '+26% Grip · -16% Strain · -10% Risk',
     accentDot: '#44403c'
   },
   tots: {

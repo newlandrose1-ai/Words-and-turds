@@ -562,124 +562,6 @@ export const AchievementIcon: React.FC<{ id: string; className?: string }> = ({
   );
 };
 
-const MiniAvatarBum: React.FC<{
-  skinId: PlayerSkinId;
-  isPushing?: boolean;
-  isFarting?: boolean;
-}> = ({ skinId, isPushing = false, isFarting = false }) => {
-  const isBrown = skinId === 'bubba_joe';
-  const baseFill = isBrown
-    ? isPushing
-      ? '#b35c47'
-      : '#9a5f3d'
-    : skinId === 'ol_nancy'
-    ? isPushing
-      ? '#f7bfa8'
-      : '#f5d5c0'
-    : isPushing
-    ? '#fcb89b'
-    : '#fed7aa';
-  const stroke = isBrown ? '#2e1508' : isPushing ? '#be123c' : '#9a3412';
-  const bumAnimClass = isFarting
-    ? 'avatar-bum-group avatar-bum-fart'
-    : isPushing
-    ? 'avatar-bum-group avatar-bum-push'
-    : 'avatar-bum-group';
-
-  return (
-    <g className={bumAnimClass}>
-      {isFarting && (
-        <g className="avatar-bum-puff">
-          <circle cx="15" cy="31.8" r="2.2" fill="#84cc16" fillOpacity="0.65" />
-          <circle cx="21" cy="31.8" r="2.2" fill="#84cc16" fillOpacity="0.65" />
-          <circle cx="18" cy="32.4" r="2.6" fill="#a3e635" fillOpacity="0.75" />
-        </g>
-      )}
-
-      {skinId === 'tina_mae' ? (
-        <>
-          <path
-            d="M18 24.4c-3.8-1.8-9.2-.3-9.2 3.8 0 3 2.8 4.6 6 4.2 1.6-.2 2.7-.8 3.2-1.7.5.9 1.6 1.5 3.2 1.7 3.2.4 6-1.2 6-4.2 0-4.1-5.4-5.6-9.2-3.8z"
-            fill={baseFill}
-            stroke={stroke}
-            strokeWidth="1.25"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M11 29.8c1.5 1 3.6 1 5 .2M20 30c1.4.8 3.5.8 5-.2"
-            stroke={stroke}
-            strokeWidth="0.9"
-            strokeLinecap="round"
-          />
-        </>
-      ) : (
-        <path
-          d="M18 24.6c-3.2-1.6-7.6-.1-7.6 3.5 0 2.7 2.2 4.1 4.9 3.7 1.3-.2 2.2-.8 2.7-1.6.5.8 1.4 1.4 2.7 1.6 2.7.4 4.9-1 4.9-3.7 0-3.6-4.4-5.1-7.6-3.5z"
-          fill={baseFill}
-          stroke={stroke}
-          strokeWidth="1.25"
-          strokeLinejoin="round"
-        />
-      )}
-
-      <path d="M18 24.4v5.6" stroke={stroke} strokeWidth="1.05" strokeLinecap="round" />
-
-      {skinId === 'big_pete' && (
-        <g stroke="#3f2110" strokeWidth="0.85" strokeLinecap="round">
-          <path d="M12.5 26.8c.5-.8 1.1-.8 1.4 0M13.5 29c.5-.8 1.1-.8 1.4 0" />
-          <path d="M22.1 26.8c.5-.8 1.1-.8 1.4 0M21.1 29c.5-.8 1.1-.8 1.4 0" />
-        </g>
-      )}
-
-      {(skinId === 'ol_nancy' || skinId === 'bubba_joe') && (
-        <g stroke={isBrown ? '#2e1508' : '#b45309'} strokeWidth="0.8" strokeLinecap="round" opacity="0.75">
-          <path d="M12 28.8c1.2.8 2.8.8 4 .2M20 29c1.2.6 2.8.6 4-.2" />
-        </g>
-      )}
-
-      {skinId === 'pride_percy' && (
-        <g>
-          {/* Cheek-wrapping rainbow briefs covering upper/mid cheeks */}
-          <path
-            d="M11 24.4Q18 25.4 25 24.4L25.6 28.4Q22 28 18 29.6Q14 28 10.4 28.4Z"
-            fill="#f87171"
-            stroke="#3b231d"
-            strokeWidth="0.7"
-          />
-          <path d="M10.7 25.8Q18 26.8 25.3 25.8" stroke="#facc15" strokeWidth="1.2" />
-          <path d="M10.6 27.1Q18 28.1 25.4 27.1" stroke="#4ade80" strokeWidth="1.15" />
-          <path d="M11 28.2Q14.5 28 18 29.3Q21.5 28 25 28.2" stroke="#60a5fa" strokeWidth="1.15" />
-          <path d="M11 24.4Q18 25.4 25 24.4" stroke="#2b211c" strokeWidth="1.1" strokeLinecap="round" />
-          {/* Clear dangling condom on right hip */}
-          <g transform="translate(25.2, 25.2) rotate(-8)">
-            <ellipse cx="0" cy="0.3" rx="1.6" ry="0.75" fill="#fef3c7" stroke="#452923" strokeWidth="0.6" />
-            <path
-              d="M-1.1 0.8C-1.3 3.2-1 5.6-.7 7.1C-.4 8.2.4 8.2.7 7.1C1 5.6 1.3 3.2 1.1 0.8Z"
-              fill="#fffaf0"
-              fillOpacity="0.92"
-              stroke="#452923"
-              strokeWidth="0.65"
-            />
-            <circle cx="0" cy="7.7" r="0.6" fill="#fffdf5" stroke="#452923" strokeWidth="0.5" />
-          </g>
-        </g>
-      )}
-
-      {skinId === 'norman_nomad' && (
-        <g>
-          {/* Dried shit stain smear + flecks on cheeks */}
-          <path d="M19 28.4c1.3-.9 3.4-.5 3.9.9.4 1.1-.8 2.1-2.2 1.8-1-.2-1.8-1.4-1.7-2.7z" fill="#6b3e1e" opacity="0.82" />
-          <path d="M14.2 29.4c1 .1 1.8.8 1.5 1.6-.3.6-1.5.5-2-.2-.3-.5 0-1.3.5-1.4z" fill="#6b3e1e" opacity="0.7" />
-          {/* Raised warts */}
-          <circle cx="12.6" cy="27" r="1.05" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.65" />
-          <circle cx="23.4" cy="26.8" r="1" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.65" />
-          <circle cx="14.2" cy="25.6" r="0.75" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.55" />
-        </g>
-      )}
-    </g>
-  );
-};
-
 export const PlayerSkinAvatar: React.FC<{
   skinId: PlayerSkinId;
   className?: string;
@@ -695,22 +577,17 @@ export const PlayerSkinAvatar: React.FC<{
         <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
           <rect x="2" y="2" width="32" height="32" rx="9" fill="#cdc1db" stroke={activeStroke} strokeWidth="2" />
           <g className={headAnimClass}>
-            {/* Silver bun */}
-            <circle cx="18" cy="6.5" r="3.8" fill="#e7e5e4" stroke="#2b211c" strokeWidth="1.5" />
-            <circle cx="18" cy="15.5" r="7.4" fill="#f5d5c0" stroke="#2b211c" strokeWidth="1.7" />
-            {/* Silver curls */}
-            <path d="M10.6 13c0-3.8 3.4-6 7.4-6s7.4 2.2 7.4 6" fill="#f5f5f4" stroke="#2b211c" strokeWidth="1.5" />
-            {/* Glasses */}
-            <circle cx="14.9" cy="15.5" r="2.4" fill="#fffbeb" fillOpacity="0.55" stroke="#78350f" strokeWidth="1.2" />
-            <circle cx="21.1" cy="15.5" r="2.4" fill="#fffbeb" fillOpacity="0.55" stroke="#78350f" strokeWidth="1.2" />
-            <path d="M17.3 15.5h1.4" stroke="#78350f" strokeWidth="1.2" />
-            <circle cx="14.9" cy="15.5" r="0.8" fill="#2b211c" />
-            <circle cx="21.1" cy="15.5" r="0.8" fill="#2b211c" />
-            {/* Smile & cheek wrinkles */}
-            <path d="M12.3 18.6c.7.4 1.3.4 1.7 0M22 18.6c.4.4 1 .4 1.7 0" stroke="#b45309" strokeWidth="0.9" strokeLinecap="round" />
-            <path d="M15.8 20c1.3.7 3.1.7 4.4 0" stroke="#2b211c" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#b8a8cf" stroke="#2b211c" strokeWidth="1.5" />
+            <circle cx="18" cy="8" r="4.2" fill="#e7e5e4" stroke="#2b211c" strokeWidth="1.5" />
+            <circle cx="18" cy="18.5" r="8.2" fill="#f5d5c0" stroke="#2b211c" strokeWidth="1.7" />
+            <path d="M9.8 15.8c0-4.2 3.7-6.6 8.2-6.6s8.2 2.4 8.2 6.6" fill="#f5f5f4" stroke="#2b211c" strokeWidth="1.5" />
+            <circle cx="14.6" cy="18.5" r="2.6" fill="#fffbeb" fillOpacity="0.55" stroke="#78350f" strokeWidth="1.2" />
+            <circle cx="21.4" cy="18.5" r="2.6" fill="#fffbeb" fillOpacity="0.55" stroke="#78350f" strokeWidth="1.2" />
+            <path d="M17.2 18.5h1.6" stroke="#78350f" strokeWidth="1.2" />
+            <circle cx="14.6" cy="18.5" r="0.9" fill="#2b211c" />
+            <circle cx="21.4" cy="18.5" r="0.9" fill="#2b211c" />
+            <path d="M15.6 23.2c1.4.8 3.4.8 4.8 0" stroke="#2b211c" strokeWidth="1.35" strokeLinecap="round" />
           </g>
-          <MiniAvatarBum skinId="ol_nancy" isPushing={isPushing} isFarting={isFarting} />
         </svg>
       );
     case 'bubba_joe':
@@ -718,20 +595,15 @@ export const PlayerSkinAvatar: React.FC<{
         <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
           <rect x="2" y="2" width="32" height="32" rx="9" fill="#b8dbd0" stroke={activeStroke} strokeWidth="2" />
           <g className={headAnimClass}>
-            {/* Brown face */}
-            <circle cx="18" cy="15.2" r="7.4" fill="#9a5f3d" stroke="#2b211c" strokeWidth="1.7" />
-            {/* Pork-pie hat */}
-            <path d="M10 10.6h16l-1.8-4.6H11.8L10 10.6z" fill="#574a42" stroke="#2b211c" strokeWidth="1.5" />
-            <path d="M8.5 10.6h19" stroke="#f6e59d" strokeWidth="1.7" strokeLinecap="round" />
-            {/* Eyes & silver goatee */}
-            <circle cx="15.3" cy="14.5" r="1.1" fill="#1c1917" />
-            <circle cx="20.7" cy="14.5" r="1.1" fill="#1c1917" />
-            <path d="M15 17.8c1.3 1 4.7 1 6 0" stroke="#1c1917" strokeWidth="1.3" strokeLinecap="round" />
-            <path d="M15.4 20.2h5.2l-.9 2.4h-3.4l-.9-2.4z" fill="#e7e5e4" stroke="#2b211c" strokeWidth="1" />
-            {/* Tiny brass saxophone bell */}
-            <path d="M25 18l3.5 4.4-2 1.2-2.2-2.8" fill="#fbbf24" stroke="#2b211c" strokeWidth="1.1" strokeLinejoin="round" />
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#4d7c6b" stroke="#2b211c" strokeWidth="1.5" />
+            <circle cx="18" cy="18.5" r="8.2" fill="#9a5f3d" stroke="#2b211c" strokeWidth="1.7" />
+            <path d="M9.5 13.2h17l-2-5.2H11.5L9.5 13.2z" fill="#574a42" stroke="#2b211c" strokeWidth="1.5" />
+            <path d="M8 13.2h20" stroke="#f6e59d" strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx="15" cy="17.5" r="1.15" fill="#1c1917" />
+            <circle cx="21" cy="17.5" r="1.15" fill="#1c1917" />
+            <path d="M15 21.4c1.4 1 4.6 1 6 0" stroke="#1c1917" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M15.2 23.8h5.6l-1 2.8h-3.6l-1-2.8z" fill="#e7e5e4" stroke="#2b211c" strokeWidth="1" />
           </g>
-          <MiniAvatarBum skinId="bubba_joe" isPushing={isPushing} isFarting={isFarting} />
         </svg>
       );
     case 'tina_mae':
@@ -739,17 +611,16 @@ export const PlayerSkinAvatar: React.FC<{
         <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
           <rect x="2" y="2" width="32" height="32" rx="9" fill="#f6c5af" stroke={activeStroke} strokeWidth="2" />
           <g className={headAnimClass}>
-            {/* Pink anime hairbow + wide cheeks */}
-            <ellipse cx="18" cy="15.5" rx="8.2" ry="7.2" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.7" />
-            <path d="M10 13.4c0-4.3 3.5-6.8 8-6.8s8 2.5 8 6.8c-2.2-2.1-5.2-2.5-8-2.5s-5.8.4-8 2.5z" fill="#78350f" stroke="#2b211c" strokeWidth="1.5" />
-            <polygon points="23.2,6.4 27.8,4.6 26.8,9" fill="#f472b6" stroke="#2b211c" strokeWidth="1.1" />
-            <circle cx="15" cy="14.8" r="1.1" fill="#2b211c" />
-            <circle cx="21" cy="14.8" r="1.1" fill="#2b211c" />
-            <circle cx="13.2" cy="17" r="1.2" fill="#e97767" fillOpacity="0.65" />
-            <circle cx="22.8" cy="17" r="1.2" fill="#e97767" fillOpacity="0.65" />
-            <path d="M15.8 18.4c1.3.8 3.1.8 4.4 0" stroke="#2b211c" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#f48fb1" stroke="#2b211c" strokeWidth="1.5" />
+            <ellipse cx="18" cy="18.5" rx="8.8" ry="7.8" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.7" />
+            <path d="M9.2 16c0-4.6 3.8-7.4 8.8-7.4s8.8 2.8 8.8 7.4c-2.4-2.2-5.6-2.7-8.8-2.7s-6.4.5-8.8 2.7z" fill="#78350f" stroke="#2b211c" strokeWidth="1.5" />
+            <polygon points="23.5,8.2 28.5,6.2 27.4,11" fill="#f472b6" stroke="#2b211c" strokeWidth="1.1" />
+            <circle cx="14.8" cy="17.8" r="1.15" fill="#2b211c" />
+            <circle cx="21.2" cy="17.8" r="1.15" fill="#2b211c" />
+            <circle cx="12.6" cy="20.4" r="1.35" fill="#e97767" fillOpacity="0.65" />
+            <circle cx="23.4" cy="20.4" r="1.35" fill="#e97767" fillOpacity="0.65" />
+            <path d="M15.6 22c1.4.9 3.4.9 4.8 0" stroke="#2b211c" strokeWidth="1.35" strokeLinecap="round" />
           </g>
-          <MiniAvatarBum skinId="tina_mae" isPushing={isPushing} isFarting={isFarting} />
         </svg>
       );
     case 'pride_percy':
@@ -757,20 +628,17 @@ export const PlayerSkinAvatar: React.FC<{
         <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
           <rect x="2" y="2" width="32" height="32" rx="9" fill="#fde2ef" stroke={activeStroke} strokeWidth="2" />
           <g className={headAnimClass}>
-            {/* Swept blond/caramel hair + Rainbow sweatband */}
-            <circle cx="17.5" cy="15.5" r="7.2" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.7" />
-            <path d="M10.4 13.4c.5-4.4 3.4-7 7.4-7 3.6 0 6.2 2.2 6.8 5.6" fill="#d97706" stroke="#2b211c" strokeWidth="1.4" />
-            <path d="M10.8 11.4h13.4" stroke="#f87171" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M11 12.6h13" stroke="#4ade80" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M11.4 13.7h12.2" stroke="#60a5fa" strokeWidth="1.1" strokeLinecap="round" />
-            <circle cx="15" cy="15.3" r="1.05" fill="#2b211c" />
-            <circle cx="20.1" cy="15.3" r="1.05" fill="#2b211c" />
-            <path d="M14.8 18.6c1.5 1.2 4 1.2 5.4 0" stroke="#2b211c" strokeWidth="1.35" strokeLinecap="round" />
-            {/* Tiny Megaphone */}
-            <path d="M22.5 18l7.5-3.4v6.8l-7.5-3.4z" fill="#e97767" stroke="#2b211c" strokeWidth="1.2" strokeLinejoin="round" />
-            <rect x="21.5" y="16.8" width="2.2" height="2.4" rx="0.7" fill="#fffaf0" stroke="#2b211c" strokeWidth="1" />
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#f472b6" stroke="#2b211c" strokeWidth="1.5" />
+            <circle cx="17.4" cy="18.2" r="7.8" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.7" />
+            <path d="M9.8 15.8c.5-4.6 3.6-7.4 7.8-7.4 3.8 0 6.6 2.3 7.2 6" fill="#d97706" stroke="#2b211c" strokeWidth="1.4" />
+            <path d="M10.2 13.6h14.4" stroke="#f87171" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M10.4 14.9h14" stroke="#4ade80" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M10.8 16.1h13.2" stroke="#60a5fa" strokeWidth="1.2" strokeLinecap="round" />
+            <circle cx="14.8" cy="18" r="1.1" fill="#2b211c" />
+            <circle cx="20.2" cy="18" r="1.1" fill="#2b211c" />
+            <path d="M14.6 21.6c1.6 1.3 4.2 1.3 5.8 0" stroke="#2b211c" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M23 20.5l7.8-3.6v7.2l-7.8-3.6z" fill="#e97767" stroke="#2b211c" strokeWidth="1.2" strokeLinejoin="round" />
           </g>
-          <MiniAvatarBum skinId="pride_percy" isPushing={isPushing} isFarting={isFarting} />
         </svg>
       );
     case 'norman_nomad':
@@ -778,20 +646,69 @@ export const PlayerSkinAvatar: React.FC<{
         <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
           <rect x="2" y="2" width="32" height="32" rx="9" fill="#d7d4be" stroke={activeStroke} strokeWidth="2" />
           <g className={headAnimClass}>
-            {/* Subtle yeasty wisp */}
-            <path d="M6.5 16c-1.1-1.5.9-3-.2-4.6M29.5 15c1.1-1.5-.9-3 .2-4.6" stroke="#8c9442" strokeWidth="1.05" strokeLinecap="round" opacity="0.65" />
-            {/* Face & bushy scruffy beard */}
-            <ellipse cx="18" cy="15.8" rx="7.2" ry="7" fill="#edd0b6" stroke="#2b211c" strokeWidth="1.65" />
-            <path d="M11.2 17c.5 4.2 3.3 6.2 6.8 6.2s6.3-2 6.8-6.2c-1.7 1.3-4.1 1.8-6.8 1.8s-5.1-.5-6.8-1.8z" fill="#7c634f" stroke="#2b211c" strokeWidth="1.35" strokeLinejoin="round" />
-            {/* Slouchy olive knit beanie */}
-            <path d="M10.5 12c.7-4.5 3.6-6.8 7.6-6.8 4.2 0 7 2.4 7.4 6.8H10.5z" fill="#6b7b5c" stroke="#2b211c" strokeWidth="1.5" />
-            <rect x="9.8" y="10.4" width="16.4" height="2.6" rx="1.2" fill="#829270" stroke="#2b211c" strokeWidth="1.2" />
-            {/* Kind eyes & friendly smile through beard */}
-            <circle cx="15.2" cy="15" r="1.05" fill="#2b211c" />
-            <circle cx="20.8" cy="15" r="1.05" fill="#2b211c" />
-            <path d="M15.8 18.2c1.4.9 3 .9 4.4 0" stroke="#fff7eb" strokeWidth="1.15" strokeLinecap="round" />
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#7a6c5a" stroke="#2b211c" strokeWidth="1.5" />
+            <ellipse cx="18" cy="18.6" rx="7.8" ry="7.6" fill="#edd0b6" stroke="#2b211c" strokeWidth="1.65" />
+            <path d="M10.6 20c.5 4.6 3.5 6.8 7.4 6.8s6.9-2.2 7.4-6.8c-1.8 1.4-4.5 2-7.4 2s-5.6-.6-7.4-2z" fill="#7c634f" stroke="#2b211c" strokeWidth="1.35" strokeLinejoin="round" />
+            <path d="M10 14.2c.8-4.8 3.9-7.2 8.2-7.2 4.5 0 7.5 2.6 8 7.2H10z" fill="#6b7b5c" stroke="#2b211c" strokeWidth="1.5" />
+            <rect x="9.2" y="12.6" width="17.6" height="2.8" rx="1.3" fill="#829270" stroke="#2b211c" strokeWidth="1.2" />
+            <circle cx="15" cy="17.8" r="1.1" fill="#2b211c" />
+            <circle cx="21" cy="17.8" r="1.1" fill="#2b211c" />
+            <path d="M15.6 21.4c1.5.9 3.3.9 4.8 0" stroke="#fff7eb" strokeWidth="1.25" strokeLinecap="round" />
           </g>
-          <MiniAvatarBum skinId="norman_nomad" isPushing={isPushing} isFarting={isFarting} />
+        </svg>
+      );
+    case 'jen_and_jan':
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="#fce7f3" stroke={activeStroke} strokeWidth="2" />
+          <g className={headAnimClass}>
+            <path d="M5 34c1.5-5.5 6.5-8 13-8s11.5 2.5 13 8H5z" fill="#f472b6" stroke="#2b211c" strokeWidth="1.5" />
+            <circle cx="13" cy="18.2" r="5.8" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.5" />
+            <path d="M7.5 16.4c.8-3.6 3.2-5 5.7-5 2.5 0 4.6 1.5 5.2 4.8" fill="#facc15" stroke="#2b211c" strokeWidth="1.2" />
+            <circle cx="11.3" cy="18" r="0.9" fill="#2b211c" />
+            <circle cx="14.7" cy="18" r="0.9" fill="#2b211c" />
+            <path d="M11.6 20.8c1 .7 2.2.7 3.2 0" stroke="#2b211c" strokeWidth="1.1" strokeLinecap="round" />
+            <g transform="rotate(9 23.2 18.8)">
+              <circle cx="23.2" cy="18.8" r="5.3" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.5" />
+              <path d="M18.2 17c.8-3.4 2.8-4.8 5-4.8 2.5 0 4.4 1.5 5 4.6" fill="#7c2d12" stroke="#2b211c" strokeWidth="1.2" />
+              <circle cx="21.5" cy="18.6" r="1.5" fill="#fffbeb" fillOpacity="0.6" stroke="#2b211c" strokeWidth="0.9" />
+              <circle cx="24.9" cy="18.6" r="1.5" fill="#fffbeb" fillOpacity="0.6" stroke="#2b211c" strokeWidth="0.9" />
+              <circle cx="21.5" cy="18.6" r="0.65" fill="#2b211c" />
+              <circle cx="24.9" cy="18.6" r="0.65" fill="#2b211c" />
+            </g>
+          </g>
+        </svg>
+      );
+    case 'fat_jackson':
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="#fde6c4" stroke={activeStroke} strokeWidth="2" />
+          <g className={headAnimClass}>
+            <path d="M4 34c2-6 7.5-9 14-9s12 3 14 9H4z" fill="#d97706" stroke="#2b211c" strokeWidth="1.5" />
+            <ellipse cx="18" cy="18.6" rx="10.4" ry="8.8" fill="#f7c8a6" stroke="#2b211c" strokeWidth="1.7" />
+            <path d="M10.5 23.2c3.8 3.2 11.2 3.2 15 0" stroke="#c88868" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M9 13.4c1.8-3.6 5.2-5.4 9-5.4s7.2 1.8 9 5.4H9z" fill="#e97767" stroke="#2b211c" strokeWidth="1.4" />
+            <circle cx="14.4" cy="17.2" r="1.1" fill="#2b211c" />
+            <circle cx="21.6" cy="17.2" r="1.1" fill="#2b211c" />
+            <path d="M14.4 20.6c1.8 1.2 5.4 1.2 7.2 0" stroke="#2b211c" strokeWidth="1.35" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
+    case 'guy_manson':
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="#d9efc2" stroke={activeStroke} strokeWidth="2" />
+          <g className={headAnimClass}>
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#f8faf5" stroke="#2b211c" strokeWidth="1.5" />
+            <ellipse cx="18" cy="17.8" rx="8.2" ry="8.4" fill="#9ca3af" stroke="#2b211c" strokeWidth="1.65" />
+            <path d="M9.8 16.6l-2.6-2 2.4 4.5M26.2 16.6l2.6-2-2.4 4.5" fill="#9ca3af" stroke="#2b211c" strokeWidth="1.2" strokeLinejoin="round" />
+            <g transform="rotate(-7 18 19)">
+              <rect x="11.2" y="13.4" width="13.6" height="11" rx="3.4" fill="#f7d5b9" stroke="#5c4230" strokeWidth="1.25" />
+              <circle cx="15" cy="17.6" r="1.2" fill="#1c1917" />
+              <circle cx="21" cy="17.8" r="1.2" fill="#1c1917" />
+              <path d="M14.4 21.6c1.9 1.1 5 1.1 6.8-.2" stroke="#b91c1c" strokeWidth="1.25" strokeLinecap="round" />
+            </g>
+          </g>
         </svg>
       );
     case 'big_pete':
@@ -800,160 +717,18 @@ export const PlayerSkinAvatar: React.FC<{
         <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
           <rect x="2" y="2" width="32" height="32" rx="9" fill="#f6e59d" stroke={activeStroke} strokeWidth="2" />
           <g className={headAnimClass}>
-            {/* Wide face + trucker cap + stubble */}
-            <ellipse cx="18" cy="15.6" rx="8" ry="7.3" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.7" />
-            <path d="M10 11.2c.9-3.4 4-5.4 8-5.4s7.1 2 8 5.4H10z" fill="#e97767" stroke="#2b211c" strokeWidth="1.5" />
-            <rect x="12.6" y="7.8" width="10.8" height="3" rx="1" fill="#fffaf0" />
-            <path d="M9 11.2h18" stroke="#2b211c" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="15.3" cy="14.5" r="1.1" fill="#2b211c" />
-            <circle cx="20.7" cy="14.5" r="1.1" fill="#2b211c" />
-            {/* Grin + stubble */}
-            <path d="M14.5 18c1.7 1.3 5.3 1.3 7 0" stroke="#2b211c" strokeWidth="1.4" strokeLinecap="round" />
-            <circle cx="13.8" cy="19.8" r="0.55" fill="#78350f" />
-            <circle cx="18" cy="20.6" r="0.55" fill="#78350f" />
-            <circle cx="22.2" cy="19.8" r="0.55" fill="#78350f" />
+            <path d="M7 34c1.5-5.5 5.5-8 11-8s9.5 2.5 11 8H7z" fill="#e97767" stroke="#2b211c" strokeWidth="1.5" />
+            <ellipse cx="18" cy="18.6" rx="8.6" ry="7.9" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.7" />
+            <path d="M9.4 13.8c1-3.6 4.4-5.8 8.6-5.8s7.6 2.2 8.6 5.8H9.4z" fill="#e97767" stroke="#2b211c" strokeWidth="1.5" />
+            <rect x="12.2" y="10" width="11.6" height="3.2" rx="1" fill="#fffaf0" />
+            <path d="M8.5 13.8h19" stroke="#2b211c" strokeWidth="2.1" strokeLinecap="round" />
+            <circle cx="15" cy="17.6" r="1.15" fill="#2b211c" />
+            <circle cx="21" cy="17.6" r="1.15" fill="#2b211c" />
+            <path d="M14.4 21.6c1.8 1.3 5.4 1.3 7.2 0" stroke="#2b211c" strokeWidth="1.45" strokeLinecap="round" />
           </g>
-          <MiniAvatarBum skinId="big_pete" isPushing={isPushing} isFarting={isFarting} />
         </svg>
       );
   }
-};
-
-export const BumSkinPreviewIcon: React.FC<{ skinId: PlayerSkinId; className?: string }> = ({
-  skinId,
-  className = 'w-12 h-8'
-}) => {
-  const isBrown = skinId === 'bubba_joe';
-  const isSenior = skinId === 'ol_nancy';
-  const isFlabby = skinId === 'tina_mae';
-  const isNomad = skinId === 'norman_nomad';
-  const uid = `bum-mini-${skinId}`;
-
-  const hi = isBrown ? '#d69d7b' : isSenior ? '#fdf5ec' : isNomad ? '#f5e0ce' : '#fff1e5';
-  const mid = isBrown ? '#b07452' : isSenior ? '#f1d4be' : isNomad ? '#e2b89a' : '#f7c8ad';
-  const shadow = isBrown ? '#854e32' : isSenior ? '#d8ab90' : isNomad ? '#c18e6f' : '#e2a384';
-  const contour = isBrown ? 'rgba(66, 34, 20, 0.6)' : isNomad ? 'rgba(116, 72, 48, 0.56)' : 'rgba(136, 86, 68, 0.52)';
-
-  return (
-    <svg viewBox="0 0 48 32" fill="none" className={className} aria-hidden="true">
-      <defs>
-        <radialGradient id={uid} cx="50%" cy="35%" r="65%">
-          <stop offset="0%" stopColor={hi} />
-          <stop offset="60%" stopColor={mid} />
-          <stop offset="100%" stopColor={shadow} />
-        </radialGradient>
-      </defs>
-
-      {/* Left & Right Cheek Silhouette */}
-      {isFlabby ? (
-        <>
-          <path
-            d="M24 9C16 4 4 8 4 17c0 7 6 11 13 10 3.5-.4 5.4-1.8 6.4-3.8.3.1.9.1 1.2 0 1 2 2.9 3.4 6.4 3.8 7 1 13-3 13-10 0-9-12-13-20-8z"
-            fill={`url(#${uid})`}
-            stroke={contour}
-            strokeWidth="1.45"
-          />
-          <path
-            d="M9 21.2c3 2.3 8 2.3 11 0.5M28 21.7c3 1.8 8 1.8 11-0.5"
-            stroke={contour}
-            strokeWidth="1.15"
-            strokeLinecap="round"
-          />
-        </>
-      ) : (
-        <path
-          d="M24 9C17 5 7 9 7 17c0 6 5 9.5 11 8.5 2.7-.4 4.4-1.7 5.4-3.2.4.1.8.1 1.2 0 1 1.5 2.7 2.8 5.4 3.2 6 1 11-2.5 11-8.5 0-8-10-12-17-8z"
-          fill={`url(#${uid})`}
-          stroke={contour}
-          strokeWidth="1.45"
-        />
-      )}
-
-      {/* Soft inner crease */}
-      <path d="M24 8.5v9.5" stroke={contour} strokeWidth="1.2" strokeLinecap="round" />
-
-      {/* Wet sheen highlights */}
-      <ellipse cx="15.5" cy="13.2" rx="3.4" ry="1.8" transform="rotate(-14 15.5 13.2)" fill="#fffaf4" opacity={isBrown ? 0.22 : 0.45} />
-      <ellipse cx="32.5" cy="13.2" rx="3.4" ry="1.8" transform="rotate(14 32.5 13.2)" fill="#fffaf4" opacity={isBrown ? 0.22 : 0.45} />
-
-      {/* Big Pete subtle hair */}
-      {skinId === 'big_pete' && (
-        <g stroke="rgba(78, 44, 24, 0.45)" strokeWidth="1" strokeLinecap="round">
-          <path d="M12 14c.9-1.3 1.8-1.3 2.2 0M15 18c.9-1.3 1.8-1.3 2.2 0" />
-          <path d="M33.8 14c.9-1.3 1.8-1.3 2.2 0M30.8 18c.9-1.3 1.8-1.3 2.2 0" />
-        </g>
-      )}
-
-      {/* Ol' Nancy & Bubba Joe soft wrinkles */}
-      {(isSenior || isBrown) && (
-        <g stroke={contour} strokeWidth="0.95" strokeLinecap="round" opacity="0.72">
-          <path d="M11 19c2.5 1.6 6 1.6 8.5 0.4M12 15.6c2 .9 4.5.9 6.5 0" />
-          <path d="M28.5 19.4c2.5 1.2 6 1.2 8.5-0.4M29.5 15.6c2 .9 4.5.9 6.5 0" />
-        </g>
-      )}
-
-      {/* Pride Month Percy cheek-wrapping rainbow briefs & prominent dangling condom */}
-      {skinId === 'pride_percy' && (
-        <g>
-          <defs>
-            <clipPath id={`${uid}-briefs`}>
-              <path d="M10.5 7.4Q24 9.5 37.5 7.4C40.5 11.4 41.4 16.2 39.2 19.6C35 19.1 29.5 19.6 24 22.3C18.5 19.6 13 19.1 8.8 19.6C6.6 16.2 7.5 11.4 10.5 7.4Z" />
-            </clipPath>
-          </defs>
-          <g clipPath={`url(#${uid}-briefs)`}>
-            <path d="M6 7.4Q24 9.5 42 7.4L42 10.6Q24 12.7 6 10.6Z" fill="#f87171" />
-            <path d="M6 10.4Q24 12.5 42 10.4L42 13.4Q24 15.5 6 13.4Z" fill="#fb923c" />
-            <path d="M6 13.2Q24 15.3 42 13.2L42 16.2Q24 18.3 6 16.2Z" fill="#facc15" />
-            <path d="M6 16Q24 18.1 42 16L42 19Q24 21.1 6 19Z" fill="#4ade80" />
-            <path d="M6 18.8Q24 20.9 42 18.8L42 23.2Q24 25.3 6 23.2Z" fill="#60a5fa" />
-            <path d="M10 7.2Q24 9.3 38 7.2L38.6 9.5Q24 11.6 9.4 9.5Z" fill="#2b211c" fillOpacity="0.88" />
-            <path d="M24 9.2v13" stroke="rgba(43,33,28,0.42)" strokeWidth="0.9" />
-          </g>
-          <path
-            d="M10.5 7.4Q24 9.5 37.5 7.4C40.5 11.4 41.4 16.2 39.2 19.6C35 19.1 29.5 19.6 24 22.3C18.5 19.6 13 19.1 8.8 19.6C6.6 16.2 7.5 11.4 10.5 7.4Z"
-            fill="none"
-            stroke="#3b231d"
-            strokeWidth="1.05"
-            strokeLinejoin="round"
-          />
-          <g transform="translate(38.5, 9.2) rotate(-7)">
-            <path d="M-1.8-2.6L1.7-3L2.1-.3L-1.7 0Z" fill="#fde047" stroke="#452923" strokeWidth="0.6" />
-            <ellipse cx="0" cy="0.6" rx="2.5" ry="1.05" fill="#fef3c7" stroke="#452923" strokeWidth="0.75" />
-            <path
-              d="M-1.75 1.2C-2.1 5.6-1.9 10.5-1.1 13.8C-.9 15.2.9 15.2 1.1 13.8C1.9 10.5 2.1 5.6 1.75 1.2Z"
-              fill="#fffaf0"
-              fillOpacity="0.9"
-              stroke="#452923"
-              strokeWidth="0.8"
-            />
-            <ellipse cx="0" cy="14.5" rx="0.9" ry="1.15" fill="#fffdf5" stroke="#452923" strokeWidth="0.65" />
-            <path d="M-.7 3L-.7 11.5" stroke="#ffffff" strokeWidth="0.75" strokeLinecap="round" />
-          </g>
-        </g>
-      )}
-
-      {/* Norman the Nomad warts & dried shit stain */}
-      {skinId === 'norman_nomad' && (
-        <g>
-          {/* Dried fecal smear on right inner-lower cheek + smudge on left */}
-          <path
-            d="M27 16.5c2.2-1.8 6.4-.8 7.5 1.8.8 2-1.3 4.2-4.2 3.8-2.2-.3-3.6-2.5-3.3-5.6z"
-            fill="#663a1c"
-            fillOpacity="0.82"
-          />
-          <path d="M28.6 18.8c1.5-.8 3.2-.2 4.1 1" stroke="#45240e" strokeWidth="1" strokeLinecap="round" opacity="0.75" />
-          <path d="M16.5 18.8c2 .2 3.4 1.6 2.8 3.1-.5 1.2-2.6 1.1-3.6-.3-.6-.9-.2-2.6.8-2.8z" fill="#6e4020" fillOpacity="0.7" />
-          <circle cx="35.6" cy="16" r="0.8" fill="#5e361a" opacity="0.8" />
-          {/* Raised bumpy warts */}
-          <circle cx="12.2" cy="14.2" r="1.5" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.75" />
-          <circle cx="15" cy="15.5" r="1" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.65" />
-          <circle cx="11.8" cy="20.4" r="1.35" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.75" />
-          <circle cx="36" cy="12.8" r="1.45" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.75" />
-          <circle cx="38.2" cy="19.6" r="1.25" fill="#b38268" stroke="#5c3b2a" strokeWidth="0.7" />
-        </g>
-      )}
-    </svg>
-  );
 };
 
 export const CharacterPortraitCircle: React.FC<{
@@ -1005,6 +780,27 @@ export const CharacterPortraitCircle: React.FC<{
       glow: '#fcf9eb',
       shirt: '#7a6c5a',
       shirtShade: '#54483a'
+    },
+    jen_and_jan: {
+      bgTop: '#fde8f4',
+      bgBottom: '#f2bedc',
+      glow: '#fffaf5',
+      shirt: '#f472b6',
+      shirtShade: '#db2777'
+    },
+    fat_jackson: {
+      bgTop: '#fef2da',
+      bgBottom: '#ebc38c',
+      glow: '#fffdf2',
+      shirt: '#d97706',
+      shirtShade: '#92400e'
+    },
+    guy_manson: {
+      bgTop: '#e7f5d8',
+      bgBottom: '#b8dc97',
+      glow: '#f7fde8',
+      shirt: '#f8faf5',
+      shirtShade: '#cbd5e1'
     }
   };
 
@@ -1252,6 +1048,109 @@ export const CharacterPortraitCircle: React.FC<{
               {/* Gentle nose & warm grin peeking through beard */}
               <ellipse cx="32" cy="31.8" rx="2.4" ry="1.6" fill="#dfb392" stroke="#2b211c" strokeWidth="1.2" />
               <path d="M27.6 35.6c2.6 1.7 6.4 1.7 9 0" stroke="#fff7eb" strokeWidth="1.7" strokeLinecap="round" />
+            </g>
+          )}
+
+          {skinId === 'jen_and_jan' && (
+            <g>
+              {/* Shared twin sweater across both shoulders */}
+              <path d="M4 66c3-13 13-19 28-19s25 6 28 19H4z" fill="#f472b6" stroke="#2b211c" strokeWidth="1.9" />
+              <path d="M18 48c4 4 10 4 14 0M32 48c4 4 10 4 14 0" stroke="#fdf2f8" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+              {/* Twin 1: Jen (Left — Blonde ponytail, sharp determined grin) */}
+              <rect x="18" y="38" width="8" height="9" rx="3" fill="#f7c89c" stroke="#2b211c" strokeWidth="1.4" />
+              <circle cx="10.5" cy="24" r="5" fill="#facc15" stroke="#2b211c" strokeWidth="1.5" />
+              <ellipse cx="22" cy="28" rx="9.5" ry="10.2" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.75" />
+              <path d="M12.6 25.5c1-6 4.8-9 9.4-9 4.8 0 8.2 3 9.2 9-3-2-6.2-2.6-9.2-2.6s-6.4.6-9.4 2.6z" fill="#facc15" stroke="#2b211c" strokeWidth="1.5" />
+              <circle cx="18.8" cy="28" r="1.35" fill="#2b211c" />
+              <circle cx="25.2" cy="28" r="1.35" fill="#2b211c" />
+              <circle cx="18.3" cy="27.4" r="0.45" fill="#ffffff" />
+              <circle cx="24.7" cy="27.4" r="0.45" fill="#ffffff" />
+              <path d="M18.6 33c1.8 1.4 4.8 1.4 6.6 0" stroke="#2b211c" strokeWidth="1.45" strokeLinecap="round" />
+
+              {/* Twin 2: Jan (Right — Slightly tilted right, auburn bob & glasses) */}
+              <g transform="rotate(10 43 30)">
+                <rect x="39" y="39" width="7.5" height="9" rx="3" fill="#f7c89c" stroke="#2b211c" strokeWidth="1.4" />
+                <path d="M33 27c0-6.5 4.2-10.5 9.8-10.5s9.6 4 9.6 10.5v7.5H33V27z" fill="#7c2d12" stroke="#2b211c" strokeWidth="1.5" />
+                <ellipse cx="42.8" cy="29.5" rx="8.8" ry="9.4" fill="#fed7aa" stroke="#2b211c" strokeWidth="1.7" />
+                <path d="M34 26.5c1.6-4.5 5-6.6 8.8-6.6s7.2 2.1 8.8 6.6c-3-1.8-6-2.2-8.8-2.2s-5.8.4-8.8 2.2z" fill="#7c2d12" stroke="#2b211c" strokeWidth="1.4" />
+                <circle cx="39.5" cy="29.5" r="2.8" fill="#fffbeb" fillOpacity="0.58" stroke="#2b211c" strokeWidth="1.3" />
+                <circle cx="46.1" cy="29.5" r="2.8" fill="#fffbeb" fillOpacity="0.58" stroke="#2b211c" strokeWidth="1.3" />
+                <path d="M42.3 29.5h1" stroke="#2b211c" strokeWidth="1.2" />
+                <circle cx="39.5" cy="29.5" r="1.15" fill="#2b211c" />
+                <circle cx="46.1" cy="29.5" r="1.15" fill="#2b211c" />
+                <path d="M40.2 34.4c1.6 1 3.8 1 5.2 0" stroke="#2b211c" strokeWidth="1.35" strokeLinecap="round" />
+              </g>
+            </g>
+          )}
+
+          {skinId === 'fat_jackson' && (
+            <g>
+              {/* Broad oversized shoulders & double neck roll */}
+              <path d="M3 66c3-14 14-20 29-20s26 6 29 20H3z" fill="#d97706" stroke="#2b211c" strokeWidth="2" />
+              {/* Mustard/cheese food court stain on polo */}
+              <path d="M25 56c2-1 5 .5 4.2 3.2-.6 1.8-3.6 2-4.6.4-.8-1-.6-3 .4-3.6z" fill="#fde047" stroke="#b45309" strokeWidth="0.9" />
+              <rect x="20" y="42" width="24" height="10" rx="5" fill="#eab38c" stroke="#2b211c" strokeWidth="1.6" />
+              {/* Huge round jolly face with double chin */}
+              <ellipse cx="32" cy="31" rx="18" ry="15.2" fill="#f7c8a6" stroke="#2b211c" strokeWidth="1.9" />
+              <path d="M18 39.2c6 5 22 5 28 0" stroke="#c88565" strokeWidth="1.7" strokeLinecap="round" fill="none" />
+              <ellipse cx="24" cy="24" rx="5" ry="2.6" fill="#ffffff" fillOpacity="0.28" />
+              {/* Small food-court visor cap */}
+              <path d="M17 19.5c2-5.5 7.2-8.5 15-8.5s13 3 15 8.5H17z" fill="#e97767" stroke="#2b211c" strokeWidth="1.7" />
+              <path d="M15 19.5h34" stroke="#2b211c" strokeWidth="2.6" strokeLinecap="round" />
+              {/* Sweat drops */}
+              <path d="M16 26c-1 2-.5 3.6.7 3.6s1.7-1.6.7-3.6" fill="#7dd3fc" stroke="#0284c7" strokeWidth="0.8" />
+              <path d="M48 25c-1 2-.5 3.6.7 3.6s1.7-1.6.7-3.6" fill="#7dd3fc" stroke="#0284c7" strokeWidth="0.8" />
+              {/* Happy eyes & rosy puffed cheeks */}
+              <circle cx="25.5" cy="28.5" r="1.75" fill="#2b211c" />
+              <circle cx="38.5" cy="28.5" r="1.75" fill="#2b211c" />
+              <circle cx="24.9" cy="27.9" r="0.6" fill="#ffffff" />
+              <circle cx="37.9" cy="27.9" r="0.6" fill="#ffffff" />
+              <ellipse cx="20.5" cy="33" rx="3.4" ry="2" fill="#e97767" fillOpacity="0.48" />
+              <ellipse cx="43.5" cy="33" rx="3.4" ry="2" fill="#e97767" fillOpacity="0.48" />
+              <path d="M25.5 35.2c3.2 2.2 9.8 2.2 13 0" stroke="#2b211c" strokeWidth="1.8" strokeLinecap="round" />
+            </g>
+          )}
+
+          {skinId === 'guy_manson' && (
+            <g>
+              {/* ONLY wears a plain white human T-shirt */}
+              <path d="M12 66c2-11 9-16.5 20-16.5S50 55 52 66H12z" fill="#f8faf5" stroke="#2b211c" strokeWidth="1.9" />
+              <path d="M23 49.5Q32 55 41 49.5" stroke="#cbd5e1" strokeWidth="1.8" fill="none" />
+              <text x="32" y="60.5" textAnchor="middle" fontSize="6.5" fontWeight="900" fontFamily="monospace" fill="#4d7c0f">
+                HUMAN
+              </text>
+              {/* Thin slate-grey alien neck */}
+              <rect x="28" y="40" width="8" height="10.5" rx="3.5" fill="#9ca3af" stroke="#2b211c" strokeWidth="1.55" />
+              {/* Pointed slate-grey alien ears */}
+              <path d="M17.5 29l-5-3.8 4.4 8.2M46.5 29l5-3.8-4.4 8.2" fill="#9ca3af" stroke="#2b211c" strokeWidth="1.5" strokeLinejoin="round" />
+              {/* Grey bulbous alien cranium visible behind crooked disguise */}
+              <path
+                d="M17 29c0-11.5 6.5-18.5 15-18.5s15 7 15 18.5c0 8.2-6 14-15 14s-15-5.8-15-14z"
+                fill="#9ca3af"
+                stroke="#2b211c"
+                strokeWidth="1.9"
+              />
+              {/* Metallic grey skull sheen + peeking black alien eye */}
+              <ellipse cx="26" cy="17.5" rx="4.4" ry="2.2" transform="rotate(-18 26 17.5)" fill="#e5e7eb" opacity="0.55" />
+              <ellipse cx="40.5" cy="27.5" rx="2.6" ry="3.8" transform="rotate(-15 40.5 27.5)" fill="#111827" />
+              <circle cx="40" cy="26.2" r="0.9" fill="#ffffff" />
+
+              {/* Crude crooked cardboard human disguise mask strapped with string */}
+              <path d="M16 28l-2-1M46.5 24l2-1" stroke="#5c4230" strokeWidth="1.3" strokeLinecap="round" />
+              <g transform="translate(30.5, 31) rotate(-8)">
+                <rect x="-12" y="-10" width="23" height="19.5" rx="5.5" fill="#f7d5b9" stroke="#5c4230" strokeWidth="1.65" />
+                {/* Crudely drawn crayon eyebrows & human eyes */}
+                <path d="M-8 -5.5l5 1M2 -4.8l5-1" stroke="#78350f" strokeWidth="1.4" strokeLinecap="round" />
+                <circle cx="-5.2" cy="-2" r="2.2" fill="#ffffff" stroke="#2b211c" strokeWidth="1" />
+                <circle cx="-5.2" cy="-2" r="0.9" fill="#2b211c" />
+                <circle cx="4.5" cy="-1.6" r="2.2" fill="#ffffff" stroke="#2b211c" strokeWidth="1" />
+                <circle cx="4.5" cy="-1.6" r="0.9" fill="#2b211c" />
+                {/* Crooked marker nose & overly cheerful human smile */}
+                <path d="M-0.5 -1v4.2h2.2" stroke="#c27a56" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M-6.2 5.2c3.2 2.4 8.6 2.4 11.4-.4" stroke="#b91c1c" strokeWidth="1.7" strokeLinecap="round" />
+                {/* Scotch tape strip holding mask on */}
+                <rect x="-5" y="-12" width="9" height="3.2" rx="0.6" transform="rotate(6)" fill="#fef9c3" fillOpacity="0.82" stroke="#a8a29e" strokeWidth="0.7" />
+              </g>
             </g>
           )}
 

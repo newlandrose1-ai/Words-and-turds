@@ -1,5 +1,5 @@
 import React from 'react';
-import { Scissors, Zap, ChevronsLeftRight, Wind, Hand, ZoomIn, Ruler } from 'lucide-react';
+import { Scissors, Zap, Wind, Hand, ZoomIn, Ruler } from 'lucide-react';
 import { GameMode, PoopExpression, PoopQualityTier } from '../types/game';
 import { QUALITY_TIERS } from '../utils/gameData';
 import { WaterFlushIcon, CrownGoldIcon } from './GameIcons';
@@ -16,7 +16,6 @@ interface StrainControlPanelProps {
   isPushing: boolean;
   isFarting: boolean;
   isPlaying: boolean;
-  isCheekSpread: boolean;
   awaitingFlush?: boolean;
   isFlushing?: boolean;
   isInspecting?: boolean;
@@ -40,10 +39,8 @@ interface StrainControlPanelProps {
   onFartStart: () => void;
   onFartEnd: () => void;
   onSnip: () => void;
-  onQuickSnipSpread: () => void;
   onSmackBum?: () => void;
   onFlush?: () => void;
-  onToggleCheekSpread?: () => void;
 }
 
 export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
@@ -58,7 +55,6 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
   isPushing,
   isFarting,
   isPlaying,
-  isCheekSpread,
   awaitingFlush = false,
   isFlushing = false,
   isInspecting = false,
@@ -81,7 +77,6 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
   onFartStart,
   onFartEnd,
   onSnip,
-  onQuickSnipSpread,
   onSmackBum,
   onFlush
 }) => {
@@ -300,8 +295,8 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             </span>
           </button>
 
-          {/* Row 2: 4 Supporting Tactile Controls */}
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+          {/* Row 2: 3 Supporting Tactile Controls */}
+          <div className="grid grid-cols-3 gap-2">
             {/* FART (Hold to vent & cool) — Dusty Mint */}
             <button
               type="button"
@@ -345,27 +340,6 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
                   ? `+${smackBonusTotal}`
                   : '3cm+'}
               </span>
-            </button>
-
-            {/* SPREAD SNIP — Pale Butter Yellow */}
-            <button
-              type="button"
-              disabled={!isPlaying || lengthCm < 2}
-              onClick={onQuickSnipSpread}
-              className={`min-h-[52px] flex flex-col items-center justify-center px-1.5 rounded-xl font-display font-extrabold tracking-tight border-2 active:scale-[0.97] transition-all cursor-pointer select-none touch-manipulation ${
-                !isPlaying || lengthCm < 2
-                  ? 'bg-[#e5d9c5] border-[#a3907c] text-[#7a695c] cursor-not-allowed'
-                  : isCheekSpread
-                  ? 'bg-[#edd26b] border-[#594726] text-[#2b211c]'
-                  : 'bg-[#f6e59d] hover:bg-[#f9ecae] border-[#594726] text-[#2b211c] shadow-[0_2px_0_#594726]'
-              }`}
-            >
-              <div className="flex items-center gap-1 text-xs sm:text-sm whitespace-nowrap">
-                <ChevronsLeftRight className="w-3.5 h-3.5" />
-                <span>Spread</span>
-              </div>
-              <span className="text-[10px] font-mono font-bold opacity-85 hidden sm:inline">Shift</span>
-              <span className="text-[10px] font-mono font-bold opacity-85 sm:hidden">Quick</span>
             </button>
 
             {/* CLEAN SNIP — Soft Coral Accent */}

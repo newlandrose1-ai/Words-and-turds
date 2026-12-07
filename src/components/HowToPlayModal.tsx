@@ -13,7 +13,6 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
     { key: 'Space / Hold Push', desc: 'Extend specimen. Watch cheek blush & tremor.' },
     { key: 'F / Fart', desc: 'Gas boost + cool down strained cheeks.' },
     { key: 'S / Smack', desc: 'Tap cheeks for bonus points or risk dropping.' },
-    { key: 'Shift / Spread', desc: 'Clutch quick-cut to relieve high tension.' },
     { key: 'Enter / Snip', desc: 'Clean cut before water or snapping.' }
   ];
 
