@@ -1013,49 +1013,71 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
 
   const activeCallout = CALLOUT_BY_KIND[selectedKind];
   const caliberCm = (mealProfile.girthScale * 3.8).toFixed(1);
+  const heroSizeCm = (
+    latestRecord
+      ? latestRecord.lengthCm
+      : Math.max(21.5, Math.min(31.5, 25.9 * (mealProfile.tensileStrengthMult * 0.55 + 0.45)))
+  ).toFixed(1);
+  const heroGrade =
+    latestRecord?.goldenAscended
+      ? 'S+'
+      : latestRecord?.cleanCut
+      ? 'A+'
+      : mealProfile.qualityGainMult >= 1.12
+      ? 'A+'
+      : mealProfile.qualityGainMult >= 1.0
+      ? 'A'
+      : 'B+';
+  const heroGripDelta = Math.round((mealProfile.tensileStrengthMult - 1) * 100);
+  const heroGripLabel = heroGripDelta >= 0 ? `+${heroGripDelta}%` : `${heroGripDelta}%`;
+  const heroRarity = latestRecord?.goldenAscended
+    ? '24K Gold'
+    : mealProfile.scoreMult >= 1.12
+    ? 'Signature'
+    : mealProfile.tensileStrengthMult >= 1.08
+    ? 'Prime'
+    : 'Classic';
+
   const calloutChips: IngredientCalloutMeta[] = (() => {
     const basePool: InspectIngredientKind[] = ['corn', 'chili', 'mac', 'oat'];
-    const ordered: InspectIngredientKind[] = [starterKind];
-    for (const k of basePool) {
-      if (ordered.length < 4 && !ordered.includes(k)) {
-        ordered.push(k);
-      }
-    }
+    const ordered: InspectIngredientKind[] = basePool.includes(starterKind)
+      ? basePool
+      : [starterKind, ...basePool.slice(0, 3)];
     return ordered.map((k) => CALLOUT_BY_KIND[k]);
   })();
 
   return (
-      <div
-        className={`relative overflow-hidden bg-[#d9eae1] flex flex-col justify-between select-none ${
-          variant === 'embedded'
-            ? 'rounded-3xl border-2 border-[#5a463a] shadow-[0_14px_32px_rgba(59,44,34,0.16)]'
-            : variant === 'compact'
-            ? 'rounded-2xl border-2 border-[#6e5849] shadow-[inset_0_2px_10px_rgba(59,44,34,0.1)]'
-            : ''
-        } ${className}`}
-      >
-        {/* Interactive Rotatable 3D Poop Canvas */}
-        <canvas
-          ref={canvasRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={() => {
-            dragStateRef.current.active = false;
-          }}
-          className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
-        />
+    <div
+      className={`relative overflow-hidden bg-[#d9eae1] flex flex-col justify-between select-none ${
+        variant === 'embedded'
+          ? 'rounded-3xl border-2 border-[#7a6456] shadow-[0_14px_30px_rgba(59,44,34,0.14)]'
+          : variant === 'compact'
+          ? 'rounded-2xl border-2 border-[#6e5849] shadow-[inset_0_2px_10px_rgba(59,44,34,0.1)]'
+          : ''
+      } ${className}`}
+    >
+      {/* Interactive Rotatable 3D Poop Canvas */}
+      <canvas
+        ref={canvasRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          dragStateRef.current.active = false;
+        }}
+        className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing"
+      />
 
-        {/* Top Floating Inspection Bar */}
-        <div className="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-4 pt-2.5 sm:pt-3 pointer-events-none">
-          <div className="pointer-events-auto flex items-center gap-2 bg-[#faf3e6]/94 border-2 border-[#5a463a] rounded-2xl px-2.5 py-1 shadow-md">
-            <span className="text-[11px] font-display font-bold text-[#2b211c]">
-              {variant === 'compact' ? 'Live 3D Build' : '3D Specimen'}
-            </span>
-            <span className="text-[11px] font-mono font-bold text-[#a84234] tabular-nums">
-              {angleDeg}° · Drag
-            </span>
-          </div>
+      {/* Top Floating Inspection Bar */}
+      <div className="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-4 pt-2.5 sm:pt-3 pointer-events-none">
+        <div className="pointer-events-auto flex items-center gap-2 bg-[#faf3e6]/90 border border-[#bfa98e] rounded-full px-3 py-1 shadow-xs">
+          <span className="text-[11px] font-display font-bold text-[#2b211c]">
+            {variant === 'compact' ? 'Live 3D Build' : '3D Specimen'}
+          </span>
+          <span className="text-[11px] font-mono font-semibold text-[#6e5849] tabular-nums">
+            {angleDeg}° · Drag
+          </span>
+        </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
           <button
@@ -1065,9 +1087,9 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
             }}
             aria-label="Rotate specimen 360"
             title="Spin Specimen"
-            className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
+            className="min-w-[36px] min-h-[36px] px-2.5 rounded-full bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#bfa98e] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
           >
-            <RotateCw className="w-4 h-4" />
+            <RotateCw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Spin</span>
           </button>
 
@@ -1077,7 +1099,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
               onClick={onOpenFullscreen}
               aria-label="Open fullscreen specimen inspector"
               title="Fullscreen Inspect"
-              className="plaque-btn min-w-[40px] min-h-[40px] px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-bold text-[#2b211c] cursor-pointer"
+              className="min-w-[36px] min-h-[36px] px-2.5 rounded-full bg-[#faf3e6]/92 hover:bg-[#fffaf0] border border-[#bfa98e] flex items-center justify-center gap-1 text-xs font-bold text-[#3f3027] shadow-xs transition-colors cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Expand</span>
@@ -1089,7 +1111,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close inspection mode"
-              className="plaque-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#2b211c] cursor-pointer"
+              className="plaque-btn min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#2b211c] cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1101,21 +1123,21 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
       {variant !== 'compact' && (
         <aside
           aria-label="Caliber ruler"
-          className={`pointer-events-none absolute left-2.5 sm:left-3.5 top-16 ${
+          className={`pointer-events-none absolute left-2.5 sm:left-3.5 top-14 ${
             variant === 'fullscreen' ? 'bottom-48' : 'bottom-36'
-          } flex flex-col justify-between py-2 px-1.5 rounded-2xl bg-[#faf3e6]/84 border-2 border-[#6e5849]/75 shadow-sm font-mono tabular-nums text-[10px] font-bold text-[#2b211c] z-10`}
+          } flex flex-col justify-between py-2 px-1.5 rounded-2xl bg-[#faf3e6]/80 border border-[#bfa98e]/85 shadow-xs font-mono tabular-nums text-[10px] font-bold text-[#3f3027] z-10`}
         >
-          <div className="text-[9px] text-[#a84234] text-center leading-tight">
+          <div className="text-[9px] text-[#7a5d48] text-center leading-tight">
             CAL
             <span className="block text-[10px] text-[#2b211c]">Ø{caliberCm}</span>
           </div>
 
-          <div className="flex-1 flex flex-col justify-between my-2 border-l-2 border-[#5a463a]/65 pl-1.5">
+          <div className="flex-1 flex flex-col justify-between my-2 border-l-2 border-[#7a6456]/55 pl-1.5">
             {[0, 5, 10, 15, 20, 25, 30].map((cm) => (
               <div key={cm} className="flex items-center gap-1">
                 <span
-                  className={`block bg-[#5a463a] ${
-                    cm % 10 === 0 ? 'w-3 h-[2px]' : 'w-1.5 h-[1.5px] opacity-65'
+                  className={`block bg-[#6e5849] ${
+                    cm % 10 === 0 ? 'w-3 h-[2px]' : 'w-1.5 h-[1.5px] opacity-60'
                   }`}
                 />
                 {cm % 10 === 0 && <span className="text-[9.5px] leading-none">{cm}</span>}
@@ -1129,26 +1151,50 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         </aside>
       )}
 
+      {/* Top-Right Compact Key Specimen Stats Overlay (Size / Grade / Grip / Rarity) */}
+      {variant !== 'compact' && !showMultipliers && (
+        <div
+          aria-label="Specimen key stats"
+          className="pointer-events-none absolute top-14 right-2.5 sm:right-3.5 z-10 flex flex-col items-end gap-1 font-mono tabular-nums"
+        >
+          <div className="px-2.5 py-1 rounded-xl bg-[#faf3e6]/90 border border-[#bfa98e] shadow-xs text-right">
+            <div className="text-[9.5px] uppercase tracking-wider text-[#7c6556] font-bold leading-none">
+              Size
+            </div>
+            <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] leading-tight">
+              {heroSizeCm} cm
+            </div>
+          </div>
+          <div className="px-2.5 py-1 rounded-xl bg-[#faf3e6]/88 border border-[#cbb8a0] shadow-xs text-[10.5px] font-bold text-[#4a3a31] flex items-center gap-1.5">
+            <span>Grade {heroGrade}</span>
+            <span aria-hidden="true" className="opacity-45">·</span>
+            <span>Grip {heroGripLabel}</span>
+            <span aria-hidden="true" className="opacity-45">·</span>
+            <span className="text-[#355e4f]">{heroRarity}</span>
+          </div>
+        </div>
+      )}
+
       {/* Optional Right Side Live Multipliers (used in Desktop 16:9 Loadout + Inspect hybrid) */}
       {showMultipliers && variant !== 'compact' && (
         <div
           aria-label="Live Loadout Multipliers"
           className="absolute top-16 right-3 sm:right-4 flex flex-col gap-1.5 pointer-events-none font-mono tabular-nums z-10"
         >
-          <div className="px-2.5 py-1 rounded-full bg-[#fcf4ce]/95 border border-[#b5973b] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2.5 min-w-[112px]">
-            <span className="text-[#6b5514]">Rate</span>
+          <div className="px-2.5 py-1 rounded-full bg-[#faf3e6]/92 border border-[#bfa98e] text-[#2b211c] text-[11px] font-bold shadow-xs flex items-center justify-between gap-2.5 min-w-[112px]">
+            <span className="text-[#6e5849]">Rate</span>
             <span>{mealProfile.pushSpeedMult.toFixed(2)}x</span>
           </div>
-          <div className="px-2.5 py-1 rounded-full bg-[#deefe9]/95 border border-[#568473] text-[#1f3b2c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2.5 min-w-[112px]">
+          <div className="px-2.5 py-1 rounded-full bg-[#deefe9]/92 border border-[#7b9a8e] text-[#1f3b2c] text-[11px] font-bold shadow-xs flex items-center justify-between gap-2.5 min-w-[112px]">
             <span className="text-[#355e4f]">Tensile</span>
             <span>{mealProfile.tensileStrengthMult.toFixed(2)}x</span>
           </div>
-          <div className="px-2.5 py-1 rounded-full bg-[#ebe4f3]/95 border border-[#76638c] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2.5 min-w-[112px]">
+          <div className="px-2.5 py-1 rounded-full bg-[#ebe4f3]/92 border border-[#9686ab] text-[#2b211c] text-[11px] font-bold shadow-xs flex items-center justify-between gap-2.5 min-w-[112px]">
             <span className="text-[#4f3d66]">Mass</span>
             <span>{mealProfile.bonusWeightMult.toFixed(2)}x</span>
           </div>
-          <div className="px-2.5 py-1 rounded-full bg-[#fde8dd]/95 border border-[#c46b5a] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2.5 min-w-[112px]">
-            <span className="text-[#8f3828]">Score</span>
+          <div className="px-2.5 py-1 rounded-full bg-[#f5eae2]/92 border border-[#bfa190] text-[#2b211c] text-[11px] font-bold shadow-xs flex items-center justify-between gap-2.5 min-w-[112px]">
+            <span className="text-[#6d462f]">Score</span>
             <span>{mealProfile.scoreMult.toFixed(2)}x</span>
           </div>
         </div>
@@ -1166,100 +1212,96 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
         </div>
       )}
 
-      {/* Bottom Floating Soft Cream Ingredient Callout Sheet */}
+      {/* Bottom Quiet Cream Overlay: Selected Ingredient Callout + Tappable Ingredient Pills */}
       {variant !== 'compact' && (
         <div
-          className={`relative z-10 px-3 sm:px-4 pb-3 w-full mx-auto space-y-2 pointer-events-auto ${
+          className={`relative z-10 px-2.5 sm:px-3.5 pb-2.5 sm:pb-3 w-full mx-auto space-y-2 pointer-events-auto ${
             variant === 'fullscreen' ? 'max-w-lg' : 'max-w-full'
           }`}
         >
-        <div className="venue-cream-card rounded-2xl border-2 border-[#d96152] ring-2 ring-[#e97767]/30 p-2.5 sm:p-3 shadow-[0_10px_24px_rgba(59,44,34,0.2)] space-y-2">
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#fde8dd] border-2 border-[#d96152] flex items-center justify-center shrink-0">
-                <MealComponentIcon itemId={activeCallout.mealItemId} className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[10.5px] font-mono font-bold text-[#a84234] leading-tight">
-                  Tap an ingredient on the turd
+          <div className="rounded-2xl bg-[#faf3e6]/92 backdrop-blur-sm border border-[#bfa98e] p-2.5 shadow-[0_6px_16px_rgba(59,44,34,0.12)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#efe3cf] border border-[#bfa98e] flex items-center justify-center shrink-0">
+                  <MealComponentIcon itemId={activeCallout.mealItemId} className="w-5 h-5" />
                 </div>
-                <div className="text-xs sm:text-sm font-display font-bold text-[#2b211c] leading-snug truncate">
-                  {activeCallout.dishTitle}{' '}
-                  <span aria-hidden="true" className="text-[#d96152]">
-                    •
-                  </span>{' '}
-                  <span className="text-[#2c6b3f] font-mono text-xs">{activeCallout.statSummary}</span>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-[13px] font-display font-bold text-[#2b211c] leading-tight truncate">
+                    {activeCallout.dishTitle}
+                  </div>
+                  <div className="text-[11px] font-mono text-[#355e4f] font-semibold leading-tight truncate">
+                    {activeCallout.statSummary}
+                  </div>
                 </div>
               </div>
+
+              {latestRecord?.goldenAscended && (
+                <div className="hidden sm:flex items-center gap-1 text-[10.5px] font-mono font-bold text-[#4a3912] bg-[#f7edc6] border border-[#bfa65a] px-2 py-0.5 rounded-full shrink-0">
+                  <CrownGoldIcon className="w-3.5 h-3.5" />
+                  <span>{latestRecord.lengthCm.toFixed(1)} cm</span>
+                </div>
+              )}
             </div>
 
-            {latestRecord && (
-              <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono font-bold text-[#2b211c] bg-[#fcf4ce] border border-[#b5973b] px-2 py-1 rounded-xl shrink-0">
-                {latestRecord.goldenAscended && <CrownGoldIcon className="w-3.5 h-3.5" />}
-                <span>{latestRecord.lengthCm.toFixed(1)} cm</span>
-              </div>
-            )}
+            {/* Tappable Ingredient Pills */}
+            <div className="flex flex-wrap sm:grid sm:grid-cols-4 items-center gap-1.5">
+              {calloutChips.map((chip) => {
+                const isSel =
+                  selectedKind === chip.kind || (chip.kind === 'oat' && selectedKind === 'flax');
+                return (
+                  <button
+                    key={chip.kind}
+                    type="button"
+                    onClick={() => {
+                      setSelectedKind(chip.kind);
+                      setSelectedChunkId(null);
+                      pokeRef.current = 0.55;
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-full border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 truncate ${
+                      isSel
+                        ? 'bg-[#e3efe9] border-[#568473] text-[#1f3b2c] shadow-xs'
+                        : 'bg-[#fffaf0]/90 border-[#cbb8a0] text-[#5c4a40] hover:border-[#8c7665] hover:text-[#2b211c]'
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full border border-[#2b211c]/35 shrink-0"
+                      style={{ backgroundColor: chip.accentDot }}
+                    />
+                    <span className="truncate">{chip.chipLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Interactive Ingredient Callout Chips */}
-          <div className="grid grid-cols-4 gap-1.5">
-            {calloutChips.map((chip) => {
-              const isSel =
-                selectedKind === chip.kind || (chip.kind === 'oat' && selectedKind === 'flax');
-              return (
-                <button
-                  key={chip.kind}
-                  type="button"
-                  onClick={() => {
-                    setSelectedKind(chip.kind);
-                    setSelectedChunkId(null);
-                    pokeRef.current = 0.55;
-                  }}
-                  className={`min-h-[34px] px-1.5 py-1 rounded-xl border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1 truncate ${
-                    isSel
-                      ? 'bg-[#f6c5af]/85 border-[#c95647] text-[#2b211c] shadow-xs'
-                      : 'bg-[#fffaf0]/85 border-[#cbb8a0] text-[#5c4a40] hover:border-[#d96152]'
-                  }`}
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full border border-[#2b211c]/40 shrink-0"
-                    style={{ backgroundColor: chip.accentDot }}
-                  />
-                  <span className="truncate">{chip.chipLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+          {/* Fullscreen Modal Action Buttons */}
+          {variant === 'fullscreen' && onEditLoadout && onStartPrecisionTrial && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  onEditLoadout();
+                }}
+                className="plaque-btn min-h-[44px] px-3 rounded-xl font-display font-bold text-sm text-[#2b211c] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <UtensilsCrossed className="w-4 h-4" />
+                <span>Change Meal</span>
+              </button>
 
-        {/* Fullscreen Modal Action Buttons */}
-        {variant === 'fullscreen' && onEditLoadout && onStartPrecisionTrial && (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onClose?.();
-                onEditLoadout();
-              }}
-              className="plaque-btn min-h-[44px] px-3 rounded-xl font-display font-bold text-sm text-[#2b211c] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <UtensilsCrossed className="w-4 h-4" />
-              <span>Change Meal</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose?.();
-                onStartPrecisionTrial();
-              }}
-              className="plaque-btn-coral min-h-[44px] px-3 rounded-xl font-display font-bold text-sm text-[#231714] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Target className="w-4 h-4" />
-              <span>Precision Trial</span>
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  onStartPrecisionTrial();
+                }}
+                className="plaque-btn-coral min-h-[44px] px-3 rounded-xl font-display font-bold text-sm text-[#231714] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Target className="w-4 h-4" />
+                <span>Precision Trial</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

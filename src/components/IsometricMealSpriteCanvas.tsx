@@ -1597,10 +1597,10 @@ export const IsometricMealSpriteCanvas: React.FC<IsometricMealSpriteCanvasProps>
 
       // Gentle vertical levitation bob + spring selection lift + aggressive chomp tremor
       const bobY = currentStage >= 4 ? 0 : Math.sin(elapsed * 2.2) * (size * 0.018);
-      const springLift = Math.sin(selectPulse * Math.PI) * (size * 0.055);
-      const scale = size * 0.56;
+      const springLift = Math.sin(selectPulse * Math.PI) * (size * 0.048);
+      const scale = size * 0.54;
       const cx = w * 0.5 + (impact > 0.12 ? Math.sin(elapsed * 68) * impact * 4.5 : 0);
-      const cy = h * 0.56 + bobY - springLift + (impact > 0.18 ? Math.cos(elapsed * 58) * impact * 1.8 : 0);
+      const cy = h * 0.54 + bobY - springLift + (impact > 0.18 ? Math.cos(elapsed * 58) * impact * 1.8 : 0);
 
       // Soft selection glow halo ring behind dish
       if (selectPulse > 0.02) {

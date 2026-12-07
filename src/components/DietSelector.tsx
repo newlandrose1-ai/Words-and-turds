@@ -1,5 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Lock, Map as MapIcon, RefreshCw, Sparkles, Utensils } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Map as MapIcon,
+  RefreshCw,
+  Sparkles,
+  Store,
+  Utensils
+} from 'lucide-react';
 import {
   Competitor,
   ComposedMealProfile,
@@ -36,17 +48,56 @@ interface DietSelectorProps {
   isMidRound?: boolean;
   stageTitle?: string;
   nextOpponent?: Competitor;
+  initialStep?: 'side' | 'main' | 'drink' | 'skin';
 }
 
 type MenuStep = 'side' | 'main' | 'drink' | 'skin';
 
 const STEP_ORDER: MenuStep[] = ['side', 'main', 'drink', 'skin'];
 
-const STEP_META: Record<MenuStep, { stepNum: number; label: string; subtitle: string }> = {
-  side: { stepNum: 1, label: 'Starter', subtitle: 'Pick & eat crunchy chunks' },
-  main: { stepNum: 2, label: 'Main', subtitle: 'Pick & eat body course' },
-  drink: { stepNum: 3, label: 'Drink', subtitle: 'Pick & gulp finish' },
-  skin: { stepNum: 4, label: 'Contender', subtitle: 'Pick playable character' }
+const STEP_META: Record<
+  MenuStep,
+  {
+    stepNum: number;
+    label: string;
+    stationName: string;
+    codePrefix: string;
+    courseTag: string;
+    subtitle: string;
+  }
+> = {
+  side: {
+    stepNum: 1,
+    label: 'Starter',
+    stationName: 'CRUNCH & FRY BAR',
+    codePrefix: 'A',
+    courseTag: 'SIDE ORDER',
+    subtitle: 'Swipe combos · eat to unlock grill'
+  },
+  main: {
+    stepNum: 2,
+    label: 'Main',
+    stationName: 'HOT GRILL & BUNS',
+    codePrefix: 'B',
+    courseTag: 'MAIN ENTREE',
+    subtitle: 'Swipe mains · eat to unlock drinks'
+  },
+  drink: {
+    stepNum: 3,
+    label: 'Drink',
+    stationName: 'FIZZ & SLUSH FOUNTAIN',
+    codePrefix: 'C',
+    courseTag: 'BEVERAGE',
+    subtitle: 'Swipe drinks · gulp to pick fighter'
+  },
+  skin: {
+    stepNum: 4,
+    label: 'Contender',
+    stationName: 'STALL LINEUP',
+    codePrefix: 'D',
+    courseTag: 'CONTENDER',
+    subtitle: 'Pick your challenger for the bowl'
+  }
 };
 
 function formatStatDeltas(effects: MealComponent['effects']): Array<{ label: string; positive: boolean }> {
@@ -187,9 +238,10 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   onBack,
   backLabel,
   isMidRound = false,
-  nextOpponent
+  nextOpponent,
+  initialStep
 }) => {
-  const [activeStep, setActiveStep] = useState<MenuStep>('side');
+  const [activeStep, setActiveStep] = useState<MenuStep>(initialStep || 'side');
   const [eatenCourses, setEatenCourses] = useState<Record<MealCategory, boolean>>(() => ({
     side: isMidRound,
     main: isMidRound,
@@ -197,6 +249,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   }));
   const [contenderPicked, setContenderPicked] = useState<boolean>(isMidRound);
   const [selectBurstTick, setSelectBurstTick] = useState<number>(0);
+  const [swipeOffsetX, setSwipeOffsetX] = useState<number>(0);
+  const [swipeDirection, setSwipeDirection] = useState<'next' | 'prev' | null>(null);
+  const [menuFlipTick, setMenuFlipTick] = useState<number>(0);
+  const [isWideViewport, setIsWideViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+  );
   const [eatingState, setEatingState] = useState<{
     course: MealCategory;
     itemId: string;
@@ -204,8 +262,17 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     burstTick: number;
     label: string;
   } | null>(null);
+
   const eatTimersRef = useRef<number[]>([]);
   const fighterSectionRef = useRef<HTMLDivElement | null>(null);
+  const swipeGestureRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    axis: 'x' | 'y' | null;
+  }>({ active: false, pointerId: -1, startX: 0, startY: 0, axis: null });
+
   const activeSkin = getPlayerSkin(playerSkinId);
 
   const allMealsEaten = eatenCourses.side && eatenCourses.main && eatenCourses.drink;
@@ -219,9 +286,25 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
   const isStepUnlocked = (stepKey: MenuStep): boolean => {
     if (isMidRound) return true;
+    if (stepKey === 'skin' && initialStep === 'skin') return true;
     const idx = STEP_ORDER.indexOf(stepKey);
     return idx <= highestUnlockedIndex;
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mql = window.matchMedia('(min-width: 640px)');
+    const onChange = () => setIsWideViewport(mql.matches);
+    onChange();
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (initialStep) {
+      setActiveStep(initialStep);
+    }
+  }, [initialStep]);
 
   const clearEatTimers = () => {
     eatTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -231,6 +314,60 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   useEffect(() => {
     return () => clearEatTimers();
   }, []);
+
+  const mealCategories: Array<{
+    key: MealCategory;
+    items: MealComponent[];
+    selectedId: string;
+  }> = [
+    { key: 'side', items: MEAL_SIDES, selectedId: mealSelection.sideId },
+    { key: 'main', items: MEAL_MAINS, selectedId: mealSelection.mainId },
+    { key: 'drink', items: MEAL_DRINKS, selectedId: mealSelection.drinkId }
+  ];
+
+  const handleSelectItem = (item: MealComponent) => {
+    clearEatTimers();
+    setEatingState(null);
+    setEatenCourses((prev) => ({ ...prev, [item.category]: isMidRound }));
+    sounds.playMealSelect(item.category, item.id);
+    triggerHaptic([14]);
+    setSelectBurstTick((t) => t + 1);
+    if (item.category === 'main') {
+      onUpdateSelection({ ...mealSelection, mainId: item.id });
+    } else if (item.category === 'drink') {
+      onUpdateSelection({ ...mealSelection, drinkId: item.id });
+    } else {
+      onUpdateSelection({ ...mealSelection, sideId: item.id });
+    }
+  };
+
+  const navigateMenuBy = (courseKey: MealCategory, delta: -1 | 1) => {
+    if (eatingState) return;
+    const cat = mealCategories.find((c) => c.key === courseKey);
+    if (!cat || cat.items.length === 0) return;
+    const curIndex = Math.max(
+      0,
+      cat.items.findIndex((i) => i.id === cat.selectedId)
+    );
+    const nextIndex = (curIndex + delta + cat.items.length) % cat.items.length;
+    setSwipeDirection(delta > 0 ? 'next' : 'prev');
+    setMenuFlipTick((t) => t + 1);
+    handleSelectItem(cat.items[nextIndex]);
+  };
+
+  const jumpToMenuIndex = (courseKey: MealCategory, targetIndex: number) => {
+    if (eatingState) return;
+    const cat = mealCategories.find((c) => c.key === courseKey);
+    if (!cat || !cat.items[targetIndex]) return;
+    const curIndex = Math.max(
+      0,
+      cat.items.findIndex((i) => i.id === cat.selectedId)
+    );
+    if (curIndex === targetIndex) return;
+    setSwipeDirection(targetIndex > curIndex ? 'next' : 'prev');
+    setMenuFlipTick((t) => t + 1);
+    handleSelectItem(cat.items[targetIndex]);
+  };
 
   const triggerEatCourse = (courseKey: MealCategory) => {
     const selectedItem =
@@ -304,7 +441,13 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Enter') {
+      if (e.code === 'ArrowLeft' && activeStep !== 'skin') {
+        e.preventDefault();
+        navigateMenuBy(activeStep, -1);
+      } else if (e.code === 'ArrowRight' && activeStep !== 'skin') {
+        e.preventDefault();
+        navigateMenuBy(activeStep, 1);
+      } else if (e.code === 'Enter') {
         e.preventDefault();
         if (eatingState) return;
         if (activeStep !== 'skin' && !isMidRound) {
@@ -321,22 +464,6 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  const handleSelectItem = (item: MealComponent) => {
-    clearEatTimers();
-    setEatingState(null);
-    setEatenCourses((prev) => ({ ...prev, [item.category]: isMidRound }));
-    sounds.playMealSelect(item.category, item.id);
-    triggerHaptic([14]);
-    setSelectBurstTick((t) => t + 1);
-    if (item.category === 'main') {
-      onUpdateSelection({ ...mealSelection, mainId: item.id });
-    } else if (item.category === 'drink') {
-      onUpdateSelection({ ...mealSelection, drinkId: item.id });
-    } else {
-      onUpdateSelection({ ...mealSelection, sideId: item.id });
-    }
-  };
-
   const handlePickContender = (skinId: PlayerSkinId) => {
     onSelectPlayerSkin(skinId);
     setContenderPicked(true);
@@ -345,22 +472,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     triggerHaptic([24]);
   };
 
-  const mealCategories: Array<{
-    key: MealCategory;
-    items: MealComponent[];
-    selectedId: string;
-  }> = [
-    { key: 'side', items: MEAL_SIDES, selectedId: mealSelection.sideId },
-    { key: 'main', items: MEAL_MAINS, selectedId: mealSelection.mainId },
-    { key: 'drink', items: MEAL_DRINKS, selectedId: mealSelection.drinkId }
-  ];
-
   const primaryActionLabel = isMidRound
     ? 'Save & Return to Stall'
     : activeStep !== 'skin'
     ? activeStep === 'drink'
-      ? 'Confirm & Drink -> Step 4: Contender'
-      : `Confirm & Eat ${STEP_META[activeStep].label} -> Step ${STEP_META[activeStep].stepNum + 1}`
+      ? 'Gulp Drink -> Pick Contender'
+      : `Eat ${STEP_META[activeStep].label} -> Next Course`
     : gameMode === 'TOURNAMENT'
     ? 'Start Pooping'
     : 'Start Precision Trial';
@@ -381,7 +498,6 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
   };
 
   const resolvedBackLabel = backLabel || (isMidRound ? 'Back to Stall' : 'Menu');
-
   const buildBars = computeBuildBars(mealProfile);
 
   const renderBuildSummaryCard = (compact = false) => (
@@ -389,7 +505,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8f3828]">
-            Active Build Archetype
+            Active Order Tray Spec
           </div>
           <h3 className="text-sm sm:text-base font-display font-bold text-[#2b211c] leading-tight">
             {mealProfile.rpgArchetype}
@@ -453,7 +569,6 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         </div>
       </div>
 
-      {/* Trade-off Summary Line */}
       <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#5c4a40] pt-1 border-t border-[#dfd2bc]">
         <span className="truncate">
           <strong className="text-[#2b211c]">Handling:</strong> {mealProfile.tradeOffSummary}
@@ -467,13 +582,24 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     </div>
   );
 
-  const renderSelectedDishTurntable = (courseKey: MealCategory) => {
-    const selectedItem =
-      courseKey === 'main'
-        ? mealProfile.main
-        : courseKey === 'drink'
-        ? mealProfile.drink
-        : mealProfile.side;
+  /**
+   * Mall Fast-Food Outlet Swipable Single-Item Menu Board
+   * - One featured item visible at a time
+   * - Horizontal pointer swipe + Prev/Next arrows + numbered combo tabs
+   * - Detailed 3D isometric food model positioned to the LEFT and floating ABOVE the flat laminated menu card
+   */
+  const renderFastFoodMenuBoard = (courseKey: MealCategory) => {
+    const cat = mealCategories.find((c) => c.key === courseKey);
+    if (!cat) return null;
+
+    const activeIndex = Math.max(
+      0,
+      cat.items.findIndex((i) => i.id === cat.selectedId)
+    );
+    const selectedItem = cat.items[activeIndex] || cat.items[0];
+    const meta = STEP_META[courseKey];
+    const statDeltas = formatStatDeltas(selectedItem.effects);
+
     const isEatingHere = eatingState?.course === courseKey && eatingState.itemId === selectedItem.id;
     const isAlreadyEaten = eatenCourses[courseKey] && !isEatingHere;
     const biteStage = isEatingHere ? eatingState.biteStage : 0;
@@ -486,227 +612,331 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         : 'animate-chomp-shake-b'
       : '';
 
+    const flipAnimClass =
+      !isEatingHere && swipeDirection === 'next'
+        ? 'animate-menu-flip-next'
+        : !isEatingHere && swipeDirection === 'prev'
+        ? 'animate-menu-flip-prev'
+        : '';
+
+    const comboCode = `${meta.codePrefix}0${activeIndex + 1}`;
+    const modelSize = isWideViewport ? 186 : 138;
+
+    const onMenuPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (eatingState) return;
+      const target = e.target as HTMLElement | null;
+      // Let interactive buttons or the 3D spinning food canvas handle their own drag
+      if (target?.closest('button, [data-iso-spin="true"]')) return;
+      swipeGestureRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        axis: null
+      };
+    };
+
+    const onMenuPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+      const g = swipeGestureRef.current;
+      if (!g.active || g.pointerId !== e.pointerId) return;
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      if (!g.axis) {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          g.axis = 'x';
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+        } else if (Math.abs(dy) > 10) {
+          g.axis = 'y';
+          g.active = false;
+          return;
+        }
+      }
+      if (g.axis === 'x') {
+        const clamped = Math.max(-96, Math.min(96, dx));
+        setSwipeOffsetX(clamped);
+      }
+    };
+
+    const finishSwipe = (e: React.PointerEvent<HTMLDivElement>) => {
+      const g = swipeGestureRef.current;
+      if (!g.active || g.pointerId !== e.pointerId) return;
+      const dx = e.clientX - g.startX;
+      const wasHorizontal = g.axis === 'x';
+      g.active = false;
+      g.axis = null;
+      setSwipeOffsetX(0);
+      if (wasHorizontal && Math.abs(dx) >= 42) {
+        navigateMenuBy(courseKey, dx < 0 ? 1 : -1);
+      }
+    };
+
     return (
-      <div className={`tile-grime-surface relative rounded-2xl border-2 border-[#6b8579] px-3.5 py-2.5 flex items-center gap-3.5 overflow-hidden shadow-[inset_0_2px_10px_rgba(43,33,28,0.1)] ${chompShakeClass}`}>
+      <div className="tile-grime-surface relative rounded-3xl border-2 border-[#5c7369] p-3 sm:p-4 shadow-[inset_0_3px_14px_rgba(43,33,28,0.12)] overflow-visible">
+        {/* Mall Food Court Counter Illuminated Overhead Sign Strip */}
+        <div className="flex items-center justify-between gap-2 pb-2.5 mb-1 border-b border-[#5c7369]/35">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#2b211c] text-[#fcf4ce] text-[10.5px] font-mono font-bold tracking-wider uppercase shadow-xs shrink-0">
+              <Store className="w-3.5 h-3.5 text-[#f59788]" />
+              <span>{meta.stationName}</span>
+            </span>
+            <span className="hidden sm:inline text-[11px] font-mono font-bold text-[#2b4238] truncate">
+              Swipe menu card or tap arrows
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10.5px] font-bold">
+            <span className="px-2 py-0.5 rounded-lg bg-[#fffaf0]/95 border border-[#7c6556] text-[#2b211c] tabular-nums">
+              ITEM 0{activeIndex + 1} / 0{cat.items.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Swipable Single-Item Menu Stage:
+            Top/Left breathing room lets the 3D dish sit ABOVE and LEFT of the flat printed menu */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(circle at 22% 50%, rgba(255,250,240,0.42) 0%, transparent 52%)'
-          }}
-        />
-        <div
-          className="relative z-10 w-[112px] h-[112px] sm:w-[126px] sm:h-[126px] rounded-2xl border-2 border-[#5a463a] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(59,44,34,0.16),inset_0_2px_6px_rgba(255,255,255,0.65)] overflow-hidden"
-          style={getPastelCircleStyle(selectedItem)}
+          onPointerDown={onMenuPointerDown}
+          onPointerMove={onMenuPointerMove}
+          onPointerUp={finishSwipe}
+          onPointerCancel={finishSwipe}
+          className={`relative pt-4 sm:pt-5 pb-1 select-none touch-pan-y cursor-grab active:cursor-grabbing ${chompShakeClass}`}
         >
-          <span
-            key={`turntable-sheen-${selectedItem.id}-${selectBurstTick}`}
-            aria-hidden="true"
-            className="item-sheen-sweep pointer-events-none absolute inset-0 z-20"
-          />
-          <IsometricMealSpriteCanvas
-            itemId={selectedItem.id}
-            category={selectedItem.category}
-            size={112}
-            interactive={!isEatingHere}
-            showPedestal={true}
-            spinSpeed={isEatingHere ? 1.85 : 0.95}
-            biteStage={biteStage}
-            biteBurstTick={burstTick}
-            selectBurstTick={selectBurstTick}
-            eatingLabel={eatingLabel}
-          />
-          <span className="pointer-events-none absolute bottom-1 right-1.5 text-[8.5px] font-mono font-bold uppercase tracking-wider text-[#5c4a40] bg-[#faf3e6]/85 px-1.5 py-0.5 rounded-md border border-[#cbb9a3]">
-            {isEatingHere ? `Bite ${biteStage}/4` : '3D Spin'}
-          </span>
-        </div>
-
-        <div className="relative z-10 flex-1 min-w-0 space-y-1.5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="px-2 py-0.5 rounded-full bg-[#faf3e6] border border-[#7c6556] text-[10px] font-mono font-bold uppercase tracking-wider text-[#5c4a40]">
-              {STEP_META[courseKey].label} Turntable
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-[#ebe4f3] border border-[#9c89b3] text-[10px] font-mono font-bold text-[#423254]">
-              {selectedItem.poopTraitLabel}
-            </span>
-            {isAlreadyEaten && (
-              <span className="px-2 py-0.5 rounded-full bg-[#d7efe1] border border-[#669c87] text-[10px] font-mono font-bold text-[#1d5e37] inline-flex items-center gap-1">
-                <Check className="w-3 h-3 stroke-[3]" /> Eaten
-              </span>
-            )}
-          </div>
-          <h4 className="text-base sm:text-lg font-display font-bold text-[#2b211c] leading-tight truncate">
-            {selectedItem.name}
-          </h4>
-          <p className="text-[11px] font-mono text-[#2e473c] leading-snug line-clamp-2">
-            {selectedItem.specialTrait}
-          </p>
-
-          <div className="pt-0.5 flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              disabled={Boolean(eatingState)}
-              onClick={() => triggerEatCourse(courseKey)}
-              className={`min-h-[36px] px-3.5 py-1 rounded-xl text-xs font-display font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] disabled:opacity-65 disabled:cursor-wait ${
-                isAlreadyEaten ? 'plaque-btn text-[#2b211c]' : 'plaque-btn-coral text-[#231714]'
-              }`}
+          <div
+            key={`${courseKey}-${selectedItem.id}-${menuFlipTick}`}
+            style={
+              swipeOffsetX !== 0
+                ? {
+                    transform: `translate3d(${swipeOffsetX}px, 0, 0) rotate(${(swipeOffsetX * 0.018).toFixed(2)}deg)`,
+                    transition: 'none'
+                  }
+                : { transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)' }
+            }
+            className={`relative ${flipAnimClass}`}
+          >
+            {/* 1. FLOATING 3D DETAILED FOOD MODEL — LEFT of menu & sitting ABOVE the flat board */}
+            <div
+              data-iso-spin="true"
+              className="absolute -left-2.5 sm:left-0 -top-5 sm:-top-7 z-30 flex flex-col items-center pointer-events-auto"
+              style={{
+                width: modelSize,
+                filter: 'drop-shadow(0 18px 16px rgba(43, 33, 28, 0.32))'
+              }}
             >
-              <Utensils className="w-3.5 h-3.5" />
-              <span>
-                {isEatingHere
-                  ? courseKey === 'drink'
-                    ? `Sipping (${biteStage}/4)...`
-                    : `Chomping (${biteStage}/4)...`
-                  : isAlreadyEaten
-                  ? courseKey === 'drink'
-                    ? `Drink Again & Advance`
-                    : `Eat Again & Advance`
-                  : courseKey === 'drink'
-                  ? `Confirm & Drink`
-                  : `Confirm & Eat ${STEP_META[courseKey].label}`}
+              <IsometricMealSpriteCanvas
+                itemId={selectedItem.id}
+                category={selectedItem.category}
+                size={modelSize}
+                interactive={!isEatingHere}
+                showPedestal={true}
+                spinSpeed={isEatingHere ? 1.85 : 0.92}
+                biteStage={biteStage}
+                biteBurstTick={burstTick}
+                selectBurstTick={selectBurstTick}
+                eatingLabel={eatingLabel}
+              />
+              <span className="pointer-events-none -mt-3 sm:-mt-3.5 px-2 py-0.5 rounded-full bg-[#2b211c]/88 text-[#faf3e6] border border-[#7c6556] text-[9px] font-mono font-bold uppercase tracking-wider shadow-sm">
+                {isEatingHere ? `Bite ${biteStage}/4` : '3D · Spin Food'}
               </span>
-            </button>
+            </div>
 
-            {isEatingHere && (
-              <div className="flex items-center gap-1" aria-label="Bite progress">
-                {[1, 2, 3, 4].map((pip) => (
-                  <span
-                    key={pip}
-                    className={`w-2.5 h-2.5 rounded-full border border-[#452923] transition-all ${
-                      biteStage >= pip ? 'bg-[#e97767] scale-110' : 'bg-[#faf3e6]'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
+            {/* 2. FLAT PRINTED MALL OUTLET LAMINATED MENU SHEET (Sits flat beneath/right of 3D food) */}
+            <div className="relative z-10 rounded-2xl bg-[#fffdf7] border-2 border-[#4a392e] shadow-[0_3px_0_#d5c3a6,0_10px_22px_rgba(43,33,28,0.12)] overflow-hidden">
+              {/* Subtle flat printed inner menu border & diner top pinstripe */}
+              <div className="h-2 w-full bg-[repeating-linear-gradient(90deg,#e97767_0px,#e97767_18px,#faf3e6_18px,#faf3e6_24px,#669c87_24px,#669c87_42px,#faf3e6_42px,#faf3e6_48px)] border-b border-[#4a392e]" />
 
-  const renderMealCourseStrip = (courseKey: MealCategory) => {
-    const cat = mealCategories.find((c) => c.key === courseKey);
-    if (!cat) return null;
-
-    return (
-      <div
-        key={cat.key}
-        className="tile-grime-surface relative rounded-3xl border-2 border-[#5c7369] p-3 sm:p-3.5 shadow-[inset_0_3px_12px_rgba(43,33,28,0.12)] overflow-hidden"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse at 50% 45%, transparent 56%, rgba(88, 72, 54, 0.14) 100%), radial-gradient(circle at 14% 18%, rgba(154, 122, 86, 0.11) 0%, transparent 28%)'
-          }}
-        />
-
-        <div className="relative z-10 flex items-center justify-between px-1 pb-2 text-[10.5px] font-mono font-bold text-[#2c4238]">
-          <span>
-            {cat.items.length} {STEP_META[cat.key].label} Options · Swipe or click
-          </span>
-          <span className="text-[#78350f] bg-[#faf3e6]/90 border border-[#bfa98f] px-2 py-0.5 rounded-full">
-            Equipped: {cat.items.find((i) => i.id === cat.selectedId)?.shortName}
-          </span>
-        </div>
-
-        <div className="relative z-10 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1.5 pt-0.5 px-0.5 -mx-0.5">
-          {cat.items.map((item) => {
-            const isSelected = cat.selectedId === item.id;
-            const statDeltas = formatStatDeltas(item.effects);
-
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectItem(item)}
-                aria-pressed={isSelected}
-                className={`venue-cream-card relative overflow-hidden w-[268px] sm:w-[282px] shrink-0 snap-center rounded-2xl border-2 p-3.5 text-left transition-all cursor-pointer active:scale-[0.98] flex flex-col justify-between gap-2.5 ${
-                  isSelected
-                    ? 'animate-item-select border-[#d96152] ring-4 ring-[#e97767]/45 shadow-[0_0_26px_rgba(233,119,103,0.48),0_10px_22px_rgba(233,119,103,0.24),0_3px_0_#a84234]'
-                    : 'border-[#7a6456]/80 hover:border-[#d96152] hover:-translate-y-0.5'
-                }`}
+              {/* Left Menu Coaster Zone + Cast Contact Shadow directly under floating 3D food */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 left-0 w-[124px] sm:w-[190px] h-[126px] sm:h-[164px] flex items-end justify-center pb-3"
               >
-                {isSelected && (
-                  <span
-                    aria-hidden="true"
-                    className="item-sheen-sweep pointer-events-none absolute inset-0 z-20"
-                  />
-                )}
-                <div className="flex items-start gap-3">
+                {/* Faint flat coaster circle printed on the paper menu */}
+                <div className="w-[88px] sm:w-[126px] h-[38px] sm:h-[50px] rounded-[999px] border border-dashed border-[#c7b396] bg-[#f7ecda]/65 flex items-center justify-center">
                   <div
-                    className="w-[72px] h-[72px] rounded-2xl flex items-center justify-center shrink-0 border-2 border-[#5a463a] shadow-[0_3px_8px_rgba(59,44,34,0.14),inset_0_2px_5px_rgba(255,255,255,0.75)] overflow-hidden"
-                    style={getPastelCircleStyle(item)}
-                  >
-                    <IsometricMealSpriteCanvas
-                      itemId={item.id}
-                      category={item.category}
-                      size={70}
-                      interactive={false}
-                      showPedestal={true}
-                      spinSpeed={isSelected ? 1.15 : 0.72}
-                    />
+                    className="w-[78%] h-[68%] rounded-[999px]"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at center, rgba(43,33,28,0.28) 0%, rgba(43,33,28,0.1) 52%, transparent 78%)'
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Upper Split: Left space reserved for floating 3D dish | Right Printed Fast-Food Menu Details */}
+              <div className="relative z-10 pl-[124px] sm:pl-[194px] pr-3.5 sm:pr-5 pt-3 pb-3 min-h-[132px] sm:min-h-[164px] flex flex-col justify-between gap-2">
+                <div className="space-y-1.5">
+                  {/* Printed Combo Tag + Course Code + Devoured Stamp */}
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-md bg-[#e97767] border border-[#452923] text-[#231714] text-[10px] font-mono font-extrabold tracking-wider">
+                        COMBO {comboCode}
+                      </span>
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6e5849]">
+                        {meta.courseTag}
+                      </span>
+                    </div>
+
+                    {isAlreadyEaten && (
+                      <span className="px-2 py-0.5 rounded-md bg-[#d7efe1] border border-[#4d7560] text-[#1d5e37] text-[10px] font-mono font-bold inline-flex items-center gap-1">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                        ORDERED
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-1.5">
-                      <h3 className="text-[15px] sm:text-base font-display font-bold text-[#2b211c] leading-snug">
-                        {item.name}
-                      </h3>
-                      {isSelected ? (
-                        <span
-                          aria-label="Selected"
-                          className="w-6 h-6 rounded-full bg-[#e97767] border-2 border-[#452923] text-[#231714] flex items-center justify-center shrink-0 shadow-xs"
-                        >
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        </span>
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="w-5 h-5 rounded-full border-2 border-[#c2b09a] bg-[#fffaf0]/80 shrink-0 mt-0.5"
-                        />
-                      )}
-                    </div>
-                    <div className="mt-1 inline-block px-2 py-0.5 rounded-lg bg-[#ebe4f3]/90 border border-[#9c89b3] text-[10px] font-mono font-bold text-[#423254]">
-                      Poop: {item.poopTraitLabel}
-                    </div>
-                    <p className="text-[11px] text-[#5c4a40] leading-snug mt-1">
-                      {item.visualDescription}
-                    </p>
-                  </div>
+                  {/* Bold Fast-Food Menu Title */}
+                  <h4 className="text-[18px] sm:text-[22px] font-display font-bold text-[#2b211c] leading-[1.12] tracking-tight">
+                    {selectedItem.name}
+                  </h4>
+
+                  {/* Flat Printed Menu Description */}
+                  <p className="text-[11.5px] sm:text-xs text-[#5c4a40] leading-snug">
+                    {selectedItem.visualDescription}
+                  </p>
                 </div>
 
-                <div className="flex flex-col gap-1.5 pt-2 border-t border-[#ded0b9] font-mono tabular-nums">
+                {/* Dotted Fast-Food Menu Rule + Poop Outcome Stamp */}
+                <div className="pt-2 border-t border-dashed border-[#cbb9a3] space-y-1">
+                  <div className="flex items-center gap-1.5 flex-wrap text-[10.5px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded bg-[#ebe4f3] border border-[#9c89b3] font-bold text-[#423254]">
+                      Output: {selectedItem.poopTraitLabel}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-mono font-semibold text-[#2c5446] leading-snug">
+                    {selectedItem.specialTrait}
+                  </p>
+                </div>
+              </div>
+
+              {/* Full-Width Flat Menu Receipt Footer: Nutrition/Stat Specs + Order/Eat Button */}
+              <div className="relative z-10 bg-[#f8efe0] border-t-2 border-dashed border-[#cbb9a3] px-3.5 sm:px-5 py-2.5 space-y-2.5">
+                {/* Printed Stat Spec Row */}
+                <div className="flex items-center flex-wrap gap-1.5 font-mono tabular-nums">
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#6e5849] mr-0.5">
+                    Specs:
+                  </span>
                   {statDeltas.map((d) => (
-                    <div
+                    <span
                       key={d.label}
-                      className={`w-full text-[11px] font-bold px-2.5 py-1 rounded-xl border flex items-center justify-between gap-2 ${
+                      className={`text-[10.5px] sm:text-[11px] font-bold px-2 py-0.5 rounded-md border inline-flex items-center gap-1 ${
                         d.positive
-                          ? 'bg-[#d7efe1]/92 text-[#1d5e37] border-[#7ab491]'
-                          : 'bg-[#fbdde0]/92 text-[#9e2634] border-[#d9848d]'
+                          ? 'bg-[#e6f5ec] text-[#1d5e37] border-[#7ab491]'
+                          : 'bg-[#fde9eb] text-[#9e2634] border-[#d9848d]'
                       }`}
                     >
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            d.positive ? 'bg-[#2c6b3f]' : 'bg-[#b4362a]'
-                          }`}
-                        />
-                        <span>{d.label}</span>
-                      </span>
-                      <span className="text-[9.5px] uppercase tracking-wider opacity-80">
-                        {d.positive ? 'Boost' : 'Risk'}
-                      </span>
-                    </div>
+                      <span
+                        aria-hidden="true"
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          d.positive ? 'bg-[#2c6b3f]' : 'bg-[#b4362a]'
+                        }`}
+                      />
+                      <span>{d.label}</span>
+                    </span>
                   ))}
                 </div>
-              </button>
-            );
-          })}
+
+                {/* Counter Order / Eat Button + 4-Bite Progress */}
+                <div className="flex items-center justify-between gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={Boolean(eatingState)}
+                    onClick={() => triggerEatCourse(courseKey)}
+                    className={`min-h-[44px] flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-display font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-wait ${
+                      isAlreadyEaten ? 'plaque-btn text-[#2b211c]' : 'plaque-btn-coral text-[#231714]'
+                    }`}
+                  >
+                    <Utensils className="w-4 h-4 shrink-0" />
+                    <span>
+                      {isEatingHere
+                        ? courseKey === 'drink'
+                          ? `Slurping (${biteStage}/4)...`
+                          : `Chomping (${biteStage}/4)...`
+                        : isAlreadyEaten
+                        ? courseKey === 'drink'
+                          ? `Drink Again & Advance`
+                          : `Order & Eat Again`
+                        : courseKey === 'drink'
+                        ? `Order & Gulp ${selectedItem.shortName}`
+                        : `Order & Eat ${selectedItem.shortName}`}
+                    </span>
+                  </button>
+
+                  {isEatingHere ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#fffaf0] border border-[#bfa98f]" aria-label="Bite progress">
+                      {[1, 2, 3, 4].map((pip) => (
+                        <span
+                          key={pip}
+                          className={`w-2.5 h-2.5 rounded-full border border-[#452923] transition-all ${
+                            biteStage >= pip ? 'bg-[#e97767] scale-110' : 'bg-[#ede1ce]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-[10.5px] font-mono font-bold text-[#6e5849] ml-auto">
+                      Price: Mall Pass ✓
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Fast-Food Menu Board Pager: Prev ‹ | Numbered Combo Slots | › Next */}
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={Boolean(eatingState)}
+            onClick={() => navigateMenuBy(courseKey, -1)}
+            aria-label={`Previous ${meta.label} item`}
+            className="plaque-btn min-w-[44px] min-h-[44px] px-2.5 rounded-xl inline-flex items-center justify-center gap-1 text-xs font-mono font-bold cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">Prev</span>
+          </button>
+
+          <div
+            role="tablist"
+            aria-label={`${meta.label} menu items`}
+            className="flex items-center justify-center gap-1 sm:gap-1.5 flex-wrap py-0.5"
+          >
+            {cat.items.map((item, idx) => {
+              const isSelected = idx === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  title={item.name}
+                  disabled={Boolean(eatingState)}
+                  onClick={() => jumpToMenuIndex(courseKey, idx)}
+                  className={`min-w-[32px] sm:min-w-[36px] min-h-[36px] px-1.5 rounded-lg font-mono text-[11px] font-bold border transition-all cursor-pointer tabular-nums ${
+                    isSelected
+                      ? 'bg-[#2b211c] text-[#fcf4ce] border-[#2b211c] shadow-xs scale-105'
+                      : 'bg-[#fffaf0]/90 text-[#5c4a40] border-[#bfa98f] hover:border-[#d96152] hover:text-[#2b211c]'
+                  }`}
+                >
+                  {meta.codePrefix}
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={Boolean(eatingState)}
+            onClick={() => navigateMenuBy(courseKey, 1)}
+            aria-label={`Next ${meta.label} item`}
+            className="plaque-btn min-w-[44px] min-h-[44px] px-2.5 rounded-xl inline-flex items-center justify-center gap-1 text-xs font-mono font-bold cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
     );
@@ -732,6 +962,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               if (!unlocked) return;
               sounds.playMenuTab();
               setSelectBurstTick((t) => t + 1);
+              setSwipeDirection(null);
               setActiveStep(stepKey);
             }}
             className={`min-h-[44px] px-2 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1 border text-xs sm:text-sm ${
@@ -758,17 +989,17 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
     </div>
   );
 
-  const renderContenderStepPanel = (maxHeightClass = 'max-h-[430px] overflow-y-auto pr-0.5') => (
+  const renderContenderStepPanel = () => (
     <div className="space-y-3">
       {/* Consumed Meal Tray Recap */}
       <div className="tile-grime-surface rounded-2xl border-2 border-[#669c87] p-3 flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#1d5e37] inline-flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            3-Course Tray Consumed
+            Food Court Tray Receipt
           </span>
           <span className="text-[10.5px] font-mono text-[#4f3d66] font-bold">
-            Active Build: {mealProfile.rpgArchetype}
+            Build: {mealProfile.rpgArchetype}
           </span>
         </div>
 
@@ -784,6 +1015,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               onClick={() => {
                 sounds.playMenuTab();
                 setSelectBurstTick((t) => t + 1);
+                setSwipeDirection(null);
                 setActiveStep(item.category);
               }}
               className="venue-cream-card rounded-xl border border-[#7a6456]/80 hover:border-[#d96152] px-2 py-1.5 flex items-center gap-2 text-left cursor-pointer transition-all"
@@ -814,50 +1046,23 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         </div>
       </div>
 
-      {/* Playable Contender Header + Cheeks-Only Cards */}
-      <div className="venue-cream-card rounded-3xl border-2 border-[#6e5849] p-3.5 sm:p-4 space-y-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CharacterPortraitCircle skinId={activeSkin.id} className="w-10 h-10 shrink-0" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-base sm:text-lg font-display font-bold text-[#2b211c] leading-none">
-                  Pick Your Contender
-                </h3>
-                {contenderPicked && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#d7efe1] border border-[#669c87] text-[10px] font-mono font-bold text-[#1d5e37]">
-                    Ready
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] font-mono text-[#8f3828] font-bold truncate mt-1">
-                {activeSkin.name} • {activeSkin.skinDifference}
-              </p>
-            </div>
-          </div>
-          <BumSkinPreviewIcon skinId={activeSkin.id} className="w-11 h-7 shrink-0" />
-        </div>
-
-        <div className={maxHeightClass}>
-          <CharacterSelectList
-            playerSkinId={playerSkinId}
-            onSelectPlayerSkin={handlePickContender}
-            mealProfile={mealProfile}
-          />
-        </div>
-      </div>
+      <CharacterSelectList
+        playerSkinId={playerSkinId}
+        onSelectPlayerSkin={handlePickContender}
+        mealProfile={mealProfile}
+      />
     </div>
   );
 
   return (
     <div className="max-w-5xl lg:max-w-7xl mx-auto w-full space-y-3 sm:space-y-4">
-      {/* Compact Header */}
+      {/* Compact Food Court Counter Header */}
       <header className="flex items-center justify-between gap-2 px-0.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="plaque-btn min-h-[42px] inline-flex items-center gap-1.5 px-3 text-xs font-bold text-[#2b211c] rounded-xl cursor-pointer shrink-0 whitespace-nowrap"
+            className="plaque-btn min-h-[44px] inline-flex items-center gap-1.5 px-3 text-xs font-bold text-[#2b211c] rounded-xl cursor-pointer shrink-0 whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{resolvedBackLabel}</span>
@@ -865,10 +1070,10 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
           <div className="min-w-0">
             <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#2b211c] leading-none">
-              Loadout · Step {STEP_META[activeStep].stepNum}/4
+              Food Court Counter · Step {STEP_META[activeStep].stepNum}/4
             </h2>
             <p className="text-[11px] font-mono text-[#5c4a40] truncate mt-0.5">
-              {STEP_META[activeStep].label} · {STEP_META[activeStep].subtitle}
+              {STEP_META[activeStep].stationName} · {STEP_META[activeStep].subtitle}
             </p>
           </div>
         </div>
@@ -882,9 +1087,8 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         )}
       </header>
 
-      {/* DESKTOP 16:9 HYBRID: Center-Left Large Rotatable Poop + Build Stats | Center-Right Ordered 4-Step Sequence */}
+      {/* DESKTOP 16:9 HYBRID: Center-Left Live Poop Specimen + Tray Summary | Center-Right Fast Food Menu Counter */}
       <div className="hidden lg:grid lg:grid-cols-12 gap-5 items-stretch">
-        {/* Center-Left: Large Highly Detailed Rotatable Poop + Live Build Breakdown */}
         <section className="lg:col-span-5 flex flex-col gap-3.5 min-w-0">
           <RotatableSpecimenStage
             mealProfile={mealProfile}
@@ -897,36 +1101,31 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           {renderBuildSummaryCard(false)}
         </section>
 
-        {/* Center-Right: Ordered 4-Step Sequence (Starter -> Main -> Drink -> Contender) */}
         <section className="lg:col-span-7 flex flex-col gap-3.5 min-w-0">
-          <div className="venue-cream-card rounded-3xl border-2 border-[#6e5849] p-4 space-y-3">
+          <div className="venue-cream-card rounded-3xl border-2 border-[#6e5849] p-4 space-y-3.5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="min-w-0">
                 <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#8f3828]">
-                  Step {STEP_META[activeStep].stepNum} of 4 · Order: Starter → Main → Drink → Contender
+                  Mall Order Board · Starter → Main → Drink → Contender
                 </div>
                 <h3 className="text-lg font-display font-bold text-[#2b211c] leading-tight mt-0.5">
-                  {activeStep === 'skin' ? 'Choose Playable Contender' : `Select & Eat ${STEP_META[activeStep].label}`}
+                  {activeStep === 'skin'
+                    ? 'Choose Playable Contender'
+                    : `Browse ${STEP_META[activeStep].stationName}`}
                 </h3>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-[#faf3e6] border border-[#bfa98f] text-[10.5px] font-mono font-bold text-[#5c4a40]">
-                {Object.values(eatenCourses).filter(Boolean).length}/3 Courses Eaten
+                {Object.values(eatenCourses).filter(Boolean).length}/3 Courses Ordered
               </span>
             </div>
 
             {renderStepperHeader()}
 
-            {activeStep !== 'skin' ? (
-              <div className="space-y-3">
-                {renderSelectedDishTurntable(activeStep)}
-                {renderMealCourseStrip(activeStep)}
-              </div>
-            ) : (
-              renderContenderStepPanel('max-h-[430px] overflow-y-auto pr-0.5')
-            )}
+            {activeStep !== 'skin'
+              ? renderFastFoodMenuBoard(activeStep)
+              : renderContenderStepPanel()}
           </div>
 
-          {/* Primary Action CTA + Food Court Map Route Shortcut */}
           <div className="flex items-stretch gap-2.5">
             {activeStep === 'skin' && !isMidRound && onOpenFoodCourtMap && (
               <button
@@ -952,44 +1151,40 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
         </section>
       </div>
 
-      {/* MOBILE 9:16 LAYOUT: Top-to-Bottom Loadout */}
+      {/* MOBILE LAYOUT */}
       <div className="grid grid-cols-1 gap-3.5 items-start lg:hidden">
-        {/* TOP HALF (Mobile): Floating Poop Specimen + Character Card */}
+        {/* Compact Top Specimen Preview + Contender Strip */}
         <section className="space-y-2.5">
-          {/* Specimen Stage: Dusty Mint Tile Backdrop, Left 0–30cm Scale, Floating Poop Center, Right Pastel Multiplier Pills */}
-          <div className="relative h-[225px] sm:h-[255px] lg:h-[300px] w-full rounded-3xl border-2 border-[#5a463a] overflow-hidden shadow-[0_12px_28px_rgba(59,44,34,0.16)] bg-[#d6e7df]">
+          <div className="relative h-[176px] sm:h-[212px] w-full rounded-3xl border-2 border-[#5a463a] overflow-hidden shadow-[0_10px_24px_rgba(59,44,34,0.16)] bg-[#d6e7df]">
             <PooSpecimenHero profile={mealProfile} variant="hero" className="w-full h-full" />
 
-            {/* Subtle Caliber Readout bottom-left */}
-            <div className="absolute bottom-2.5 left-3 pointer-events-none font-mono tabular-nums text-[10px] font-bold text-[#2b211c] bg-[#faf3e6]/90 border border-[#7c6556] px-2 py-0.5 rounded-lg shadow-xs">
+            <div className="absolute bottom-2.5 left-3 pointer-events-none font-mono tabular-nums text-[10px] font-bold text-[#2b211c] bg-[#faf3e6]/92 border border-[#7c6556] px-2 py-0.5 rounded-lg shadow-xs">
               Girth {mealProfile.girthScale.toFixed(2)}x
             </div>
 
-            {/* Right Side Live Multipliers in Soft Pastel Pills */}
             <div
               aria-label="Live Loadout Multipliers"
-              className="absolute top-3 right-2.5 sm:right-3 flex flex-col gap-1.5 pointer-events-none font-mono tabular-nums"
+              className="absolute top-2.5 right-2.5 flex flex-col gap-1 pointer-events-none font-mono tabular-nums"
             >
-              <div className="px-2.5 py-1 rounded-full bg-[#fcf4ce]/95 border border-[#b5973b] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+              <div className="px-2 py-0.5 rounded-full bg-[#fcf4ce]/95 border border-[#b5973b] text-[#2b211c] text-[10.5px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[96px]">
                 <span className="text-[#6b5514]">Rate</span>
                 <span>{mealProfile.pushSpeedMult.toFixed(2)}x</span>
               </div>
-              <div className="px-2.5 py-1 rounded-full bg-[#deefe9]/95 border border-[#568473] text-[#1f3b2c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+              <div className="px-2 py-0.5 rounded-full bg-[#deefe9]/95 border border-[#568473] text-[#1f3b2c] text-[10.5px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[96px]">
                 <span className="text-[#355e4f]">Tensile</span>
                 <span>{mealProfile.tensileStrengthMult.toFixed(2)}x</span>
               </div>
-              <div className="px-2.5 py-1 rounded-full bg-[#ebe4f3]/95 border border-[#76638c] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+              <div className="px-2 py-0.5 rounded-full bg-[#ebe4f3]/95 border border-[#76638c] text-[#2b211c] text-[10.5px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[96px]">
                 <span className="text-[#4f3d66]">Mass</span>
                 <span>{mealProfile.bonusWeightMult.toFixed(2)}x</span>
               </div>
-              <div className="px-2.5 py-1 rounded-full bg-[#fde8dd]/95 border border-[#c46b5a] text-[#2b211c] text-[11px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[104px]">
+              <div className="px-2 py-0.5 rounded-full bg-[#fde8dd]/95 border border-[#c46b5a] text-[#2b211c] text-[10.5px] font-bold shadow-sm flex items-center justify-between gap-2 min-w-[96px]">
                 <span className="text-[#8f3828]">Score</span>
                 <span>{mealProfile.scoreMult.toFixed(2)}x</span>
               </div>
             </div>
           </div>
 
-          {/* Character Card Below Poop: e.g. “Ol’ Nancy • Wrinkles on Ass Cheeks” */}
           <button
             type="button"
             disabled={!isStepUnlocked('skin') || Boolean(eatingState)}
@@ -1005,7 +1200,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                 return next;
               });
             }}
-            className={`venue-cream-card w-full rounded-2xl border-2 px-3.5 py-2.5 text-left transition-all flex items-center justify-between gap-2.5 min-h-[60px] ${
+            className={`venue-cream-card w-full rounded-2xl border-2 px-3 py-2 text-left transition-all flex items-center justify-between gap-2 min-h-[52px] ${
               activeStep === 'skin'
                 ? 'border-[#d96152] ring-4 ring-[#e97767]/35 shadow-[0_10px_24px_rgba(233,119,103,0.32)] cursor-pointer'
                 : isStepUnlocked('skin')
@@ -1014,12 +1209,12 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <CharacterPortraitCircle skinId={activeSkin.id} className="w-11 h-11 shrink-0" />
+              <CharacterPortraitCircle skinId={activeSkin.id} className="w-9 h-9 shrink-0" />
               <div className="min-w-0">
-                <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate">
+                <div className="text-sm font-display font-bold text-[#2b211c] truncate">
                   {activeSkin.name} <span aria-hidden="true">•</span> {activeSkin.skinDifference}
                 </div>
-                <div className="text-[11px] font-mono text-[#5c4a40] truncate">
+                <div className="text-[10.5px] font-mono text-[#5c4a40] truncate">
                   {isStepUnlocked('skin')
                     ? activeSkin.demographic
                     : 'Eat Starter, Main & Drink to unlock Contender'}
@@ -1027,14 +1222,11 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <BumSkinPreviewIcon skinId={activeSkin.id} className="w-10 h-6" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <BumSkinPreviewIcon skinId={activeSkin.id} className="w-9 h-5.5" />
               <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[#a84234]">
                 {isStepUnlocked('skin') ? (
-                  <>
-                    <RefreshCw className="w-3 h-3" />
-                    <span className="hidden sm:inline">Switch</span>
-                  </>
+                  <RefreshCw className="w-3.5 h-3.5" />
                 ) : (
                   <Lock className="w-3.5 h-3.5 text-[#8b7a68]" />
                 )}
@@ -1043,36 +1235,23 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           </button>
         </section>
 
-        {/* BOTTOM HALF (Mobile): Ordered 4-Step Sequence + Big Coral CTA */}
-        <section className="lg:col-span-7 space-y-3 min-w-0">
-          {/* Course Switcher Tabs (Starter -> Main -> Drink -> Contender) */}
+        {/* Course Switcher + Swipable Fast Food Counter Menu */}
+        <section className="space-y-3 min-w-0">
           {renderStepperHeader()}
 
-          {/* Active Course Label */}
           <div ref={fighterSectionRef} className="flex items-center justify-between px-1 text-xs font-mono text-[#5c4a40]">
             <span className="font-bold text-[#2b211c]">
-              Step {STEP_META[activeStep].stepNum}/4: {STEP_META[activeStep].label}
+              Step {STEP_META[activeStep].stepNum}/4 · {STEP_META[activeStep].label}
             </span>
-            <span>
-              {STEP_META[activeStep].subtitle}
-            </span>
+            <span className="truncate">{STEP_META[activeStep].subtitle}</span>
           </div>
 
-          {/* Featured Rotating Isometric Dish + Horizontal Scrolling Meal Cards (Starter, Main, Drink) */}
-          {activeStep !== 'skin' && (
-            <div className="space-y-2.5">
-              {renderSelectedDishTurntable(activeStep)}
-              {renderMealCourseStrip(activeStep)}
-            </div>
-          )}
+          {activeStep !== 'skin'
+            ? renderFastFoodMenuBoard(activeStep)
+            : renderContenderStepPanel()}
 
-          {/* Step 4: Contender Selection + Meal Tray Recap */}
-          {activeStep === 'skin' && renderContenderStepPanel('space-y-2.5')}
-
-          {/* Live Build Breakdown Card */}
           {renderBuildSummaryCard(true)}
 
-          {/* Primary Coral Action CTA + Optional Food Court Map Shortcut */}
           <div className="space-y-2">
             <button
               type="button"

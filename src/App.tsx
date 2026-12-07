@@ -2,11 +2,9 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   RotateCcw,
   AlertTriangle,
-  ShieldCheck,
   Target,
   ArrowLeft,
   ArrowRight,
-  Map as MapIcon,
   Swords
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -49,16 +47,14 @@ import { BottomNavBar, BottomNavTab } from './components/BottomNavBar';
 import { SpecimenInspectModal } from './components/SpecimenInspectModal';
 import { LaunchSplashScreen } from './components/LaunchSplashScreen';
 import {
-  StallIcon,
   CrownGoldIcon,
   TrophyPlungerIcon,
   MealComponentIcon,
   PlayerSkinAvatar,
-  RivalAvatar
+  RivalAvatar,
+  BumSkinPreviewIcon
 } from './components/GameIcons';
-import { PooSpecimenHero } from './components/PooSpecimenHero';
 import { MallRestroomBackdrop } from './components/MallRestroomBackdrop';
-import { CharacterRearSprite, getRearVariantLabel } from './components/CharacterRearSprite';
 import { RotatableSpecimenStage } from './components/RotatableSpecimenStage';
 
 const generatePrecisionTarget = () => Number((16 + Math.random() * 20).toFixed(1));
@@ -99,6 +95,7 @@ export default function App() {
     [mealSelection]
   );
   const [mealReturnState, setMealReturnState] = useState<GameState>('TITLE_MENU');
+  const [mealInitialStep, setMealInitialStep] = useState<'side' | 'skin'>('side');
 
   const handleUpdateMealSelection = useCallback((next: MealSelection) => {
     sounds.playClick();
@@ -106,19 +103,24 @@ export default function App() {
     saveMealSelection(next);
   }, []);
 
-  const handleOpenMealProfile = useCallback(() => {
-    sounds.playPlonkTransition(0.68);
-    if (gameState !== 'SELECT_DIET') {
-      const targetReturn: GameState =
-        gameState === 'PLAYING'
-          ? 'PLAYING'
-          : gameState === 'TOURNAMENT_LADDER'
-          ? 'TOURNAMENT_LADDER'
-          : 'TITLE_MENU';
-      setMealReturnState(targetReturn);
-    }
-    setGameState('SELECT_DIET');
-  }, [gameState]);
+  const handleOpenMealProfile = useCallback(
+    (stepOrEvent?: unknown) => {
+      sounds.playPlonkTransition(0.68);
+      const nextStep: 'side' | 'skin' = stepOrEvent === 'skin' ? 'skin' : 'side';
+      setMealInitialStep(nextStep);
+      if (gameState !== 'SELECT_DIET') {
+        const targetReturn: GameState =
+          gameState === 'PLAYING'
+            ? 'PLAYING'
+            : gameState === 'TOURNAMENT_LADDER'
+            ? 'TOURNAMENT_LADDER'
+            : 'TITLE_MENU';
+        setMealReturnState(targetReturn);
+      }
+      setGameState('SELECT_DIET');
+    },
+    [gameState]
+  );
 
   // Player Poop Physics State
   const [lengthCm, setLengthCm] = useState<number>(0);
@@ -1413,221 +1415,176 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="relative z-10 flex-1 max-w-6xl lg:max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col justify-center">
-        {/* MAIN MENU (Balanced 2-Column Showcase on Desktop, Crisp Stacked Flow on Mobile) */}
+        {/* MAIN MENU (Focused Hero Specimen -> Compact Fighter+Meal Strip -> Bright Primary Start Bout -> Side-by-Side Secondary) */}
         {gameState === 'TITLE_MENU' && (
-          <div className="max-w-xl lg:max-w-5xl mx-auto w-full space-y-4 py-1 sm:py-2 animate-panel-pop">
-            {/* 1. Where am I? (Key Logo + Circuit Totals) */}
-            <div className="text-center space-y-2">
-              <h1 className="sr-only">My Second Asshole</h1>
-              <img
-                src="/assets/aistudio/download_48_f6e4bc79.png"
-                alt="My Second Asshole"
-                className="w-full max-w-[320px] sm:max-w-[390px] h-auto mx-auto drop-shadow-[0_8px_18px_rgba(43,33,28,0.18)]"
-              />
-              <div className="inline-flex items-center justify-center gap-3 text-xs font-mono text-[#4f3f36] tabular-nums bg-[#faf3e6]/88 border border-[#7c6556] px-3.5 py-1 rounded-xl shadow-sm">
-                <span>Sanctioned Pooping Circuit</span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Titles <strong className="text-[#2b211c]">{tournamentsWon}</strong>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Best <strong className="text-[#a84234]">{bestScoreRecord.toLocaleString()}</strong>
-                </span>
-              </div>
-            </div>
+          <div className="max-w-xl lg:max-w-3xl mx-auto w-full space-y-3.5 sm:space-y-4 py-0.5 sm:py-1 animate-panel-pop">
+            <h1 className="sr-only">My Second Asshole</h1>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              {/* LEFT COLUMN: Live Spinning 3D Specimen + Cheeks-Only Contender Card */}
-              <div className="lg:col-span-6 flex flex-col gap-3">
-                <RotatableSpecimenStage
-                  mealProfile={selectedDiet}
-                  variant="embedded"
-                  active={gameState === 'TITLE_MENU' && !showInspectModal}
-                  latestRecord={lastSnipRecord || bestRecords[0] || null}
-                  onOpenFullscreen={() => {
-                    sounds.playPlonkTransition(0.68);
-                    setShowInspectModal(true);
-                  }}
-                  className="w-full h-[350px] sm:h-[390px] lg:flex-1"
-                />
+            {/* 2. Hero Zone (The Star): Centered 3D Specimen Card with Stats & Tappable Ingredients */}
+            <RotatableSpecimenStage
+              mealProfile={selectedDiet}
+              variant="embedded"
+              active={gameState === 'TITLE_MENU' && !showInspectModal}
+              latestRecord={lastSnipRecord || bestRecords[0] || null}
+              onOpenFullscreen={() => {
+                sounds.playPlonkTransition(0.68);
+                setShowInspectModal(true);
+              }}
+              className="w-full h-[330px] sm:h-[385px]"
+            />
 
-                {/* Clean Ass Cheeks Visual Card (Cheeks Only — No Anus / Emergence) */}
-                <div className="venue-cream-card w-full rounded-2xl border-2 border-[#5a463a] p-3 sm:p-3.5 shadow-[0_8px_20px_rgba(59,44,34,0.12)] flex items-center justify-between gap-3">
-                  <div className="tile-grime-surface rounded-2xl border-2 border-[#7b9488] px-2.5 py-1 shrink-0 shadow-[inset_0_2px_6px_rgba(43,33,28,0.12)]">
-                    <CharacterRearSprite
-                      skinId={activePlayerSkin.id}
-                      pose="natural"
-                      className="w-28 h-20 sm:w-32 sm:h-24"
-                    />
+            {/* 3. Fighter + Meal Strip (One Compact Row) + Thin 3-Step Progress Bar Underneath */}
+            <div className="space-y-1.5">
+              <div className="venue-cream-card w-full rounded-2xl border border-[#8c7665] px-3 py-2.5 shadow-[0_4px_14px_rgba(59,44,34,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="tile-grime-surface rounded-xl border border-[#8ba498] px-1.5 py-1 shrink-0">
+                    <BumSkinPreviewIcon skinId={activePlayerSkin.id} className="w-10 h-6.5" />
                   </div>
 
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="text-[11px] font-mono font-bold text-[#8a5d48]">
-                      {getRearVariantLabel(activePlayerSkin.id)}
-                    </div>
-                    <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate">
+                  <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-0.5 md:gap-3 md:items-center">
+                    <div className="text-xs sm:text-[13px] font-display font-bold text-[#2b211c] truncate">
                       {activePlayerSkin.name} · {activePlayerSkin.skinDifference}
                     </div>
-                    <div className="text-xs font-mono text-[#5c4a40] truncate">
-                      {selectedDiet.rpgArchetype} · {selectedDiet.main.shortName} + {selectedDiet.side.shortName}
+                    <div className="text-[11px] sm:text-xs font-mono font-semibold text-[#5c4a40] truncate">
+                      {selectedDiet.rpgArchetype} · {selectedDiet.main.shortName}
                     </div>
                   </div>
+                </div>
 
+                <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
                   <button
                     type="button"
-                    onClick={handleOpenMealProfile}
-                    className="plaque-btn min-h-[40px] px-3 rounded-xl text-xs font-display font-bold text-[#2b211c] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    onClick={() => handleOpenMealProfile('skin')}
+                    className="min-h-[34px] px-2.5 rounded-lg bg-[#faf3e6] hover:bg-[#efe4d0] border border-[#bfa98e] text-[11px] sm:text-xs font-display font-bold text-[#2b211c] inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
                   >
                     <span>Swap</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenMealProfile('side')}
+                    className="min-h-[34px] px-2.5 rounded-lg bg-[#deefe9] hover:bg-[#cde5dc] border border-[#6f9989] text-[11px] sm:text-xs font-display font-bold text-[#1f3b2c] inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
+                  >
+                    <span>Prep Meal</span>
+                    <ArrowRight className="w-3 h-3" />
                   </button>
                 </div>
               </div>
 
-              {/* RIGHT COLUMN: Guided Journey Flow + Food Court Entry + Precision + Loadout */}
-              <div className="lg:col-span-6 flex flex-col justify-between gap-3">
-                <section className="plaque-panel rounded-2xl p-4 sm:p-5 space-y-4 flex-1 flex flex-col justify-between">
-                  {/* Guided Flow Continuity Breadcrumb */}
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono">
-                      <button
-                        type="button"
-                        onClick={handleOpenMealProfile}
-                        className="rounded-xl bg-[#faf3e6] hover:bg-[#fcf4ce] border border-[#bfa98f] px-2 py-1.5 text-left transition-colors cursor-pointer"
-                      >
-                        <div className="text-[9px] font-bold uppercase text-[#8f3828]">1. Prep</div>
-                        <div className="font-bold text-[#2b211c] truncate">Eat &amp; Pick</div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStartMatch('TOURNAMENT')}
-                        className="rounded-xl bg-[#deefe9] hover:bg-[#cfe7de] border border-[#669c87] px-2 py-1.5 text-left transition-colors cursor-pointer"
-                      >
-                        <div className="text-[9px] font-bold uppercase text-[#2c5446]">2. Route</div>
-                        <div className="font-bold text-[#1f3b2c] truncate">Food Court</div>
-                      </button>
-                      <div className="rounded-xl bg-[#fde8dd] border border-[#d96152] px-2 py-1.5 text-left">
-                        <div className="text-[9px] font-bold uppercase text-[#9e3124]">3. Bout</div>
-                        <div className="font-bold text-[#2b211c] truncate">Stop {Math.min(4, defeatedLadderNodeIds.length + 1)}/4</div>
-                      </div>
-                    </div>
+              {/* Thin 3-Step Progress Bar (Prep -> Route -> Bout) */}
+              <div className="px-1.5 flex items-center gap-2.5 text-[10.5px] font-mono text-[#5c4a40]">
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenMealProfile('side')}
+                    className="font-bold text-[#4a3a31] hover:text-[#2b211c] hover:underline cursor-pointer"
+                  >
+                    Prep
+                  </button>
+                  <span aria-hidden="true" className="opacity-50">
+                    →
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleStartMatch('TOURNAMENT')}
+                    className="font-bold text-[#355e4f] hover:underline cursor-pointer"
+                  >
+                    Route
+                  </button>
+                  <span aria-hidden="true" className="opacity-50">
+                    →
+                  </span>
+                  <span className="font-bold text-[#2b211c] tabular-nums">
+                    Bout ({Math.min(4, defeatedLadderNodeIds.length + 1)}/4)
+                  </span>
+                </div>
 
-                    {/* Next Stop & Rival Build Preview */}
-                    <div className="venue-cream-card rounded-2xl border-2 border-[#cbb79b] p-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className="w-11 h-11 rounded-2xl border-2 border-[#5a463a] flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: activeLadderNode.tintHex }}
-                        >
-                          <StallIcon nodeId={activeLadderNode.id} className="w-7 h-7" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-mono text-[#a84234] font-bold truncate">
-                            Stop {Math.min(4, defeatedLadderNodeIds.length + 1)}/4 · {activeLadderNode.toiletStopName}
-                          </div>
-                          <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate inline-flex items-center gap-1.5">
-                            <RivalAvatar competitorId={activeOpponent.id} className="w-4 h-4 shrink-0" />
-                            <span>vs {activeOpponent.name} (~{activeOpponent.targetLength} cm)</span>
-                          </div>
-                          <div className="text-[11px] font-mono text-[#5c4a40] truncate">
-                            Rival Build: <strong className="text-[#2b211c]">{activeOpponent.poopBuildName}</strong>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Dominant Map + Quick Start Actions */}
-                  <div className="space-y-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleStartMatch('TOURNAMENT')}
-                      className="plaque-btn-coral w-full min-h-[58px] px-5 rounded-xl font-display font-bold tracking-wide text-xl text-[#231714] transition-all cursor-pointer flex items-center justify-between active:scale-[0.98]"
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <MapIcon className="w-5 h-5" />
-                        <span>
-                          {defeatedLadderNodeIds.length > 0
-                            ? `Food Court Map (Stop ${Math.min(4, defeatedLadderNodeIds.length + 1)})`
-                            : 'Explore Food Court Map'}
-                        </span>
-                      </span>
-                      <ArrowRight className="w-5 h-5" />
-                    </button>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setGameMode('TOURNAMENT');
-                          handleConfirmDiet(activeLadderNode);
-                        }}
-                        className="min-h-[50px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#deefe9] hover:bg-[#d1e7df] border-2 border-[#4c6b5f] shadow-[0_2px_0_#4c6b5f]"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-sm font-display font-bold text-[#2b211c] truncate flex items-center gap-1.5">
-                            <Swords className="w-3.5 h-3.5 shrink-0 text-[#2b5244]" />
-                            <span>Quick Bout</span>
-                          </div>
-                          <div className="text-[11px] font-mono text-[#455e54] truncate">
-                            {activeLadderNode.shortStopLabel}
-                          </div>
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-[#2b5244] shrink-0" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleStartMatch('PRECISION_SNIP')}
-                        className="min-h-[50px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#ebe4f3] hover:bg-[#e1d7ec] border-2 border-[#5c506b] shadow-[0_2px_0_#5c506b]"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-sm font-display font-bold text-[#2b211c] truncate flex items-center gap-1.5">
-                            <Target className="w-3.5 h-3.5 shrink-0 text-[#4c3d61]" />
-                            <span>Precision Trial</span>
-                          </div>
-                          <div className="text-[11px] font-mono text-[#524661] truncate">Hit ±3.5 cm line</div>
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-[#4c3d61] shrink-0" />
-                      </button>
-                    </div>
-                  </div>
-                </section>
-
-                {/* Active Meal & Skin Loadout Strip */}
-                <button
-                  type="button"
-                  onClick={handleOpenMealProfile}
-                  className="plaque-panel w-full rounded-2xl p-3 sm:p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 hover:border-[#452923] active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-16 h-12 rounded-xl overflow-hidden border-2 border-[#6e5849] shrink-0 hidden sm:block">
-                      <PooSpecimenHero profile={selectedDiet} variant="compact" />
-                    </div>
-                    <PlayerSkinAvatar skinId={activePlayerSkin.id} className="w-10 h-10 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-xs font-mono text-[#5c4a40]">Active Meal &amp; Fighter</div>
-                      <div className="text-sm sm:text-base font-display font-bold text-[#2b211c] truncate">
-                        {activePlayerSkin.name} · {selectedDiet.name}
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] font-mono text-[#5c4a40] truncate mt-0.5">
-                        <span className="inline-flex items-center -space-x-1 shrink-0">
-                          <MealComponentIcon itemId={selectedDiet.side.id} className="w-3.5 h-3.5" />
-                          <MealComponentIcon itemId={selectedDiet.main.id} className="w-3.5 h-3.5" />
-                          <MealComponentIcon itemId={selectedDiet.drink.id} className="w-3.5 h-3.5" />
-                        </span>
-                        <span className="truncate">{selectedDiet.perkSummary}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="plaque-btn-butter min-h-[40px] px-3 rounded-lg text-xs font-bold text-[#2b211c] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                    <span>Prep Meal</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </div>
-                </button>
+                <div className="flex-1 h-1.5 rounded-full bg-[#ded2bd] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#568473] to-[#e97767] transition-all duration-300"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.max(25, ((defeatedLadderNodeIds.length + 1) / 4) * 100)
+                      )}%`
+                    }}
+                  />
+                </div>
               </div>
+            </div>
+
+            {/* 4. Primary Action (Biggest Visual Weight): High-Contrast Start Bout */}
+            <button
+              type="button"
+              onClick={() => {
+                setGameMode('TOURNAMENT');
+                handleConfirmDiet(activeLadderNode);
+              }}
+              className="plaque-btn-coral w-full min-h-[72px] px-4 sm:px-5 py-3 rounded-2xl text-left transition-all cursor-pointer flex items-center justify-between gap-3 active:scale-[0.99] shadow-[0_12px_28px_rgba(217,97,82,0.34),0_4px_0_#452923]"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div
+                  className="w-11 h-11 rounded-xl border-2 border-[#452923] flex items-center justify-center shrink-0 shadow-xs"
+                  style={{ backgroundColor: activeLadderNode.tintHex }}
+                >
+                  <RivalAvatar competitorId={activeOpponent.id} className="w-8 h-8" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl sm:text-2xl font-display font-bold text-[#231714] leading-tight">
+                    Start Bout
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-mono font-bold text-[#3a201a] truncate">
+                    vs {activeOpponent.name} (~{activeOpponent.targetLength} cm)
+                  </div>
+                  <div className="text-[11px] font-mono font-semibold text-[#4a2820] truncate">
+                    Rival Build: {activeOpponent.poopBuildName}
+                  </div>
+                </div>
+              </div>
+
+              <span className="w-10 h-10 rounded-xl bg-[#fffaf0]/90 border-2 border-[#452923] flex items-center justify-center shrink-0 text-[#231714]">
+                <ArrowRight className="w-5 h-5" />
+              </span>
+            </button>
+
+            {/* 5. Secondary Actions (Side-by-Side, Smaller & Calmer) */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setGameMode('TOURNAMENT');
+                  handleConfirmDiet(activeLadderNode);
+                }}
+                className="min-h-[50px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#e4f0eb]/92 hover:bg-[#d7e8e0] border border-[#7b9a8e] shadow-xs"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-display font-bold text-[#2b211c] truncate flex items-center gap-1.5">
+                    <Swords className="w-3.5 h-3.5 shrink-0 text-[#355e4f]" />
+                    <span>Quick Bout</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-[#455e54] truncate">
+                    {activeLadderNode.shortStopLabel}
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#355e4f] shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleStartMatch('PRECISION_SNIP')}
+                className="min-h-[50px] px-3.5 py-2 rounded-xl text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] bg-[#eee9f4]/92 hover:bg-[#e3dced] border border-[#9686ab] shadow-xs"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-display font-bold text-[#2b211c] truncate flex items-center gap-1.5">
+                    <Target className="w-3.5 h-3.5 shrink-0 text-[#5a4b6c]" />
+                    <span>Precision Trial</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-[#524661] truncate">
+                    Hit ±3.5 cm line
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#5a4b6c] shrink-0" />
+              </button>
             </div>
           </div>
         )}
@@ -1706,6 +1663,7 @@ export default function App() {
             }}
             stageTitle={gameMode === 'TOURNAMENT' ? activeLadderNode.toiletStopName : undefined}
             nextOpponent={gameMode === 'TOURNAMENT' ? activeOpponent : undefined}
+            initialStep={mealInitialStep}
           />
         )}
 
@@ -2173,24 +2131,6 @@ export default function App() {
         onEditLoadout={handleOpenMealProfile}
         onStartPrecisionTrial={() => handleStartMatch('PRECISION_SNIP')}
       />
-
-      {/* PERSISTENT MANDATORY LEGAL / SAFETY NOTICE FOOTER */}
-      <footer className="relative z-10 mt-auto border-t-2 border-[#5a463a] bg-[#faf3e6]/94 backdrop-blur-sm py-3 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5c4a40]">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#2c6b3f] shrink-0" />
-            <span className="font-bold text-[#2b211c]">
-              Receive-only RF monitoring:
-            </span>
-            <span className="text-[#5c4a40]">
-              This app observes radio-frequency activity only. It does not block, jam, or transmit signals.
-            </span>
-          </div>
-          <div className="text-[11px] font-mono font-semibold text-[#6e5849]">
-            My Second Asshole
-          </div>
-        </div>
-      </footer>
 
       {/* 4-ICON BOTTOM NAVIGATION BAR / DESKTOP SIDEBAR */}
       {showAppNav && (

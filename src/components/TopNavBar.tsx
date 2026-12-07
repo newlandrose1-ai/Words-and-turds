@@ -41,49 +41,53 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   const pageLabel = PAGE_LABELS[gameState] || 'Main Menu';
 
   return (
-    <header className="sticky top-0 z-40 bg-[#faf3e6]/94 backdrop-blur-md border-b-2 border-[#5a463a] shadow-[0_4px_16px_rgba(59,44,34,0.14)]">
-      <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 h-12 sm:h-13">
-        {/* Left: Brand Wordmark -> Main Menu + Subtle Page Context */}
-        <div className="flex items-center gap-2.5 min-w-0">
+    <header className="sticky top-0 z-40 bg-[#faf3e6]/94 backdrop-blur-md border-b border-[#9b8471]/60 shadow-[0_2px_12px_rgba(59,44,34,0.08)]">
+      <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 px-2.5 sm:px-5 h-12">
+        {/* Left: Small Logo Icon + Wordmark */}
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onGoHome}
             title="Main Menu"
-            className="flex items-center gap-2 text-base sm:text-xl font-display font-bold tracking-tight text-[#2b211c] hover:text-[#c94b3c] whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[44px]"
+            className="flex items-center gap-1.5 sm:gap-2 text-[13.5px] sm:text-lg font-display font-bold tracking-tight text-[#2b211c] hover:text-[#b45345] whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[40px]"
           >
             <img
               src="/assets/aistudio/download_49_e5e4ffd5.png"
               alt=""
               aria-hidden="true"
-              className="w-7 h-7 rounded-lg shrink-0 shadow-xs"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg shrink-0 shadow-xs"
             />
-            <span className="truncate max-w-[148px] sm:max-w-none">My Second Asshole</span>
+            <span className="truncate max-w-[126px] sm:max-w-none">My Second Asshole</span>
           </button>
 
           {!isMainMenu && (
-            <span className="hidden sm:inline-flex items-center text-xs font-mono text-[#7c695d] whitespace-nowrap">
+            <span className="hidden md:inline-flex items-center text-xs font-mono text-[#7c695d] whitespace-nowrap">
               <span className="mr-2 opacity-60">/</span>
               <span className="font-bold text-[#4a3931]">{pageLabel}</span>
             </span>
           )}
         </div>
 
-        {/* Right: Consistent Utility Strip with >= 44px Touch Hitboxes */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right: Small Pill Buttons (Meal & Skin | Records | Rules) + Quiet Audio Mute */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenMealProfile}
             aria-label="Meal and Skin Loadout"
             title="Meal & Skin Loadout"
-            className={`min-h-[40px] px-2.5 flex items-center gap-1.5 rounded-xl border-2 text-xs font-bold transition-colors cursor-pointer ${
+            className={`min-h-[32px] sm:min-h-[34px] px-2 sm:px-3 flex items-center gap-1.5 rounded-full border text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               gameState === 'SELECT_DIET'
-                ? 'bg-[#f6c5af] border-[#452923] text-[#2b211c] shadow-sm'
-                : 'bg-[#fffaf0] border-[#6b5548] text-[#2b211c] hover:bg-[#f6e59d]/60'
+                ? 'bg-[#e8cfc5] border-[#6e5248] text-[#2b211c] shadow-xs'
+                : 'bg-[#fffaf0]/90 border-[#bfa98e] text-[#3f3027] hover:bg-[#f4ead8]'
             }`}
           >
-            <PlayerSkinAvatar skinId={activeSkinId} isPushing={isPushing} isFarting={isFarting} className="w-5 h-5 shrink-0" />
-            <span className="whitespace-nowrap hidden sm:inline">Meal &amp; Skin</span>
-            <span className="whitespace-nowrap sm:hidden">Loadout</span>
+            <PlayerSkinAvatar
+              skinId={activeSkinId}
+              isPushing={isPushing}
+              isFarting={isFarting}
+              className="w-4 h-4 shrink-0 hidden sm:block"
+            />
+            <span>Meal &amp; Skin</span>
           </button>
 
           <button
@@ -91,24 +95,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             onClick={onOpenRecords}
             aria-label="Records"
             title="Records & Badges"
-            className="min-w-[40px] min-h-[40px] px-2.5 flex items-center justify-center gap-1.5 bg-[#f6e59d]/65 hover:bg-[#f6e59d] border-2 border-[#6b5548] text-[#2b211c] rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            className="min-h-[32px] sm:min-h-[34px] px-2 sm:px-3 flex items-center justify-center gap-1 bg-[#f5efe0] hover:bg-[#ebe1ca] border border-[#bfa98e] text-[#3f3027] rounded-full text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Trophy className="w-4 h-4 text-[#a16207] shrink-0" />
-            <span className="hidden sm:inline">Records</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
-            title={soundEnabled ? 'Mute [M]' : 'Unmute [M]'}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center bg-[#deefe9] hover:bg-[#b8dbd0] border-2 border-[#576961] text-[#2b211c] rounded-xl transition-colors cursor-pointer"
-          >
-            {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#2b211c]" />
-            ) : (
-              <VolumeX className="w-4 h-4 text-[#7c695d]" />
-            )}
+            <Trophy className="w-3.5 h-3.5 text-[#8a6a38] shrink-0 hidden sm:block" />
+            <span>Records</span>
           </button>
 
           <button
@@ -116,10 +106,24 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             onClick={onOpenHelp}
             aria-label="Rules and Controls"
             title="Rules & Controls"
-            className="min-w-[40px] min-h-[40px] px-2.5 bg-[#ebe4f3] hover:bg-[#cdc1db] border-2 border-[#5c516b] text-xs font-bold text-[#2b211c] rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1 cursor-pointer"
+            className="min-h-[32px] sm:min-h-[34px] px-2 sm:px-3 bg-[#eee9f4] hover:bg-[#e1d9ec] border border-[#afa3bf] text-[10.5px] sm:text-xs font-bold text-[#3a3145] rounded-full transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1 cursor-pointer"
           >
-            <HelpCircle className="w-4 h-4 text-[#4a3931]" />
-            <span className="hidden sm:inline">Rules</span>
+            <HelpCircle className="w-3.5 h-3.5 text-[#5a4b6c] shrink-0 hidden sm:block" />
+            <span>Rules</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSound}
+            aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+            title={soundEnabled ? 'Mute [M]' : 'Unmute [M]'}
+            className="w-8 h-8 sm:w-8.5 sm:h-8.5 flex items-center justify-center bg-[#e3efe9] hover:bg-[#cfe2d9] border border-[#92aba0] text-[#2b211c] rounded-full transition-colors shrink-0 cursor-pointer"
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5 text-[#2b211c]" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-[#7c695d]" />
+            )}
           </button>
         </div>
       </div>

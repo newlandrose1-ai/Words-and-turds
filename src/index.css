@@ -318,6 +318,24 @@
   animation: chompShakeAlt 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes menuFlipNext {
+  0% { opacity: 0.45; transform: translate3d(28px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes menuFlipPrev {
+  0% { opacity: 0.45; transform: translate3d(-28px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.animate-menu-flip-next {
+  animation: menuFlipNext 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-menu-flip-prev {
+  animation: menuFlipPrev 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .avatar-bum-push,
   .avatar-bum-fart,
@@ -331,6 +349,8 @@
   .animate-chomp-shake,
   .animate-chomp-shake-a,
   .animate-chomp-shake-b,
+  .animate-menu-flip-next,
+  .animate-menu-flip-prev,
   .item-sheen-sweep::after {
     animation: none;
   }
