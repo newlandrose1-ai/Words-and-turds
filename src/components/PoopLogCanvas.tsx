@@ -806,8 +806,9 @@ function updatePoopPhysics(
   if (nodes.length === 0) return;
 
   const gravity = (isSevered ? 0.95 : 0.35) * dtScale;
-  const damping = Math.pow(0.96, dtScale);
+  const damping = Math.pow(0.955, dtScale);
   const fartPush = (isFarting ? 2.5 : 0) * dtScale;
+  const softTime = performance.now() * 0.006;
 
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
@@ -828,9 +829,15 @@ function updatePoopPhysics(
       vy -= 0.12 * dtScale;
     }
 
-    if (isPushing && !isSevered) {
-      const wobble = Math.sin(Date.now() * 0.02 + i * 0.6) * (tension * 0.02) * dtScale;
+    if (!isSevered) {
+      const effortWobble = isPushing ? tension * 0.02 : 0.55;
+      const wobble = Math.sin(softTime + i * 0.62) * effortWobble * dtScale;
       n.x += wobble;
+      // The lower segments lag behind the anchored top, giving the log a soft
+      // rubbery follow-through instead of moving as one rigid column.
+      if (i > 1) {
+        n.y += Math.sin(softTime * 0.72 + i * 0.43) * (isPushing ? 0.12 : 0.06) * i * dtScale;
+      }
     }
 
     n.oldX = n.x;
@@ -872,8 +879,8 @@ function updatePoopPhysics(
       const midX = (prev.x + next.x) * 0.5;
       const midY = (prev.y + next.y) * 0.5;
 
-      curr.x += (midX - curr.x) * 0.08;
-      curr.y += (midY - curr.y) * 0.08;
+      curr.x += (midX - curr.x) * 0.11;
+      curr.y += (midY - curr.y) * 0.11;
     }
   }
 
@@ -2545,8 +2552,11 @@ function drawAsscheeksAndPorcelainSeat(
   const slapElapsedSec = slapTriggeredAt > 0 ? Math.max(0, (perfNow - slapTriggeredAt) / 1000) : 10;
   const isRecentlySlapped = slapElapsedSec < 0.85;
   const flabJiggleBoost = playerSkinId === 'fat_jackson' ? 1.45 : playerSkinId === 'tina_mae' ? 1.28 : 1.0;
+  // A soft first bounce followed by a slower settling wave reads as weighty flab
+  // instead of a rigid sprite shake. The low-frequency tail survives small screens.
   const slapWave = isRecentlySlapped
-    ? Math.sin(slapElapsedSec * 34) * Math.exp(-slapElapsedSec * 4.8) * 11 * flabJiggleBoost
+    ? (Math.sin(slapElapsedSec * 25) * Math.exp(-slapElapsedSec * 3.7) * 13 +
+        Math.sin(slapElapsedSec * 11.5) * Math.exp(-slapElapsedSec * 2.8) * 4.5) * flabJiggleBoost
     : 0;
   const leftSlapBounce = slapSide === 'left' ? slapWave : slapWave * 0.35;
   const rightSlapBounce = slapSide === 'right' ? slapWave : slapWave * 0.35;
@@ -2559,10 +2569,13 @@ function drawAsscheeksAndPorcelainSeat(
   const trembleX = trembleIntensity > 0 ? Math.sin(now * trembleSpeed) * trembleIntensity : 0;
   const trembleY = trembleIntensity > 0 ? Math.cos(now * (trembleSpeed * 1.25)) * (trembleIntensity * 0.72) : 0;
   const fartFlutter = isFarting ? Math.sin(now * 0.095) * 4.5 : 0;
+  const idleSquish = Math.sin(now * 0.0048) * 1.2;
+  const effortSquish = isPushing ? Math.sin(now * 0.011) * (2.4 + tension * 0.018) : idleSquish;
+  const looseSway = Math.sin(now * 0.0031 + 0.8) * (isFarting ? 2.2 : 0.9);
 
   const totalSpread = Math.max(0, -clenchIn * 0.35) + Math.abs(fartFlutter) * 0.45;
-  const buttCX = centerX + trembleX;
-  const buttCY = startY + trembleY;
+  const buttCX = centerX + trembleX + looseSway;
+  const buttCY = startY + trembleY + effortSquish * 0.18;
 
   // 1. Porcelain Toilet Tank with Beveled Lid & Chrome Seat Hinges (comic-inked for crisp depth)
   const tankGrad = ctx.createLinearGradient(centerX - 122, startY - 86, centerX + 122, startY - 40);
@@ -2629,6 +2642,25 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.beginPath();
   ctx.ellipse(centerX, startY - 18, 112, 25, 0, Math.PI * 1.05, Math.PI * 1.95);
   ctx.stroke();
+
+  // Small rubber bumpers and a cool ceramic contact sheen sell the seat as a
+  // physical object under the character instead of a flat white ring.
+  ctx.fillStyle = '#94a3b8';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.2;
+  [-78, 78].forEach((offset) => {
+    ctx.beginPath();
+    ctx.ellipse(centerX + offset, startY + 3, 7, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+  const contactGlow = ctx.createRadialGradient(centerX, startY + 10, 8, centerX, startY + 10, 112);
+  contactGlow.addColorStop(0, 'rgba(125, 211, 252, 0.16)');
+  contactGlow.addColorStop(1, 'rgba(125, 211, 252, 0)');
+  ctx.fillStyle = contactGlow;
+  ctx.beginPath();
+  ctx.ellipse(centerX, startY + 8, 112, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   // Chrome Flush Handle on Left Tank Corner
   const isLeverDepressed = isFlushing || flushAnimRef.current > 0;
@@ -2925,20 +2957,21 @@ function drawAsscheeksAndPorcelainSeat(
     const flabWidthExtra = isMassiveMuffin ? 64 : hasCheekFlab ? 42 : 0;
     const flabDropExtra = isMassiveMuffin ? 34 : isSeniorWhite ? 15 : hasCheekFlab ? 10 : 0;
 
+    const softJelly = effortSquish + Math.sin(now * 0.007 + side * 0.9) * (isPushing ? 1.5 : 0.7);
     const cx =
       buttCX +
       side *
         (32 +
           (isMassiveMuffin ? 24 : hasCheekFlab ? 18 : 0) +
           cheekSpreadShift +
-          bounce * 0.85);
+          bounce * 0.85) + softJelly * side * 0.32;
     const hipTopX =
       buttCX +
       side * (58 + (isMassiveMuffin ? 38 : hasCheekFlab ? 26 : 0) + cheekSpreadShift * 0.45);
     const outerMidX =
       buttCX +
       side *
-        (89 + flabWidthExtra + cheekSpreadShift * 0.9 + bounce + (isFarting ? fartFlutter * 0.6 : 0));
+        (89 + flabWidthExtra + cheekSpreadShift * 0.9 + bounce + softJelly + (isFarting ? fartFlutter * 0.6 : 0));
     const lowerApexX = cx + side * (isMassiveMuffin ? 26 : hasCheekFlab ? 22 : isSeniorWhite ? 2 : 6);
     const innerCleftX = buttCX + side * (cleftGap + bounce * 0.15);
 
@@ -2946,7 +2979,7 @@ function drawAsscheeksAndPorcelainSeat(
     const hipY = buttCY - (isMassiveMuffin ? 58 : hasCheekFlab ? 54 : 55);
     const midY =
       buttCY - 16 + (isMassiveMuffin ? 8 : isSeniorWhite ? 7 : hasCheekFlab ? 4 : 0) + Math.abs(bounce) * 0.35;
-    const bottomY = buttCY + 16 + flabDropExtra + bounce * 0.45;
+    const bottomY = buttCY + 16 + flabDropExtra + bounce * 0.45 + Math.abs(softJelly) * 0.28;
     const cleftMidY = buttCY - 16;
 
     const grad = ctx.createRadialGradient(

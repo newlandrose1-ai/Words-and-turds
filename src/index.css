@@ -172,6 +172,22 @@
     0 6px 14px rgba(112, 89, 34, 0.16);
 }
 
+/* Map pins stay calm at rest and become easy to read when the player scouts one. */
+.map-stop[aria-pressed="true"] {
+  z-index: 24;
+  animation: mapStopPulse 2.4s ease-in-out infinite;
+}
+
+.map-stop:focus-visible {
+  outline: 3px solid #d95848;
+  outline-offset: 3px;
+}
+
+@keyframes mapStopPulse {
+  0%, 100% { filter: saturate(1); }
+  50% { filter: saturate(1.12) brightness(1.025); }
+}
+
 @keyframes strainJiggle {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
   25% { transform: translate(-2px, 1px) rotate(-1deg); }
@@ -337,6 +353,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .map-stop[aria-pressed="true"],
   .avatar-bum-push,
   .avatar-bum-fart,
   .avatar-bum-puff,

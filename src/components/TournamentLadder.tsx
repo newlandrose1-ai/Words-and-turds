@@ -146,6 +146,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
   }, [scoutedNode.id]);
 
   const currentRound = Math.min(4, defeatedNodeIds.length + 1);
+  const clearedCount = defeatedNodeIds.length;
+  const openCount = availableNodeIds.length;
+  const nextStop = availableNodes.find((node) => node.id === activeNode.id) || availableNodes[0];
+  const routeProgress = Math.min(100, (clearedCount / TOURNAMENT_LADDER_NODES.filter((node) => node.tier < 3).length) * 100);
 
   // Build SVG structured mall corridor routes from Bottom-Left Entry -> Fast Food Strip (Right) -> Midtown -> Final Stands (Left) -> Crown Rotunda
   const pathSegments = useMemo<PathSegment[]>(() => {
@@ -316,6 +320,34 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               {lastBoutBanner.opponentLengthCm.toFixed(1)} cm)
             </span>
           )}
+        </div>
+
+        {/* Route brief: make the next decision legible before the player reads the full floorplan. */}
+        <div className="venue-cream-card rounded-2xl border-2 border-[#8c7665]/70 px-3 py-2.5 flex flex-wrap items-center gap-2.5 sm:gap-4 text-[11px] font-mono text-[#4a3931]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-xl bg-[#fde0d4] border-2 border-[#d95848] flex items-center justify-center shrink-0">
+              <MapPin className="w-4 h-4 text-[#a84234]" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] uppercase tracking-wider font-bold text-[#8f3828]">Next route decision</div>
+              <div className="font-display font-bold text-sm text-[#2b211c] truncate">
+                {nextStop ? `${nextStop.shortStopLabel} · ${ALL_COMPETITORS[nextStop.competitorId].name}` : 'Crown route unlocked'}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-[#d95848] shadow-[0_0_0_3px_rgba(217,88,72,0.14)]" />
+              {openCount} open
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[#256f49]">
+              <Check className="w-3.5 h-3.5" />
+              {clearedCount} clear
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#ded2bd] overflow-hidden" aria-label={`${Math.round(routeProgress)} percent route progress`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(routeProgress)}>
+            <div className="h-full rounded-full bg-gradient-to-r from-[#568473] to-[#e97767] transition-[width] duration-500" style={{ width: `${routeProgress}%` }} />
+          </div>
         </div>
       </div>
 
@@ -737,12 +769,13 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
                   key={node.id}
                   type="button"
                   onClick={() => handleTapStop(node)}
+                  aria-pressed={isScouted}
                   style={{
                     left: `${node.mapPos.x}%`,
                     top: `${node.mapPos.y}%`
                   }}
-                  aria-label={`${node.toiletStopName} vs ${opp.name} (${opp.poopBuildName})`}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-all cursor-pointer active:scale-95 ${
+                  aria-label={`${node.toiletStopName} vs ${opp.name} (${opp.poopBuildName})${isScouted ? ', selected' : ''}`}
+                  className={`map-stop absolute -translate-x-1/2 -translate-y-1/2 z-20 w-[68px] sm:w-[98px] md:w-[110px] rounded-2xl border-2 px-1 py-1.5 sm:px-2 sm:py-2 text-center transition-all cursor-pointer active:scale-95 ${
                     isDefeated
                       ? isScouted
                         ? 'bg-[#d4eedf] border-[#265c40] ring-3 ring-[#4ba372]/35 shadow-md'
