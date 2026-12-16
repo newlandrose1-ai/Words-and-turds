@@ -170,6 +170,7 @@ interface RotatableSpecimenStageProps {
   onOpenFullscreen?: () => void;
   onEditLoadout?: () => void;
   onStartPrecisionTrial?: () => void;
+  onSelectStarter?: (sideId: string) => void;
   showMultipliers?: boolean;
   className?: string;
 }
@@ -183,6 +184,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
   onOpenFullscreen,
   onEditLoadout,
   onStartPrecisionTrial,
+  onSelectStarter,
   showMultipliers = false,
   className = ''
 }) => {
@@ -1248,6 +1250,7 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
               {calloutChips.map((chip) => {
                 const isSel =
                   selectedKind === chip.kind || (chip.kind === 'oat' && selectedKind === 'flax');
+                const isEquipped = mealProfile.side.id === chip.mealItemId;
                 return (
                   <button
                     key={chip.kind}
@@ -1255,11 +1258,23 @@ export const RotatableSpecimenStage: React.FC<RotatableSpecimenStageProps> = ({
                     onClick={() => {
                       setSelectedKind(chip.kind);
                       setSelectedChunkId(null);
-                      pokeRef.current = 0.55;
+                      pokeRef.current = 0.72;
+                      if (onSelectStarter && !isEquipped) {
+                        onSelectStarter(chip.mealItemId);
+                      }
                     }}
+                    title={
+                      onSelectStarter
+                        ? isEquipped
+                          ? `${chip.dishTitle} (Equipped)`
+                          : `Tap to equip ${chip.dishTitle}`
+                        : chip.dishTitle
+                    }
                     className={`min-h-[32px] px-2.5 py-1 rounded-full border text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 truncate ${
-                      isSel
-                        ? 'bg-[#e3efe9] border-[#568473] text-[#1f3b2c] shadow-xs'
+                      isEquipped
+                        ? 'bg-[#e3efe9] border-[#4d7560] text-[#1f3b2c] shadow-xs ring-1 ring-[#669c87]/50'
+                        : isSel
+                        ? 'bg-[#f6e59d]/85 border-[#a88227] text-[#2b211c] shadow-xs'
                         : 'bg-[#fffaf0]/90 border-[#cbb8a0] text-[#5c4a40] hover:border-[#8c7665] hover:text-[#2b211c]'
                     }`}
                   >

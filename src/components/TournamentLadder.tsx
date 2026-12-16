@@ -33,6 +33,7 @@ export interface LastBoutBanner {
   goldenAscended?: boolean;
   opponentName: string;
   opponentLengthCm: number;
+  judgeScore?: number;
 }
 
 interface TournamentLadderProps {
@@ -317,7 +318,10 @@ export const TournamentLadder: React.FC<TournamentLadderProps> = ({
               }`}
             >
               {lastBoutBanner.won ? 'Beat' : 'Fell to'} {lastBoutBanner.opponentName} (
-              {lastBoutBanner.opponentLengthCm.toFixed(1)} cm)
+              {lastBoutBanner.judgeScore !== undefined
+                ? `${lastBoutBanner.judgeScore}/30`
+                : `${lastBoutBanner.opponentLengthCm.toFixed(1)} cm`}
+              )
             </span>
           )}
         </div>

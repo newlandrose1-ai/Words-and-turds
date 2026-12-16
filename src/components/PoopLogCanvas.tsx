@@ -35,6 +35,7 @@ interface PoopLogCanvasProps {
   lastSmackTimestamp?: number;
   lastSmackSide?: 'left' | 'right';
   lastSmackBonus?: number;
+  lastShartTimestamp?: number;
   onSmackBum?: (side: 'left' | 'right') => void;
   onPushStart?: () => void;
   onPushEnd?: () => void;
@@ -79,6 +80,30 @@ interface Ripple {
   lineWidth: number;
 }
 
+interface ShartSprayParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  alpha: number;
+  color: string;
+  stroke: string;
+}
+
+interface SeatPoopSplatter {
+  dx: number;
+  dy: number;
+  rx: number;
+  ry: number;
+  rot: number;
+  color: string;
+  highlight: string;
+  stroke: string;
+  target: 'seat' | 'bowlRim';
+  dots: Array<{ ox: number; oy: number; r: number }>;
+}
+
 export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
   const {
     gameMode = 'TOURNAMENT',
@@ -107,11 +132,12 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
     measuredLengthCm,
     isFlushing = false,
     droppedEarly = false,
-    expression,
+    expression: _expression,
     cleanCut,
     lastSmackTimestamp = 0,
     lastSmackSide = 'right',
     lastSmackBonus = 0,
+    lastShartTimestamp = 0,
     onSmackBum,
     onFlushClick
   } = props;
@@ -176,6 +202,9 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
   const slapSideRef = useRef<'left' | 'right'>('right');
   const slapHandprintAlphaRef = useRef<number>(0);
   const prevSmackTimestampRef = useRef<number>(0);
+  const prevShartTimestampRef = useRef<number>(0);
+  const shartSprayRef = useRef<ShartSprayParticle[]>([]);
+  const seatPoopSplattersRef = useRef<SeatPoopSplatter[]>([]);
   const severedAtRef = useRef<number>(0);
   const canvasHoldPushRef = useRef<boolean>(false);
 
@@ -190,6 +219,8 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       flushAnimRef.current = 0;
       slapHandprintAlphaRef.current = 0;
       slapTriggeredAtRef.current = 0;
+      shartSprayRef.current = [];
+      seatPoopSplattersRef.current = [];
       inspectZoomAnimRef.current = 1.0;
       inspectOffsetRef.current = { x: 0, y: 0 };
     }
@@ -248,6 +279,90 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       };
     }
   }, [lastSmackTimestamp, lastSmackSide, lastSmackBonus, droppedEarly]);
+
+  // Handle Random Shart on fart release: airborne spray + persistent toilet seat splatters
+  useEffect(() => {
+    if (lastShartTimestamp > 0 && lastShartTimestamp !== prevShartTimestampRef.current) {
+      prevShartTimestampRef.current = lastShartTimestamp;
+      screenShakeRef.current = Math.max(screenShakeRef.current, 7.5);
+
+      const canvas = canvasRef.current;
+      const cx = canvas ? canvas.clientWidth / 2 : 200;
+      const h = canvas ? canvas.clientHeight : 360;
+      const latest = propsRef.current;
+      const [colHi, colMid, colDark] = latest.specimenColors ?? ['#9a5b25', '#7c4316', '#431e07'];
+      const skinId = latest.playerSkinId ?? 'big_pete';
+
+      impactTextRef.current = {
+        text: 'SHART!',
+        alpha: 1.0,
+        y: Math.min(148, h * 0.36),
+        color: '#f59e0b'
+      };
+
+      // Airborne wet poop spit droplets spraying out beneath the cheeks
+      for (let i = 0; i < 15; i++) {
+        const dir = i % 2 === 0 ? -1 : 1;
+        shartSprayRef.current.push({
+          x: cx + (Math.random() - 0.5) * 18,
+          y: 88 + Math.random() * 8,
+          vx: dir * (2.6 + Math.random() * 5.2),
+          vy: -1.8 + Math.random() * 4.2,
+          radius: 2.2 + Math.random() * 3.4,
+          alpha: 0.96,
+          color: i % 3 === 0 ? colHi : colMid,
+          stroke: '#1b0d06'
+        });
+      }
+
+      // Spit out 3-4 small sculpted poop splatters onto visible toilet seat surfaces
+      const splatCount = 3 + (Math.random() < 0.45 ? 1 : 0);
+      for (let s = 0; s < splatCount; s++) {
+        const side = skinId === 'jen_and_jan' ? (Math.random() < 0.72 ? -1 : 1) : Math.random() < 0.5 ? -1 : 1;
+        const useUpperShoulder = skinId === 'fat_jackson' || skinId === 'tina_mae' || Math.random() < 0.32;
+        const useBowlRim =
+          (skinId === 'fat_jackson' && Math.random() < 0.55) ||
+          (skinId === 'tina_mae' && Math.random() < 0.3) ||
+          (skinId === 'jen_and_jan' && side === 1);
+
+        let dx = side * (86 + Math.random() * 28);
+        let dy = -16 + Math.random() * 25;
+        let target: 'seat' | 'bowlRim' = 'seat';
+
+        if (useBowlRim) {
+          target = 'bowlRim';
+          dx = side * (96 + Math.random() * 48);
+          dy = 52 + Math.random() * 20;
+        } else if (useUpperShoulder) {
+          dx = side * ((skinId === 'fat_jackson' ? 102 : 90) + Math.random() * 18);
+          dy = -37 + Math.random() * 12;
+        }
+
+        const dots = Array.from({ length: 3 }, () => ({
+          ox: (Math.random() - 0.5) * 14,
+          oy: (Math.random() - 0.5) * 9,
+          r: 1.4 + Math.random() * 2.1
+        }));
+
+        seatPoopSplattersRef.current.push({
+          dx,
+          dy,
+          rx: 4.5 + Math.random() * 4.5,
+          ry: 3.0 + Math.random() * 2.8,
+          rot: (Math.random() - 0.5) * 1.4,
+          color: Math.random() < 0.45 ? colMid : colDark,
+          highlight: colHi,
+          stroke: '#1b0d06',
+          target,
+          dots
+        });
+      }
+
+      if (seatPoopSplattersRef.current.length > 26) {
+        seatPoopSplattersRef.current.splice(0, seatPoopSplattersRef.current.length - 26);
+      }
+    }
+  }, [lastShartTimestamp]);
 
   // Fart particles & sustained Web Audio boost generator
   useEffect(() => {
@@ -419,6 +534,9 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       // 1. Draw Comic-Inked 3D Porcelain Toilet Bowl & Swirling Water
       drawPorcelainBowl(ctx, width, height, waterY, ripplesRef.current, flushAnimRef, dtScale);
 
+      // 1a-rim. Draw any shart poop splatters that landed on the lower porcelain bowl rim
+      drawSeatPoopSplatters(ctx, centerX, height - 62, seatPoopSplattersRef.current, 'bowlRim');
+
       // 1a. Dynamic shadow cast onto bowl water/ceramic from hanging specimen
       if (nodesRef.current.length >= 2 && !p.isFlushing) {
         const tip = nodesRef.current[nodesRef.current.length - 1];
@@ -472,17 +590,14 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         p.onFlushComplete
       );
 
-      // 3. Draw Poop Soft-Body Mesh with 3-Part Meal Variant Textures & Emotive Face
+      // 3. Draw Poop Soft-Body Mesh with 3-Part Meal Variant Textures & High-Contrast 3D Volume
       if (nodesRef.current.length >= 2) {
         drawPoopSoftBody(
           ctx,
           nodesRef.current,
-          p.expression,
           p.tension,
           p.isPushing,
-          p.cleanCut,
           p.isSnapped,
-          Boolean(p.droppedEarly),
           isSeveredRef.current,
           p.dietId ?? 'balanced',
           p.mealMainId ?? 'oat_brioche',
@@ -490,7 +605,6 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
           p.mealSideId ?? 'corn_cup',
           p.specimenColors ?? ['#9a5b25', '#7c4316', '#431e07'],
           p.qualityScore ?? 50,
-          p.qualityTier ?? 'smooth',
           Boolean(p.isGoldenAscended)
         );
       }
@@ -525,7 +639,7 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
       }
       drawSweatDrops(ctx, sweatDropsRef.current, dtScale);
 
-      // 7. Draw Sculpted Cartoon Butt, Tank Hinges, Porcelain Seat & Slap Effects
+      // 7. Draw Sculpted Cartoon Butt, Tank Hinges, Porcelain Seat, Seat Shart Splatters & Slap Effects
       drawAsscheeksAndPorcelainSeat(
         ctx,
         centerX,
@@ -542,8 +656,12 @@ export const PoopLogCanvas: React.FC<PoopLogCanvasProps> = (props) => {
         p.playerSkinId ?? 'big_pete',
         p.lengthCm,
         severedAtRef.current,
-        p.mealDrinkId ?? 'prune_fizz'
+        p.mealDrinkId ?? 'prune_fizz',
+        seatPoopSplattersRef.current
       );
+
+      // 7b. Draw Airborne Shart Spray Droplets shooting outward onto the toilet seat
+      drawShartSpray(ctx, shartSprayRef.current, dtScale);
 
       // 8. Snip Scissor Blades Flash (only on intentional snip, not accidental slap drop)
       if (p.isSnipping && !p.droppedEarly && !p.isInspecting) {
@@ -806,9 +924,8 @@ function updatePoopPhysics(
   if (nodes.length === 0) return;
 
   const gravity = (isSevered ? 0.95 : 0.35) * dtScale;
-  const damping = Math.pow(0.955, dtScale);
+  const damping = Math.pow(0.96, dtScale);
   const fartPush = (isFarting ? 2.5 : 0) * dtScale;
-  const softTime = performance.now() * 0.006;
 
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
@@ -829,15 +946,9 @@ function updatePoopPhysics(
       vy -= 0.12 * dtScale;
     }
 
-    if (!isSevered) {
-      const effortWobble = isPushing ? tension * 0.02 : 0.55;
-      const wobble = Math.sin(softTime + i * 0.62) * effortWobble * dtScale;
+    if (isPushing && !isSevered) {
+      const wobble = Math.sin(Date.now() * 0.02 + i * 0.6) * (tension * 0.02) * dtScale;
       n.x += wobble;
-      // The lower segments lag behind the anchored top, giving the log a soft
-      // rubbery follow-through instead of moving as one rigid column.
-      if (i > 1) {
-        n.y += Math.sin(softTime * 0.72 + i * 0.43) * (isPushing ? 0.12 : 0.06) * i * dtScale;
-      }
     }
 
     n.oldX = n.x;
@@ -879,8 +990,8 @@ function updatePoopPhysics(
       const midX = (prev.x + next.x) * 0.5;
       const midY = (prev.y + next.y) * 0.5;
 
-      curr.x += (midX - curr.x) * 0.11;
-      curr.y += (midY - curr.y) * 0.11;
+      curr.x += (midX - curr.x) * 0.08;
+      curr.y += (midY - curr.y) * 0.08;
     }
   }
 
@@ -1587,16 +1698,13 @@ function seededRand(seed: number): number {
   return x - Math.floor(x);
 }
 
-// Smooth Organic Poop Soft-Body Mesh with 3-Part Meal Composition & 3D Shading
+// Smooth Organic Poop Soft-Body Mesh with 3-Part Meal Composition & High-Contrast 3D Volume
 function drawPoopSoftBody(
   ctx: CanvasRenderingContext2D,
   nodes: VerletNode[],
-  expression: PoopExpression,
   tension: number,
   isPushing: boolean,
-  cleanCut: boolean,
   isSnapped: boolean,
-  droppedEarly: boolean,
   isSevered: boolean,
   _dietId: string = 'balanced',
   mealMainId: string = 'oat_brioche',
@@ -1604,7 +1712,6 @@ function drawPoopSoftBody(
   mealSideId: string = 'corn_cup',
   specimenColors: [string, string, string] = ['#9a5b25', '#7c4316', '#431e07'],
   qualityScore: number = 50,
-  qualityTier: PoopQualityTier = 'smooth',
   isGoldenAscended: boolean = false
 ) {
   ctx.save();
@@ -1677,8 +1784,8 @@ function drawPoopSoftBody(
   }
 
   ctx.fillStyle = poopGrad;
-  ctx.strokeStyle = isGoldenAscended ? '#b45309' : specimenColors[2];
-  ctx.lineWidth = isGoldenAscended ? 4 : 3.4;
+  ctx.strokeStyle = isGoldenAscended ? '#78350f' : '#1b0d06';
+  ctx.lineWidth = isGoldenAscended ? 4.4 : 4.2;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
@@ -1721,29 +1828,29 @@ function drawPoopSoftBody(
     ctx.closePath();
   };
 
-  // Fast GPU-friendly outer vector halo based on Gold / Drink Aura / Quality
-  if (isGoldenAscended) {
-    ctx.save();
-    buildBodyPath();
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
-    ctx.lineWidth = 12;
-    ctx.stroke();
-    ctx.restore();
-  } else if ((mealDrinkId === 'chili_cooler' || mealMainId === 'ghost_burrito') && (isPushing || tension > 35)) {
-    ctx.save();
-    buildBodyPath();
-    ctx.strokeStyle = mealDrinkId === 'chili_cooler' ? 'rgba(239, 68, 68, 0.42)' : 'rgba(239, 68, 68, 0.28)';
-    ctx.lineWidth = mealDrinkId === 'chili_cooler' ? 10 : 8;
-    ctx.stroke();
-    ctx.restore();
-  } else if (qualityScore >= 75) {
-    ctx.save();
-    buildBodyPath();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-    ctx.lineWidth = 7;
-    ctx.stroke();
-    ctx.restore();
-  }
+  // Soft drop-shadow behind specimen for crisp foreground separation from porcelain & water
+  ctx.save();
+  ctx.translate(4, 5);
+  buildBodyPath();
+  ctx.fillStyle = 'rgba(20, 10, 4, 0.25)';
+  ctx.fill();
+  ctx.restore();
+
+  // Subtle bright porcelain-separation halo + GPU-friendly outer vector aura based on Gold / Drink / Quality
+  ctx.save();
+  buildBodyPath();
+  ctx.strokeStyle = isGoldenAscended
+    ? 'rgba(250, 204, 21, 0.52)'
+    : (mealDrinkId === 'chili_cooler' || mealMainId === 'ghost_burrito') && (isPushing || tension > 35)
+    ? mealDrinkId === 'chili_cooler'
+      ? 'rgba(239, 68, 68, 0.48)'
+      : 'rgba(239, 68, 68, 0.34)'
+    : qualityScore >= 75
+    ? 'rgba(56, 189, 248, 0.34)'
+    : 'rgba(255, 251, 242, 0.48)';
+  ctx.lineWidth = isGoldenAscended ? 13 : 9;
+  ctx.stroke();
+  ctx.restore();
 
   buildBodyPath();
   ctx.fill();
@@ -1762,22 +1869,47 @@ function drawPoopSoftBody(
     (head.y + tip.y) * 0.5,
     Math.max(46, Math.abs(tip.y - head.y) * 0.65)
   );
-  sssGrad.addColorStop(0, isGoldenAscended ? 'rgba(254, 249, 195, 0.28)' : 'rgba(255, 196, 128, 0.24)');
-  sssGrad.addColorStop(0.65, isGoldenAscended ? 'rgba(250, 204, 21, 0.14)' : 'rgba(218, 118, 56, 0.13)');
+  sssGrad.addColorStop(0, isGoldenAscended ? 'rgba(254, 249, 195, 0.32)' : 'rgba(255, 202, 136, 0.28)');
+  sssGrad.addColorStop(0.65, isGoldenAscended ? 'rgba(250, 204, 21, 0.16)' : 'rgba(218, 118, 56, 0.15)');
   sssGrad.addColorStop(1, 'rgba(90, 34, 12, 0)');
   ctx.fillStyle = sssGrad;
   ctx.fillRect(head.x - 64, head.y - 24, 128, Math.abs(tip.y - head.y) + 64);
 
-  // 3D Cylindrical Ambient Shadow Band along Right Side
-  ctx.strokeStyle = 'rgba(28, 10, 2, 0.30)';
-  ctx.lineWidth = 11;
+  // Left-side warm rim highlight band so specimen pops against porcelain & water
+  ctx.strokeStyle = isGoldenAscended ? 'rgba(254, 249, 195, 0.46)' : 'rgba(255, 245, 220, 0.32)';
+  ctx.lineWidth = 6.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (let i = 0; i < nodes.length; i++) {
     const pt = nodes[i];
-    const sx = pt.x + pt.radius * 0.63;
+    const lx = pt.x - pt.radius * 0.72;
+    if (i === 0) ctx.moveTo(lx, pt.y);
+    else ctx.lineTo(lx, pt.y);
+  }
+  ctx.stroke();
+
+  // 3D Cylindrical Ambient Shadow Band along Right Side
+  ctx.strokeStyle = 'rgba(20, 7, 2, 0.44)';
+  ctx.lineWidth = 13;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < nodes.length; i++) {
+    const pt = nodes[i];
+    const sx = pt.x + pt.radius * 0.62;
     if (i === 0) ctx.moveTo(sx, pt.y);
     else ctx.lineTo(sx, pt.y);
+  }
+  ctx.stroke();
+
+  // Subtle bounce catchlight along far right edge for cylindrical depth
+  ctx.strokeStyle = 'rgba(255, 224, 184, 0.18)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i < nodes.length; i++) {
+    const pt = nodes[i];
+    const rx = pt.x + pt.radius * 0.86;
+    if (i === 0) ctx.moveTo(rx, pt.y);
+    else ctx.lineTo(rx, pt.y);
   }
   ctx.stroke();
 
@@ -1804,31 +1936,31 @@ function drawPoopSoftBody(
   for (let i = 2; i < nodes.length - 1; i += 2) {
     const pt = nodes[i];
     ctx.strokeStyle =
-      mealMainId === 'ghost_burrito' ? 'rgba(69, 10, 10, 0.38)' : 'rgba(46, 20, 6, 0.32)';
-    ctx.lineWidth = 2.1;
+      mealMainId === 'ghost_burrito' ? 'rgba(69, 10, 10, 0.44)' : 'rgba(28, 11, 4, 0.40)';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.ellipse(pt.x, pt.y, pt.radius * 0.84, 3.7, 0, 0.12, Math.PI - 0.12);
+    ctx.ellipse(pt.x, pt.y, pt.radius * 0.86, 3.9, 0, 0.12, Math.PI - 0.12);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 232, 198, 0.22)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = 'rgba(255, 238, 208, 0.32)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(pt.x - 1, pt.y + 1.8, pt.radius * 0.68, 2.8, 0, 0.25, Math.PI - 0.35);
+    ctx.ellipse(pt.x - 1, pt.y + 1.9, pt.radius * 0.70, 2.9, 0, 0.25, Math.PI - 0.35);
     ctx.stroke();
   }
 
   // Dual-Layer Glossy Wet Specular Highlight Ribbon modulated by Drink Finish
   const highlightAlpha = isGoldenAscended
-    ? 0.82
+    ? 0.86
     : mealDrinkId === 'triple_espresso'
-    ? 0.72
+    ? 0.76
     : mealDrinkId === 'chia_shake'
-    ? 0.56
+    ? 0.62
     : mealDrinkId === 'prune_fizz'
-    ? 0.60
+    ? 0.66
     : qualityScore >= 75
-    ? 0.56
-    : 0.42;
+    ? 0.62
+    : 0.48;
 
   const highlightColor = isGoldenAscended
     ? `rgba(254, 240, 138, ${highlightAlpha})`
@@ -1841,24 +1973,24 @@ function drawPoopSoftBody(
     : `rgba(255, 255, 255, ${highlightAlpha})`;
 
   ctx.strokeStyle = highlightColor;
-  ctx.lineWidth = isGoldenAscended || mealDrinkId === 'triple_espresso' ? 5.8 : 4.6;
+  ctx.lineWidth = isGoldenAscended || mealDrinkId === 'triple_espresso' ? 6.2 : 5.2;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (let i = 0; i < nodes.length; i++) {
     const pt = nodes[i];
-    const hx = pt.x - pt.radius * 0.43;
+    const hx = pt.x - pt.radius * 0.42;
     if (i === 0) ctx.moveTo(hx, pt.y);
     else ctx.lineTo(hx, pt.y);
   }
   ctx.stroke();
 
   // Sharp inner wet glint filament
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.74)';
-  ctx.lineWidth = 1.7;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+  ctx.lineWidth = 2.1;
   ctx.beginPath();
   for (let i = 1; i < nodes.length - 1; i++) {
     const pt = nodes[i];
-    const hx = pt.x - pt.radius * 0.48;
+    const hx = pt.x - pt.radius * 0.47;
     if (i === 1) ctx.moveTo(hx, pt.y);
     else if (i % 3 !== 0) ctx.lineTo(hx, pt.y);
     else ctx.moveTo(hx, pt.y);
@@ -1928,7 +2060,7 @@ function drawPoopSoftBody(
   }
 
   // Geometric 4-point Golden Sparkles ONLY when Top 10% Golden Ascension is active
-  if (isGoldenAscended && !isSnapped && !droppedEarly) {
+  if (isGoldenAscended && !isSnapped) {
     const t = Date.now() * 0.0045;
     for (let s = 0; s < 4; s++) {
       const nodeIdx = Math.floor((s * 3 + Math.floor(t)) % Math.max(1, nodes.length - 1));
@@ -1955,24 +2087,6 @@ function drawPoopSoftBody(
       }
     }
   }
-
-  // Emotive Cartoon Face positioned on leading segment
-  const faceIdx = Math.max(1, nodes.length - 2);
-  const faceNode = nodes[faceIdx];
-  drawEmotiveFace(
-    ctx,
-    faceNode.x,
-    faceNode.y,
-    expression,
-    tension,
-    isPushing,
-    cleanCut,
-    isSnapped,
-    droppedEarly,
-    qualityScore,
-    qualityTier,
-    isGoldenAscended
-  );
 
   ctx.restore();
 }
@@ -2280,251 +2394,6 @@ function drawCompositeMealPoopLayers(
   }
 }
 
-// Upgraded Emotive Cartoon Face with Eyebrows, Tongue, & Top-10% Crown
-function drawEmotiveFace(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  expression: PoopExpression,
-  tension: number,
-  isPushing: boolean,
-  cleanCut: boolean,
-  isSnapped: boolean,
-  droppedEarly: boolean,
-  qualityScore: number = 50,
-  _qualityTier: PoopQualityTier = 'smooth',
-  isGoldenAscended: boolean = false
-) {
-  ctx.save();
-  ctx.translate(x, y);
-
-  const eyeSpacing = 10;
-  const eyeRadius = expression === 'panicked' || expression === 'screaming' ? 6 : 4.6;
-
-  if (isSnapped) {
-    // Dazed X_X eyes
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-eyeSpacing - 4, -4);
-    ctx.lineTo(-eyeSpacing + 4, 4);
-    ctx.moveTo(-eyeSpacing + 4, -4);
-    ctx.lineTo(-eyeSpacing - 4, 4);
-    ctx.moveTo(eyeSpacing - 4, -4);
-    ctx.lineTo(eyeSpacing + 4, 4);
-    ctx.moveTo(eyeSpacing + 4, -4);
-    ctx.lineTo(eyeSpacing - 4, 4);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(-6, 8);
-    ctx.lineTo(-2, 6);
-    ctx.lineTo(2, 9);
-    ctx.lineTo(6, 7);
-    ctx.stroke();
-  } else if (droppedEarly || expression === 'panicked' || tension > 82) {
-    // Shocked wide eyes + high eyebrows
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(-eyeSpacing, -8, 5, Math.PI * 1.15, Math.PI * 1.85);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(eyeSpacing, -8, 5, Math.PI * 1.15, Math.PI * 1.85);
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(-eyeSpacing, -1.5, eyeRadius + 1.2, 0, Math.PI * 2);
-    ctx.arc(eyeSpacing, -1.5, eyeRadius + 1.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#1e1b18';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(-eyeSpacing, -1.5, 2.2, 0, Math.PI * 2);
-    ctx.arc(eyeSpacing, -1.5, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Screaming open mouth with little tongue
-    ctx.fillStyle = '#450a0a';
-    ctx.beginPath();
-    ctx.ellipse(0, 7.5, 5.8, 7.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fb7185';
-    ctx.beginPath();
-    ctx.ellipse(0, 11.5, 3.2, 2.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (expression === 'sweating' || isPushing) {
-    // Straining furrowed brows + (> <) squint
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-
-    ctx.beginPath();
-    ctx.moveTo(-eyeSpacing - 4, -7);
-    ctx.lineTo(-eyeSpacing + 3, -4);
-    ctx.moveTo(eyeSpacing + 4, -7);
-    ctx.lineTo(eyeSpacing - 3, -4);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(-eyeSpacing - 4, -3.5);
-    ctx.lineTo(-eyeSpacing + 1.5, -0.5);
-    ctx.lineTo(-eyeSpacing - 4, 2.5);
-    ctx.moveTo(eyeSpacing + 4, -3.5);
-    ctx.lineTo(eyeSpacing - 1.5, -0.5);
-    ctx.lineTo(eyeSpacing + 4, 2.5);
-    ctx.stroke();
-
-    // Gritted teeth
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(-7, 4.5, 14, 5.5, 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-2.5, 4.5);
-    ctx.lineTo(-2.5, 10);
-    ctx.moveTo(2.5, 4.5);
-    ctx.lineTo(2.5, 10);
-    ctx.stroke();
-  } else if (expression === 'triumphant' || cleanCut) {
-    // Joyful arc eyes (^ ^)
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
-
-    ctx.beginPath();
-    ctx.arc(-eyeSpacing, 0, 5, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(eyeSpacing, 0, 5, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
-
-    // Big happy smile with tongue
-    ctx.fillStyle = '#78350f';
-    ctx.beginPath();
-    ctx.arc(0, 4, 7.5, 0, Math.PI);
-    ctx.fill();
-    ctx.fillStyle = '#fb7185';
-    ctx.beginPath();
-    ctx.ellipse(0, 8.5, 3.6, 2, 0, 0, Math.PI);
-    ctx.fill();
-
-    // Golden Crown
-    ctx.fillStyle = '#fbbf24';
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-11, -14);
-    ctx.lineTo(-8, -23);
-    ctx.lineTo(-3, -16);
-    ctx.lineTo(0, -25);
-    ctx.lineTo(3, -16);
-    ctx.lineTo(8, -23);
-    ctx.lineTo(11, -14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    // Expressive eyebrows
-    ctx.strokeStyle = '#29150b';
-    ctx.lineWidth = 1.8;
-    ctx.lineCap = 'round';
-    if (expression === 'determined') {
-      ctx.beginPath();
-      ctx.moveTo(-eyeSpacing - 4, -8);
-      ctx.lineTo(-eyeSpacing + 3, -6);
-      ctx.moveTo(eyeSpacing + 4, -8);
-      ctx.lineTo(eyeSpacing - 3, -6);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.arc(-eyeSpacing, -6.5, 4, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(eyeSpacing, -6.5, 4, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
-    }
-
-    // Curious / Happy Sentient eyes
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(-eyeSpacing, -1, eyeRadius, 0, Math.PI * 2);
-    ctx.arc(eyeSpacing, -1, eyeRadius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#1e1b18';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(-eyeSpacing + 0.5, -0.5, eyeRadius * 0.65, 0, Math.PI * 2);
-    ctx.arc(eyeSpacing + 0.5, -0.5, eyeRadius * 0.65, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(-eyeSpacing - 1.1, -2, 1.5, 0, Math.PI * 2);
-    ctx.arc(eyeSpacing - 1.1, -2, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (qualityScore >= 75) {
-      ctx.beginPath();
-      ctx.arc(-eyeSpacing + 1.5, 0.5, 1.0, 0, Math.PI * 2);
-      ctx.arc(eyeSpacing + 1.5, 0.5, 1.0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Cute smile
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(-2.5, 4, 3, 0.1, Math.PI);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(2.5, 4, 3, 0, Math.PI * 0.9);
-    ctx.stroke();
-  }
-
-  // Sentient Blushing Cheeks when quality >= 75
-  if (qualityScore >= 75 && !isSnapped && !droppedEarly) {
-    ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(-eyeSpacing - 2, 4.5, 3.5, 2, 0, 0, Math.PI * 2);
-    ctx.ellipse(eyeSpacing + 2, 4.5, 3.5, 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 24K Champion Crown ONLY when Top 10% Golden Score Threshold is active
-  if (isGoldenAscended && !cleanCut && !isSnapped && !droppedEarly) {
-    ctx.fillStyle = '#fbbf24';
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-10, -13);
-    ctx.lineTo(-7, -21);
-    ctx.lineTo(-3, -15);
-    ctx.lineTo(0, -23);
-    ctx.lineTo(3, -15);
-    ctx.lineTo(7, -21);
-    ctx.lineTo(10, -13);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
 // Upgraded Sculpted Butt Anatomy, Chrome Hinged Porcelain Seat & Viscoelastic Slap Effects
 function drawAsscheeksAndPorcelainSeat(
   ctx: CanvasRenderingContext2D,
@@ -2542,7 +2411,8 @@ function drawAsscheeksAndPorcelainSeat(
   playerSkinId: PlayerSkinId = 'big_pete',
   lengthCm: number = 0,
   severedAt: number = 0,
-  mealDrinkId: string = 'prune_fizz'
+  mealDrinkId: string = 'prune_fizz',
+  seatSplatters: SeatPoopSplatter[] = []
 ) {
   ctx.save();
   const now = Date.now();
@@ -2552,11 +2422,8 @@ function drawAsscheeksAndPorcelainSeat(
   const slapElapsedSec = slapTriggeredAt > 0 ? Math.max(0, (perfNow - slapTriggeredAt) / 1000) : 10;
   const isRecentlySlapped = slapElapsedSec < 0.85;
   const flabJiggleBoost = playerSkinId === 'fat_jackson' ? 1.45 : playerSkinId === 'tina_mae' ? 1.28 : 1.0;
-  // A soft first bounce followed by a slower settling wave reads as weighty flab
-  // instead of a rigid sprite shake. The low-frequency tail survives small screens.
   const slapWave = isRecentlySlapped
-    ? (Math.sin(slapElapsedSec * 25) * Math.exp(-slapElapsedSec * 3.7) * 13 +
-        Math.sin(slapElapsedSec * 11.5) * Math.exp(-slapElapsedSec * 2.8) * 4.5) * flabJiggleBoost
+    ? Math.sin(slapElapsedSec * 34) * Math.exp(-slapElapsedSec * 4.8) * 11 * flabJiggleBoost
     : 0;
   const leftSlapBounce = slapSide === 'left' ? slapWave : slapWave * 0.35;
   const rightSlapBounce = slapSide === 'right' ? slapWave : slapWave * 0.35;
@@ -2569,13 +2436,10 @@ function drawAsscheeksAndPorcelainSeat(
   const trembleX = trembleIntensity > 0 ? Math.sin(now * trembleSpeed) * trembleIntensity : 0;
   const trembleY = trembleIntensity > 0 ? Math.cos(now * (trembleSpeed * 1.25)) * (trembleIntensity * 0.72) : 0;
   const fartFlutter = isFarting ? Math.sin(now * 0.095) * 4.5 : 0;
-  const idleSquish = Math.sin(now * 0.0048) * 1.2;
-  const effortSquish = isPushing ? Math.sin(now * 0.011) * (2.4 + tension * 0.018) : idleSquish;
-  const looseSway = Math.sin(now * 0.0031 + 0.8) * (isFarting ? 2.2 : 0.9);
 
   const totalSpread = Math.max(0, -clenchIn * 0.35) + Math.abs(fartFlutter) * 0.45;
-  const buttCX = centerX + trembleX + looseSway;
-  const buttCY = startY + trembleY + effortSquish * 0.18;
+  const buttCX = centerX + trembleX;
+  const buttCY = startY + trembleY;
 
   // 1. Porcelain Toilet Tank with Beveled Lid & Chrome Seat Hinges (comic-inked for crisp depth)
   const tankGrad = ctx.createLinearGradient(centerX - 122, startY - 86, centerX + 122, startY - 40);
@@ -2643,24 +2507,8 @@ function drawAsscheeksAndPorcelainSeat(
   ctx.ellipse(centerX, startY - 18, 112, 25, 0, Math.PI * 1.05, Math.PI * 1.95);
   ctx.stroke();
 
-  // Small rubber bumpers and a cool ceramic contact sheen sell the seat as a
-  // physical object under the character instead of a flat white ring.
-  ctx.fillStyle = '#94a3b8';
-  ctx.strokeStyle = '#475569';
-  ctx.lineWidth = 1.2;
-  [-78, 78].forEach((offset) => {
-    ctx.beginPath();
-    ctx.ellipse(centerX + offset, startY + 3, 7, 3.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  });
-  const contactGlow = ctx.createRadialGradient(centerX, startY + 10, 8, centerX, startY + 10, 112);
-  contactGlow.addColorStop(0, 'rgba(125, 211, 252, 0.16)');
-  contactGlow.addColorStop(1, 'rgba(125, 211, 252, 0)');
-  ctx.fillStyle = contactGlow;
-  ctx.beginPath();
-  ctx.ellipse(centerX, startY + 8, 112, 20, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Persistent Shart Poop Splatters on top of the porcelain toilet seat
+  drawSeatPoopSplatters(ctx, centerX, startY, seatSplatters, 'seat');
 
   // Chrome Flush Handle on Left Tank Corner
   const isLeverDepressed = isFlushing || flushAnimRef.current > 0;
@@ -2957,21 +2805,20 @@ function drawAsscheeksAndPorcelainSeat(
     const flabWidthExtra = isMassiveMuffin ? 64 : hasCheekFlab ? 42 : 0;
     const flabDropExtra = isMassiveMuffin ? 34 : isSeniorWhite ? 15 : hasCheekFlab ? 10 : 0;
 
-    const softJelly = effortSquish + Math.sin(now * 0.007 + side * 0.9) * (isPushing ? 1.5 : 0.7);
     const cx =
       buttCX +
       side *
         (32 +
           (isMassiveMuffin ? 24 : hasCheekFlab ? 18 : 0) +
           cheekSpreadShift +
-          bounce * 0.85) + softJelly * side * 0.32;
+          bounce * 0.85);
     const hipTopX =
       buttCX +
       side * (58 + (isMassiveMuffin ? 38 : hasCheekFlab ? 26 : 0) + cheekSpreadShift * 0.45);
     const outerMidX =
       buttCX +
       side *
-        (89 + flabWidthExtra + cheekSpreadShift * 0.9 + bounce + softJelly + (isFarting ? fartFlutter * 0.6 : 0));
+        (89 + flabWidthExtra + cheekSpreadShift * 0.9 + bounce + (isFarting ? fartFlutter * 0.6 : 0));
     const lowerApexX = cx + side * (isMassiveMuffin ? 26 : hasCheekFlab ? 22 : isSeniorWhite ? 2 : 6);
     const innerCleftX = buttCX + side * (cleftGap + bounce * 0.15);
 
@@ -2979,7 +2826,7 @@ function drawAsscheeksAndPorcelainSeat(
     const hipY = buttCY - (isMassiveMuffin ? 58 : hasCheekFlab ? 54 : 55);
     const midY =
       buttCY - 16 + (isMassiveMuffin ? 8 : isSeniorWhite ? 7 : hasCheekFlab ? 4 : 0) + Math.abs(bounce) * 0.35;
-    const bottomY = buttCY + 16 + flabDropExtra + bounce * 0.45 + Math.abs(softJelly) * 0.28;
+    const bottomY = buttCY + 16 + flabDropExtra + bounce * 0.45;
     const cleftMidY = buttCY - 16;
 
     const grad = ctx.createRadialGradient(
@@ -4355,6 +4202,98 @@ function drawFartPuffs(ctx: CanvasRenderingContext2D, puffs: FartParticle[], dtS
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    }
+  }
+}
+
+function drawSeatPoopSplatters(
+  ctx: CanvasRenderingContext2D,
+  anchorX: number,
+  anchorY: number,
+  splatters: SeatPoopSplatter[],
+  target: 'seat' | 'bowlRim'
+) {
+  if (!splatters.length) return;
+  ctx.save();
+  for (let i = 0; i < splatters.length; i++) {
+    const sp = splatters[i];
+    if (sp.target !== target) continue;
+    const x = anchorX + sp.dx;
+    const y = anchorY + sp.dy;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(sp.rot);
+
+    // Subtle shadow underneath dollop on white porcelain
+    ctx.fillStyle = 'rgba(30, 15, 5, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(1.2, 1.6, sp.rx, sp.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main sculpted poop dollop
+    ctx.fillStyle = sp.color;
+    ctx.strokeStyle = sp.stroke;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, sp.rx, sp.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glossy specular fleck so it reads wet & fresh
+    ctx.fillStyle = sp.highlight;
+    ctx.beginPath();
+    ctx.ellipse(-sp.rx * 0.28, -sp.ry * 0.28, sp.rx * 0.36, sp.ry * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.beginPath();
+    ctx.arc(-sp.rx * 0.32, -sp.ry * 0.34, 1.0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Surrounding micro-splatter droplets
+    ctx.fillStyle = sp.color;
+    ctx.strokeStyle = sp.stroke;
+    ctx.lineWidth = 0.9;
+    for (let d = 0; d < sp.dots.length; d++) {
+      const dt = sp.dots[d];
+      ctx.beginPath();
+      ctx.arc(dt.ox, dt.oy, dt.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawShartSpray(
+  ctx: CanvasRenderingContext2D,
+  drops: ShartSprayParticle[],
+  dtScale: number = 1
+) {
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    d.x += d.vx * dtScale;
+    d.y += d.vy * dtScale;
+    d.vy += 0.34 * dtScale;
+    d.vx *= Math.pow(0.96, dtScale);
+    d.alpha -= 0.028 * dtScale;
+
+    if (d.alpha <= 0 || d.y > 540) {
+      drops.splice(i, 1);
+    } else {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, d.alpha));
+      ctx.fillStyle = d.color;
+      ctx.strokeStyle = d.stroke;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.radius * 1.15, d.radius * 0.85, Math.atan2(d.vy, d.vx), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 }

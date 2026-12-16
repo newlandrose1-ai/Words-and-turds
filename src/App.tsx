@@ -18,7 +18,8 @@ import {
   MealSelection,
   PlayerSkinId,
   SnipRecord,
-  LadderNode
+  LadderNode,
+  JudgesEvaluationResult
 } from './types/game';
 import {
   ALL_COMPETITORS,
@@ -34,11 +35,13 @@ import {
   savePlayerSkin
 } from './utils/gameData';
 import { sounds, triggerHaptic } from './utils/audio';
+import { evaluateChampionBoutWithJudges } from './utils/judgesScoring';
 import { TopNavBar } from './components/TopNavBar';
 import { PoopLogCanvas } from './components/PoopLogCanvas';
 import { CompetitorStallCard } from './components/CompetitorStallCard';
 import { StrainControlPanel } from './components/StrainControlPanel';
 import { ScoreRevealCardModal } from './components/ScoreRevealCardModal';
+import { JudgesScorecardModal } from './components/JudgesScorecardModal';
 import { DietSelector } from './components/DietSelector';
 import { TournamentLadder, LastBoutBanner } from './components/TournamentLadder';
 import { HowToPlayModal } from './components/HowToPlayModal';
@@ -139,7 +142,10 @@ export default function App() {
   const [lastSmackTimestamp, setLastSmackTimestamp] = useState<number>(0);
   const [lastSmackSide, setLastSmackSide] = useState<'left' | 'right'>('right');
   const [lastSmackBonus, setLastSmackBonus] = useState<number>(0);
+  const [lastShartTimestamp, setLastShartTimestamp] = useState<number>(0);
   const [droppedEarly, setDroppedEarly] = useState<boolean>(false);
+  const isFartingRef = useRef<boolean>(false);
+  const lastShartAtRef = useRef<number>(0);
 
   // Interactive Flush, Inspection Camera & Vortex States
   const [isFlushing, setIsFlushing] = useState<boolean>(false);
@@ -209,6 +215,12 @@ export default function App() {
   // Round Results & Records
   const [lastSnipRecord, setLastSnipRecord] = useState<SnipRecord | null>(null);
   const [lastBoutBanner, setLastBoutBanner] = useState<LastBoutBanner | null>(null);
+  const [pendingJudgeBout, setPendingJudgeBout] = useState<{
+    evaluation: JudgesEvaluationResult;
+    node: LadderNode;
+    record: SnipRecord | null;
+    opponent: Competitor | undefined;
+  } | null>(null);
   const lastSnipRecordRef = useRef<SnipRecord | null>(null);
   const competitorsRef = useRef<Competitor[]>([]);
   const gameModeRef = useRef<GameMode>(gameMode);
@@ -306,6 +318,7 @@ export default function App() {
   // Start a new match (World Map for Tournament Derby, direct Target Range for Precision Trial)
   const handleStartMatch = useCallback((mode: GameMode = 'TOURNAMENT', resetClimb: boolean = false) => {
     sounds.playPlonkTransition(0.68);
+    setPendingJudgeBout(null);
     setGameMode(mode);
     if (mode === 'PRECISION_SNIP') {
       setPrecisionTargetCm(generatePrecisionTarget());
@@ -325,6 +338,8 @@ export default function App() {
       setSmackBonusTotal(0);
       setLastSmackTimestamp(0);
       setLastSmackBonus(0);
+      setLastShartTimestamp(0);
+      isFartingRef.current = false;
       setDroppedEarly(false);
       setQualityScore(35);
       prevQualityTierRef.current = 'coarse';
@@ -369,12 +384,15 @@ export default function App() {
     setLastSnipRecord(null);
     lastSnipRecordRef.current = null;
     setLastBoutBanner(null);
+    setPendingJudgeBout(null);
 
     // Reset Smack Bum risk-reward state
     setSmackCount(0);
     setSmackBonusTotal(0);
     setLastSmackTimestamp(0);
     setLastSmackBonus(0);
+    setLastShartTimestamp(0);
+    isFartingRef.current = false;
     setDroppedEarly(false);
 
     // Reset Poop Quality & Emotiveness telemetry
@@ -423,55 +441,101 @@ export default function App() {
       const opp = competitorsRef.current[0];
       const node = activeLadderNodeRef.current;
 
-      const playerScoreVal = rec && !rec.snapped ? rec.lengthCm * 12 + rec.weightGrams : 0;
-      const oppScoreVal = opp && opp.status !== 'snapped' ? opp.currentLength * 12 + opp.currentWeight : 0;
-      const won = Boolean(rec && !rec.snapped && (opp?.status === 'snapped' || playerScoreVal >= oppScoreVal));
+      const resolvedRec: SnipRecord = rec ?? {
+        gameMode: 'TOURNAMENT',
+        lengthCm: 0,
+        weightGrams: 0,
+        cleanCut: false,
+        waterHit: false,
+        snapped: true,
+        peakTension: 100,
+        expression: 'snapped',
+        cleanBonus: 0,
+        weightBonus: 0,
+        totalPoints: 0,
+        timestamp: Date.now(),
+        qualityScore: 15
+      };
 
-      if (won) {
-        if (rec?.goldenAscended) sounds.playTranscendentChoir();
-        else sounds.playFanfare();
-        try {
-          confetti({ particleCount: rec?.goldenAscended ? 110 : 70, spread: 70, origin: { y: 0.65 } });
-        } catch {
-          // ignore
-        }
-      }
-
-      if (won && (node.isBoss || node.nextIds.length === 0)) {
-        setTournamentsWon((prev) => {
-          const next = prev + 1;
-          try {
-            localStorage.setItem('msa_trophies', String(next));
-          } catch {
-            // ignore
-          }
-          return next;
-        });
-        setDefeatedLadderNodeIds([]);
-        setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
-        setLastBoutBanner(null);
-        setGameState('TOURNAMENT_WIN');
-      } else {
-        setLastBoutBanner({
-          won,
-          lengthCm: rec?.lengthCm || 0,
-          weightGrams: rec?.weightGrams || 0,
-          points: rec?.totalPoints || 0,
-          goldenAscended: rec?.goldenAscended,
-          opponentName: opp?.name || 'Rival',
-          opponentLengthCm: opp?.currentLength || 0
-        });
-        if (won) {
-          setDefeatedLadderNodeIds((prev) => (prev.includes(node.id) ? prev : [...prev, node.id]));
-          setSelectedLadderNodeId(node.nextIds[0]);
-        }
-        setGameState('TOURNAMENT_LADDER');
-      }
+      const evaluation = evaluateChampionBoutWithJudges(
+        resolvedRec,
+        opp,
+        node.waterDepthCm
+      );
+      setPendingJudgeBout({
+        evaluation,
+        node,
+        record: resolvedRec,
+        opponent: opp
+      });
       return;
     }
 
     setGameState('ROUND_SUMMARY');
   }, []);
+
+  const handleJudgeAdvanceOnWin = useCallback(() => {
+    if (!pendingJudgeBout) return;
+    const { evaluation, node, record } = pendingJudgeBout;
+    if (!evaluation.won) return;
+
+    setPendingJudgeBout(null);
+
+    if (node.isBoss || node.nextIds.length === 0) {
+      setTournamentsWon((prev) => {
+        const next = prev + 1;
+        try {
+          localStorage.setItem('msa_trophies', String(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      setDefeatedLadderNodeIds([]);
+      setSelectedLadderNodeId(TOURNAMENT_LADDER_NODES[0].id);
+      setLastBoutBanner(null);
+      setGameState('TOURNAMENT_WIN');
+      return;
+    }
+
+    setLastBoutBanner({
+      won: true,
+      lengthCm: evaluation.playerLengthCm,
+      weightGrams: evaluation.playerWeightGrams,
+      points: record?.totalPoints || 0,
+      goldenAscended: record?.goldenAscended,
+      opponentName: evaluation.opponentName,
+      opponentLengthCm: evaluation.opponentLengthCm,
+      judgeScore: evaluation.totalScore
+    });
+    setDefeatedLadderNodeIds((prev) => (prev.includes(node.id) ? prev : [...prev, node.id]));
+    setSelectedLadderNodeId(node.nextIds[0]);
+    setGameState('TOURNAMENT_LADDER');
+  }, [pendingJudgeBout]);
+
+  const handleJudgeRematchOnLoss = useCallback(() => {
+    if (!pendingJudgeBout) return;
+    const { node } = pendingJudgeBout;
+    setPendingJudgeBout(null);
+    handleConfirmDiet(node);
+  }, [pendingJudgeBout, handleConfirmDiet]);
+
+  const handleJudgeReturnToMapOnLoss = useCallback(() => {
+    if (!pendingJudgeBout) return;
+    const { evaluation, record } = pendingJudgeBout;
+    setLastBoutBanner({
+      won: false,
+      lengthCm: evaluation.playerLengthCm,
+      weightGrams: evaluation.playerWeightGrams,
+      points: record?.totalPoints || 0,
+      goldenAscended: record?.goldenAscended,
+      opponentName: evaluation.opponentName,
+      opponentLengthCm: evaluation.opponentLengthCm,
+      judgeScore: evaluation.totalScore
+    });
+    setPendingJudgeBout(null);
+    setGameState('TOURNAMENT_LADDER');
+  }, [pendingJudgeBout]);
 
   // The Push / Strain action
   const handlePushStart = useCallback(() => {
@@ -485,15 +549,36 @@ export default function App() {
     setIsPushing(false);
   }, []);
 
-  // Fart Boost action
+  useEffect(() => {
+    isFartingRef.current = isFarting;
+  }, [isFarting]);
+
+  // Fart Boost action (with random Shart chance on release)
   const handleFartStart = useCallback(() => {
     if (gameState !== 'PLAYING' || isSnapped || isSnipping || lengthCm < 0.5) return;
+    isFartingRef.current = true;
     setIsFarting(true);
   }, [gameState, isSnapped, isSnipping, lengthCm]);
 
   const handleFartEnd = useCallback(() => {
+    if (!isFartingRef.current) return;
+    isFartingRef.current = false;
     setIsFarting(false);
-  }, []);
+
+    if (gameState === 'PLAYING' && !isSnapped && !isSnipping && lengthCm >= 0.5) {
+      const now = Date.now();
+      if (now - lastShartAtRef.current >= 600) {
+        // ~28% baseline random chance on fart release, rising modestly with tension
+        const shartChance = Math.min(0.42, 0.28 + (tension / 100) * 0.14);
+        if (Math.random() < shartChance) {
+          lastShartAtRef.current = now;
+          setLastShartTimestamp(now);
+          sounds.playShart();
+          triggerHaptic([45, 25, 70]);
+        }
+      }
+    }
+  }, [gameState, isSnapped, isSnipping, lengthCm, tension]);
 
   const smackDropRiskPct = Math.max(
     8,
@@ -813,8 +898,8 @@ export default function App() {
         return;
       }
 
-      // Only intercept gameplay controls while actively playing with no modal open
-      if (gameState !== 'PLAYING' || showHelp || showHallOfFame || showInspectModal) return;
+      // Only intercept gameplay controls while actively playing with no modal or judge sequence open
+      if (gameState !== 'PLAYING' || showHelp || showHallOfFame || showInspectModal || pendingJudgeBout) return;
 
       if (awaitingFlush) {
         if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF') {
@@ -865,6 +950,7 @@ export default function App() {
     showHelp,
     showHallOfFame,
     showInspectModal,
+    pendingJudgeBout,
     handlePushStart,
     handlePushEnd,
     handleFartStart,
@@ -883,6 +969,7 @@ export default function App() {
   useEffect(() => {
     const releaseActiveHolds = () => {
       setIsPushing(false);
+      isFartingRef.current = false;
       setIsFarting(false);
     };
     const handleVisibilityChange = () => {
@@ -1100,6 +1187,7 @@ export default function App() {
       setShowHelp(false);
       setShowHallOfFame(false);
       setShowInspectModal(false);
+      setPendingJudgeBout(null);
       setIsPushing(false);
       setIsFarting(false);
 
@@ -1140,6 +1228,7 @@ export default function App() {
 
   const handleMainMenu = () => {
     sounds.playPlonkTransition(0.68);
+    setPendingJudgeBout(null);
     setIsPushing(false);
     setIsFarting(false);
     setGameState('TITLE_MENU');
@@ -1183,30 +1272,20 @@ export default function App() {
 
   if (gameMode === 'TOURNAMENT') {
     const opp = competitors[0];
-    const playerCombat = inspectedRecord && !inspectedRecord.snapped
-      ? inspectedRecord.lengthCm * 12 + inspectedRecord.weightGrams
-      : 0;
-    const oppCombat = opp && opp.status !== 'snapped'
-      ? opp.currentLength * 12 + opp.currentWeight
-      : 0;
-    judgeWon = Boolean(inspectedRecord && !inspectedRecord.snapped && (opp?.status === 'snapped' || playerCombat >= oppCombat));
-
+    // Hold win/loss verdict until all 3 judges raise their scorecards after the flush
+    judgeWon = true;
     if (inspectedRecord?.snapped) {
-      judgeGrade = 'F';
-      judgeHeadline = `Snapped! Lost to ${opp?.name || 'Rival'}`;
-      judgeSubtext = `${opp?.name || 'Rival'}: ${(opp?.currentLength || 0).toFixed(1)} cm · Drag to pan, tap to poke`;
-    } else if (judgeWon) {
-      judgeGrade = inspectedRecord?.goldenAscended ? 'S+' : inspectedRecord?.cleanCut ? 'A+' : 'B';
-      judgeHeadline = inspectedRecord?.goldenAscended
-        ? `24K Gold Victory vs ${opp?.name || 'Rival'}!`
-        : `Cleared ${activeLadderNode.arenaName}!`;
-      judgeSubtext = opp?.status === 'snapped'
-        ? `${opp.name} snapped! · Drag bowl to inspect`
-        : `Beat ${opp?.name || 'Rival'} (${(opp?.currentLength || 0).toFixed(1)} cm)`;
+      judgeGrade = '!';
+      judgeHeadline = 'Specimen Snapped · Present to Judges';
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · Flush to reveal /30 scorecards`;
+    } else if (inspectedRecord?.droppedEarly) {
+      judgeGrade = '?';
+      judgeHeadline = 'Dropped Early · Present to Judges';
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · Flush to reveal /30 scorecards`;
     } else {
-      judgeGrade = 'C';
-      judgeHeadline = `Outscored by ${opp?.name || 'Rival'}`;
-      judgeSubtext = `Needed ${(opp?.currentLength || 0).toFixed(1)} cm · Drag bowl to inspect`;
+      judgeGrade = '?';
+      judgeHeadline = 'Specimen Ready · Present to Judges';
+      judgeSubtext = `vs ${opp?.name || 'Rival'} · 3 Olympic judges score /30 after flush`;
     }
   } else {
     const errCm = inspectedRecord?.precisionErrorCm ?? Math.abs(inspectedLengthCm - precisionTargetCm);
@@ -1293,6 +1372,13 @@ export default function App() {
               variant="embedded"
               active={gameState === 'TITLE_MENU' && !showInspectModal}
               latestRecord={lastSnipRecord || bestRecords[0] || null}
+              onSelectStarter={(sideId) => {
+                sounds.playMealSelect('side', sideId);
+                triggerHaptic([14]);
+                const next = { ...mealSelection, sideId };
+                setMealSelection(next);
+                saveMealSelection(next);
+              }}
               onOpenFullscreen={() => {
                 sounds.playPlonkTransition(0.68);
                 setShowInspectModal(true);
@@ -1310,8 +1396,13 @@ export default function App() {
                     <div className="text-xs sm:text-[13px] font-display font-bold text-[#2b211c] truncate">
                       {activePlayerSkin.name} · {activePlayerSkin.demographic}
                     </div>
-                    <div className="text-[11px] sm:text-xs font-mono font-semibold text-[#5c4a40] truncate">
-                      {selectedDiet.rpgArchetype} · {selectedDiet.main.shortName}
+                    <div
+                      title={`${selectedDiet.rpgArchetype} · ${selectedDiet.side.shortName} + ${selectedDiet.main.shortName} + ${selectedDiet.drink.shortName}`}
+                      className="text-[11px] sm:text-xs font-mono font-semibold text-[#5c4a40] truncate flex items-center gap-1"
+                    >
+                      <span className="truncate">
+                        {selectedDiet.side.shortName} · {selectedDiet.main.shortName} · {selectedDiet.drink.shortName}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1681,6 +1772,7 @@ export default function App() {
                     lastSmackTimestamp={lastSmackTimestamp}
                     lastSmackSide={lastSmackSide}
                     lastSmackBonus={lastSmackBonus}
+                    lastShartTimestamp={lastShartTimestamp}
                     onSmackBum={handleSmackBum}
                     onPushStart={handlePushStart}
                     onPushEnd={handlePushEnd}
@@ -1771,7 +1863,13 @@ export default function App() {
                   judgeSubtext={judgeSubtext}
                   judgeWon={judgeWon}
                   measuredScore={inspectedScore}
-                  isGoldenAscended={inspectedRecord ? inspectedRecord.goldenAscended : isGoldenAscendedLive}
+                  isGoldenAscended={
+                    gameMode === 'TOURNAMENT'
+                      ? false
+                      : inspectedRecord
+                      ? inspectedRecord.goldenAscended
+                      : isGoldenAscendedLive
+                  }
                   expression={expression}
                   smackCount={smackCount}
                   smackBonusTotal={smackBonusTotal}
@@ -1945,7 +2043,7 @@ export default function App() {
         )}
       </main>
 
-      {/* PRECISION SNIPPER MINIMAL RESULT MODAL (Tournament bypasses directly to World Map Tree) */}
+      {/* PRECISION SNIPPER MINIMAL RESULT MODAL (Tournament uses Olympic 3-Judge Scorecard first) */}
       {gameState === 'ROUND_SUMMARY' && (
         <ScoreRevealCardModal
           playerRecord={lastSnipRecord}
@@ -1953,6 +2051,24 @@ export default function App() {
           onMainMenu={handleMainMenu}
         />
       )}
+
+      {/* POST-POOP OLYMPIC 3-JUDGE SCORECARD SEQUENCE (Champion Bouts Only) */}
+      <JudgesScorecardModal
+        evaluation={pendingJudgeBout?.evaluation ?? null}
+        isFinalBoss={Boolean(
+          pendingJudgeBout?.node.isBoss ||
+            (pendingJudgeBout && pendingJudgeBout.node.nextIds.length === 0)
+        )}
+        nextStopLabel={
+          pendingJudgeBout?.node.nextIds[0]
+            ? TOURNAMENT_LADDER_NODES.find((n) => n.id === pendingJudgeBout.node.nextIds[0])
+                ?.shortStopLabel
+            : undefined
+        }
+        onAdvanceOnWin={handleJudgeAdvanceOnWin}
+        onRematchOnLoss={handleJudgeRematchOnLoss}
+        onReturnToMapOnLoss={handleJudgeReturnToMapOnLoss}
+      />
 
       {/* HOW TO PLAY MODAL */}
       <HowToPlayModal
@@ -1968,7 +2084,7 @@ export default function App() {
         unlockedAchievementIds={unlockedAchievementIds}
         tournamentsWon={tournamentsWon}
         activeSkin={activePlayerSkin}
-        onEditLoadout={handleOpenMealProfile}
+        onEditLoadout={() => handleOpenMealProfile('skin')}
         onClearRecords={() => {
           setBestRecords([]);
           try {
@@ -1986,6 +2102,13 @@ export default function App() {
         mealProfile={selectedDiet}
         playerSkinId={playerSkinId}
         latestRecord={lastSnipRecord || bestRecords[0] || null}
+        onSelectStarter={(sideId) => {
+          sounds.playMealSelect('side', sideId);
+          triggerHaptic([14]);
+          const next = { ...mealSelection, sideId };
+          setMealSelection(next);
+          saveMealSelection(next);
+        }}
         onEditLoadout={handleOpenMealProfile}
         onStartPrecisionTrial={() => handleStartMatch('PRECISION_SNIP')}
       />

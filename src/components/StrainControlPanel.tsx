@@ -183,7 +183,9 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center font-display font-black text-xl shrink-0 animate-stamp-slam ${
-                    isGoldenAscended
+                    judgeGrade === '?' || judgeGrade === '!'
+                      ? 'bg-[#fae8b4] border-[#6e5849] text-[#2b211c]'
+                      : isGoldenAscended
                       ? 'bg-[#f6e59d] border-[#594726] text-[#2b211c]'
                       : judgeWon
                       ? 'bg-[#b8dbd0] border-[#2d5744] text-[#173024]'
@@ -247,7 +249,13 @@ export const StrainControlPanel: React.FC<StrainControlPanelProps> = ({
             }`}
           >
             <WaterFlushIcon className="w-5 h-5" />
-            <span>{isFlushing ? 'Flushing...' : 'Flush Down Toilet'}</span>
+            <span>
+              {isFlushing
+                ? 'Flushing...'
+                : gameMode === 'TOURNAMENT'
+                ? 'Present to Judges (Flush)'
+                : 'Flush Down Toilet'}
+            </span>
             <span className="hidden sm:inline text-[11px] bg-white/45 border border-[#2b556b]/30 px-2 py-0.5 rounded font-mono">
               Enter
             </span>

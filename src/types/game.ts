@@ -220,3 +220,33 @@ export interface SnipRecord {
   precisionErrorCm?: number;
   precisionPassed?: boolean;
 }
+
+export type JudgeId = 'caliper' | 'form' | 'nerve';
+
+export interface JudgeScoreEntry {
+  judgeId: JudgeId;
+  name: string;
+  title: string;
+  criterion: string;
+  score: number; // whole integer 1..10
+  reactionLine: string;
+  breakdownNote: string;
+}
+
+export interface JudgesEvaluationResult {
+  judges: [JudgeScoreEntry, JudgeScoreEntry, JudgeScoreEntry];
+  totalScore: number; // integer 3..30
+  maxTotal: 30;
+  winThreshold: number;
+  won: boolean;
+  isPerfect: boolean;
+  opponentName: string;
+  opponentLengthCm: number;
+  opponentStatus: Competitor['status'];
+  playerLengthCm: number;
+  playerWeightGrams: number;
+  playerQualityScore: number;
+  snapped: boolean;
+  cleanCut: boolean;
+  droppedEarly: boolean;
+}

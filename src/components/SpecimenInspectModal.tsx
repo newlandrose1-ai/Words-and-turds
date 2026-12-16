@@ -10,6 +10,7 @@ interface SpecimenInspectModalProps {
   latestRecord?: SnipRecord | null;
   onEditLoadout: () => void;
   onStartPrecisionTrial: () => void;
+  onSelectStarter?: (sideId: string) => void;
 }
 
 export const SpecimenInspectModal: React.FC<SpecimenInspectModalProps> = ({
@@ -19,7 +20,8 @@ export const SpecimenInspectModal: React.FC<SpecimenInspectModalProps> = ({
   playerSkinId = 'ol_nancy',
   latestRecord,
   onEditLoadout,
-  onStartPrecisionTrial
+  onStartPrecisionTrial,
+  onSelectStarter
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -51,6 +53,7 @@ export const SpecimenInspectModal: React.FC<SpecimenInspectModalProps> = ({
         onClose={onClose}
         onEditLoadout={onEditLoadout}
         onStartPrecisionTrial={onStartPrecisionTrial}
+        onSelectStarter={onSelectStarter}
         className="w-full h-full"
       />
     </div>

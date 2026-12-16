@@ -352,6 +352,134 @@
   animation: menuFlipPrev 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Shopping Mall Fast Food Electric Backlit Menu Boards */
+.mall-canopy-frame {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 214, 128, 0.14) 0%, transparent 55%),
+    linear-gradient(180deg, #1a1f2b 0%, #11151f 100%);
+  border: 2px solid #2e374b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 32px rgba(13, 18, 28, 0.26);
+}
+
+.mall-electric-screen {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 10%, var(--mall-inner-glow, rgba(251, 191, 36, 0.18)) 0%, transparent 62%),
+    linear-gradient(176deg, #1b2232 0%, #121723 64%, #0d111a 100%);
+  border: 2px solid var(--mall-border, rgba(251, 191, 36, 0.65));
+  color: #fff9ee;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 26px var(--mall-inner-glow, rgba(251, 191, 36, 0.14)),
+    0 0 18px var(--mall-outer-glow, rgba(251, 191, 36, 0.22)),
+    0 10px 22px rgba(10, 14, 22, 0.32);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.mall-electric-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 38%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.024) 0 1px, transparent 1px 3px);
+  z-index: 1;
+}
+
+.mall-electric-screen:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 32px var(--mall-inner-glow, rgba(251, 191, 36, 0.22)),
+    0 0 26px var(--mall-outer-glow, rgba(251, 191, 36, 0.34)),
+    0 12px 26px rgba(10, 14, 22, 0.38);
+}
+
+.mall-screen-amber {
+  --mall-border: rgba(251, 191, 36, 0.72);
+  --mall-inner-glow: rgba(251, 191, 36, 0.16);
+  --mall-outer-glow: rgba(245, 158, 11, 0.24);
+}
+
+.mall-screen-coral {
+  --mall-border: rgba(251, 113, 133, 0.74);
+  --mall-inner-glow: rgba(249, 115, 22, 0.16);
+  --mall-outer-glow: rgba(244, 63, 94, 0.24);
+}
+
+.mall-screen-mint {
+  --mall-border: rgba(56, 189, 248, 0.72);
+  --mall-inner-glow: rgba(45, 212, 191, 0.16);
+  --mall-outer-glow: rgba(56, 189, 248, 0.24);
+}
+
+.mall-screen-plum {
+  --mall-border: rgba(192, 132, 252, 0.68);
+  --mall-inner-glow: rgba(167, 139, 250, 0.15);
+  --mall-outer-glow: rgba(168, 85, 247, 0.2);
+}
+
+.mall-text-glow-amber {
+  text-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+}
+
+.mall-text-glow-coral {
+  text-shadow: 0 0 12px rgba(251, 113, 133, 0.55);
+}
+
+.mall-text-glow-mint {
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+.mall-cta-glow {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 244, 238, 0.75),
+    0 4px 0 #452923,
+    0 0 26px rgba(249, 115, 22, 0.42),
+    0 12px 26px rgba(158, 66, 54, 0.32);
+}
+
+.mall-cta-glow:hover {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 248, 244, 0.85),
+    0 4px 0 #452923,
+    0 0 34px rgba(251, 146, 60, 0.56),
+    0 14px 30px rgba(158, 66, 54, 0.36);
+}
+
+@keyframes judgeReactHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-5px) scale(1.04) rotate(-2deg); }
+  70% { transform: translateY(1px) scale(0.98) rotate(2deg); }
+}
+
+@keyframes judgeCardLift {
+  0% { opacity: 0; transform: translateY(28px) scale(0.8) rotate(-7deg); }
+  65% { opacity: 1; transform: translateY(-5px) scale(1.07) rotate(2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+@keyframes judgeTotalPop {
+  0% { opacity: 0; transform: scale(0.84) translateY(8px); }
+  65% { opacity: 1; transform: scale(1.05) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.animate-judge-react {
+  animation: judgeReactHop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-judge-card-lift {
+  animation: judgeCardLift 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-judge-total-pop {
+  animation: judgeTotalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-stop[aria-pressed="true"],
   .avatar-bum-push,
@@ -368,8 +496,14 @@
   .animate-chomp-shake-b,
   .animate-menu-flip-next,
   .animate-menu-flip-prev,
+  .animate-judge-react,
+  .animate-judge-card-lift,
+  .animate-judge-total-pop,
   .item-sheen-sweep::after {
     animation: none;
+  }
+  .mall-electric-screen {
+    transition: none;
   }
 }
 

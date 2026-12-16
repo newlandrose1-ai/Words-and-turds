@@ -832,6 +832,86 @@ class SoundEngine {
     squeak.stop(now + 0.3);
   }
 
+  // Wet, bubbly comic "Shart" burst + tiny poop droplet splatters hitting porcelain
+  playShart() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Wet choppy sawtooth splutter
+    const osc = ctx.createOscillator();
+    const oscFilter = ctx.createBiquadFilter();
+    const oscGain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(118, now);
+    osc.frequency.linearRampToValueAtTime(58, now + 0.06);
+    osc.frequency.linearRampToValueAtTime(96, now + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+
+    oscFilter.type = 'bandpass';
+    oscFilter.frequency.setValueAtTime(520, now);
+    oscFilter.frequency.linearRampToValueAtTime(260, now + 0.25);
+    oscFilter.Q.setValueAtTime(3.2, now);
+
+    oscGain.gain.setValueAtTime(0.42, now);
+    oscGain.gain.linearRampToValueAtTime(0.32, now + 0.09);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.29);
+
+    osc.connect(oscFilter);
+    oscFilter.connect(oscGain);
+    oscGain.connect(this.fartBus ?? ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.31);
+
+    // 2. Wet squelch noise burst
+    const dur = 0.24;
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      const t = i / ctx.sampleRate;
+      const flutter = 0.55 + 0.45 * Math.sin(t * 95);
+      data[i] = (Math.random() * 2 - 1) * flutter * Math.exp(-t * 9.5);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const sqFilter = ctx.createBiquadFilter();
+    sqFilter.type = 'bandpass';
+    sqFilter.frequency.setValueAtTime(620, now);
+    sqFilter.frequency.exponentialRampToValueAtTime(1450, now + 0.14);
+    sqFilter.Q.setValueAtTime(2.4, now);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.48, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+
+    noise.connect(sqFilter);
+    sqFilter.connect(noiseGain);
+    noiseGain.connect(this.fartBus ?? ctx.destination);
+    noise.start(now);
+
+    // 3. Tiny porcelain splat droplet pops right after
+    [0.08, 0.14, 0.2].forEach((delay, idx) => {
+      const t = now + delay;
+      const drop = ctx.createOscillator();
+      const dropGain = ctx.createGain();
+      drop.type = 'sine';
+      const base = 240 + idx * 55;
+      drop.frequency.setValueAtTime(base, t);
+      drop.frequency.exponentialRampToValueAtTime(base * 2.1, t + 0.045);
+
+      dropGain.gain.setValueAtTime(0.14, t);
+      dropGain.gain.exponentialRampToValueAtTime(0.005, t + 0.055);
+
+      drop.connect(dropGain);
+      dropGain.connect(ctx.destination);
+      drop.start(t);
+      drop.stop(t + 0.06);
+    });
+  }
+
   // Visceral skin-slap transient + either reward chime or comical "oops drop" slide
   playButtSmack(survived: boolean = true) {
     const ctx = this.getContext();
@@ -1887,6 +1967,114 @@ class SoundEngine {
     this.snapshot.fartIntensity = fartIntensity;
     this.snapshot.combinedIntensity = Math.min(1, strainIntensity * 0.85 + fartIntensity);
     return this.snapshot;
+  }
+
+  // Olympic Judges: brief attentive murmur/chirp before lifting scorecards
+  playJudgeReact() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [330, 415].forEach((freq, idx) => {
+      const t = now + idx * 0.08;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, t + 0.07);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.075, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.1);
+    });
+  }
+
+  // Olympic Judges: snappy placard snap + ascending bell per judge (0, 1, 2)
+  playJudgeCardLift(judgeIndex: number, score: number) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+    const pitchBoost = score >= 9 ? 1.122 : score <= 4 ? 0.89 : 1.0;
+    const freq = (notes[judgeIndex] || 587.33) * pitchBoost;
+
+    // Crisp card flip thwack
+    const thwack = ctx.createOscillator();
+    const thwackGain = ctx.createGain();
+    thwack.type = 'triangle';
+    thwack.frequency.setValueAtTime(210, now);
+    thwack.frequency.exponentialRampToValueAtTime(95, now + 0.055);
+    thwackGain.gain.setValueAtTime(0.14, now);
+    thwackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    thwack.connect(thwackGain);
+    thwackGain.connect(ctx.destination);
+    thwack.start(now);
+    thwack.stop(now + 0.065);
+
+    // Bright placard chime
+    const bell = ctx.createOscillator();
+    const bellGain = ctx.createGain();
+    bell.type = 'sine';
+    bell.frequency.setValueAtTime(freq, now + 0.015);
+    bellGain.gain.setValueAtTime(0.001, now + 0.015);
+    bellGain.gain.linearRampToValueAtTime(0.15, now + 0.035);
+    bellGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    bell.connect(bellGain);
+    bellGain.connect(ctx.destination);
+    bell.start(now + 0.015);
+    bell.stop(now + 0.36);
+  }
+
+  // Olympic Judges: cumulative /30 slam + crowd chord (win) or comic brass drop (loss)
+  playJudgeVerdict(won: boolean, isPerfect: boolean = false) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (won) {
+      const chord = isPerfect
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        : [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((freq, idx) => {
+        const t = now + idx * 0.045;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.11, t + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.48);
+      });
+    } else {
+      const sadNotes = [311.13, 277.18, 233.08];
+      sadNotes.forEach((freq, idx) => {
+        const t = now + idx * 0.14;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(750, t);
+        osc.frequency.setValueAtTime(freq, t);
+        if (idx === 2) {
+          osc.frequency.linearRampToValueAtTime(freq * 0.88, t + 0.28);
+        }
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.075, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + (idx === 2 ? 0.34 : 0.16));
+        osc.connect(lp);
+        lp.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    }
   }
 }
 
