@@ -304,12 +304,7 @@ export const JudgesScorecardModal: React.FC<JudgesScorecardModalProps> = ({
   const verdictRevealed = revealStage >= 5;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Olympic Judges Scorecard Evaluation"
-      className="fixed inset-0 z-55 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/65 backdrop-blur-xs overflow-y-auto"
-    >
+    <div className="fixed inset-0 z-55 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/65 backdrop-blur-xs overflow-y-auto">
       <div className="plaque-panel rounded-3xl max-w-xl w-full p-4 sm:p-6 space-y-4 my-auto text-[#2b211c] animate-panel-pop">
         {/* 1. Olympic Official Bench Header */}
         <div className="text-center space-y-1 border-b-2 border-[#cbb8a0] pb-2.5">

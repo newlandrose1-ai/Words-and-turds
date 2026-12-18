@@ -701,7 +701,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
                     e.stopPropagation();
                     jumpToMenuIndex(courseKey, idx);
                   }}
-                  className={`flex-1 min-w-[32px] h-9 rounded-xl font-mono text-[11px] font-bold border transition-all cursor-pointer tabular-nums ${
+                  className={`flex-1 min-w-[32px] h-9 rounded-lg font-mono text-[11px] font-bold border transition-all cursor-pointer tabular-nums ${
                     isSelected
                       ? meta.activeSlotClass
                       : 'bg-white/8 hover:bg-white/18 text-white/80 border-white/15'
@@ -789,7 +789,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
 
       {/* 2. THREE SIDE-BY-SIDE ELECTRIC FAST FOOD SCREENS */}
       <section aria-label="Mall fast food electric menu panels" className="space-y-2">
-        {/* Mobile Quick Screen Jump Strip */}
+        {/* Mobile Course Jump Strip */}
         <div className="grid grid-cols-3 gap-1.5 md:hidden">
           {(['side', 'main', 'drink'] as MealCategory[]).map((courseKey) => {
             const meta = SCREEN_META[courseKey];
@@ -829,7 +829,7 @@ export const DietSelector: React.FC<DietSelectorProps> = ({
           })}
         </div>
 
-        {/* 3 Side-by-Side Electric Menu Screens (Horizontal Snap on Mobile, 3-Up Panorama on md+/Desktop) */}
+        {/* Horizontal Snap Carousel on Mobile / 3 Side-by-Side Electric Screens on Desktop */}
         <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 md:grid md:grid-cols-3 md:gap-3.5 md:overflow-visible">
           {renderElectricMenuPanel('side')}
           {renderElectricMenuPanel('main')}

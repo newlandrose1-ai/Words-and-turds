@@ -38,8 +38,8 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
     : 0;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
-      <div className="plaque-panel rounded-3xl max-w-lg w-full p-5 text-[#2b211c] space-y-3.5 my-auto max-h-[90vh] overflow-y-auto animate-panel-pop">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
+      <div className="plaque-panel rounded-3xl max-w-lg w-full p-5 text-[#2b211c] space-y-3.5 my-auto max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-2 border-b-2 border-[#cbb8a0]">
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[#b45309]" />

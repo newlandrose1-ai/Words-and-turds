@@ -17,7 +17,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
   ];
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#2b211c]/55 backdrop-blur-xs">
       <div className="plaque-panel rounded-3xl max-w-md w-full p-5 text-[#2b211c] space-y-3.5 my-auto">
         <div className="flex items-center justify-between pb-2 border-b-2 border-[#cbb8a0]">
           <h3 className="text-xl font-display font-bold">Controls</h3>
@@ -43,7 +43,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
         <div className="p-3 bg-[#deefe9] rounded-2xl border-2 border-[#7b9a8e] text-[11px] text-[#2b211c] flex items-start gap-2">
           <ShieldCheck className="w-4 h-4 text-[#2c6b3f] shrink-0 mt-0.5" />
           <span>
-            Receive-only RF monitoring: This app observes radio-frequency activity only. It does not block, jam, or transmit signals.
+            Clean Snip before touching water locks your length, mass, and quality. In Champion Bouts, 3 Olympic judges score out of 30 after you flush.
           </span>
         </div>
 

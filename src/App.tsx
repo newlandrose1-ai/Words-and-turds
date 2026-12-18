@@ -1503,7 +1503,7 @@ export default function App() {
               </span>
             </button>
 
-            {/* 5. Secondary Actions (Side-by-Side, Smaller & Calmer) */}
+            {/* 5. Secondary Actions (Side-by-Side, Distinct Non-Duplicate Paths) */}
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -1656,7 +1656,9 @@ export default function App() {
                     <MealComponentIcon itemId={selectedDiet.drink.id} className="w-4 h-4 shrink-0" />
                     <MealComponentIcon itemId={selectedDiet.side.id} className="w-4 h-4 shrink-0" />
                   </span>
-                  <span className="truncate max-w-[74px] sm:max-w-[140px]">{activePlayerSkin.name}</span>
+                  <span className="truncate max-w-[74px] sm:max-w-[140px]">
+                    {activePlayerSkin.name}
+                  </span>
                 </button>
 
                 <div className="min-w-0 text-xs font-mono text-[#5c4a40] truncate pl-0.5">
@@ -1738,7 +1740,7 @@ export default function App() {
             {/* Arena Grid: Main Canvas + Thumb Controls (8 Cols) + Desktop Context Sidebar (4 Cols) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
               {/* Dominant Stage + Thumb Controls */}
-              <div className="lg:col-span-8 flex flex-col space-y-2">
+              <div className="lg:col-span-8 space-y-2">
                 <div className="relative h-[305px] sm:h-[450px] w-full">
                   <PoopLogCanvas
                     gameMode={gameMode}
